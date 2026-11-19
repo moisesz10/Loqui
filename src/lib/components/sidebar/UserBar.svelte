@@ -3,16 +3,30 @@
 </script>
 
 <footer class="user-bar" aria-label="Controles do Usuário">
-  <div class="user-info">
+  <button
+    class="user-info-btn"
+    onclick={() => appState.toggleUserPopout()}
+    title="Abrir Perfil e Opções"
+  >
     <div class="avatar-container" class:speaking={appState.currentUser.isSpeaking}>
       <img src={appState.currentUser.avatarUrl} alt="Avatar" class="avatar-img" />
-      <span class="status-badge" class:online={appState.currentUser.status === 'online'}></span>
+      <span
+        class="status-badge"
+        class:online={appState.currentUser.status === 'online'}
+        class:idle={appState.currentUser.status === 'idle'}
+        class:dnd={appState.currentUser.status === 'dnd'}
+        class:offline={appState.currentUser.status === 'offline' ||
+          appState.currentUser.status === 'invisible'}
+      ></span>
     </div>
     <div class="user-names">
-      <span class="display-name">{appState.currentUser.displayName}</span>
-      <span class="username">@{appState.currentUser.username}</span>
+      <div class="display-name-row">
+        <span class="display-name">{appState.currentUser.displayName}</span>
+        <span class="status-indicator-tag">🪨</span>
+      </div>
+      <span class="username">{appState.currentUser.username}</span>
     </div>
-  </div>
+  </button>
 
   <div class="controls">
     <!-- Botão Microfone / Mute -->
@@ -129,11 +143,23 @@
       border-color 0.2s ease;
   }
 
-  .user-info {
+  .user-info-btn {
     display: flex;
     align-items: center;
     gap: 8px;
     min-width: 0;
+    background: transparent;
+    border: none;
+    padding: 3px 6px;
+    margin-left: -4px;
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.15s ease;
+  }
+
+  .user-info-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
   }
 
   .avatar-container {
@@ -142,6 +168,7 @@
     height: 34px;
     border-radius: 50%;
     transition: box-shadow 0.15s ease;
+    flex-shrink: 0;
   }
 
   .avatar-container.speaking {
@@ -154,6 +181,7 @@
     border-radius: 50%;
     background-color: #272a30;
     display: block;
+    object-fit: cover;
   }
 
   .status-badge {
@@ -168,13 +196,37 @@
   }
 
   .status-badge.online {
-    background-color: #10b981;
+    background-color: #23a55a;
+  }
+
+  .status-badge.idle {
+    background-color: #f0b232;
+  }
+
+  .status-badge.dnd {
+    background-color: #f23f43;
+  }
+
+  .status-badge.offline {
+    background-color: #80848e;
   }
 
   .user-names {
     display: flex;
     flex-direction: column;
     min-width: 0;
+  }
+
+  .display-name-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .status-indicator-tag {
+    font-size: 11px;
+    line-height: 1;
   }
 
   .display-name {

@@ -8,6 +8,9 @@
   import CreateChannelModal from '$lib/components/modals/CreateChannelModal.svelte';
   import CreateServerModal from '$lib/components/modals/CreateServerModal.svelte';
   import SubscriptionView from '$lib/components/subscriptions/SubscriptionView.svelte';
+  import UserProfilePopout from '$lib/components/profile/UserProfilePopout.svelte';
+  import ProfileEditorModal from '$lib/components/profile/ProfileEditorModal.svelte';
+  import BadgesModal from '$lib/components/profile/BadgesModal.svelte';
   import { audioManager } from '$lib/services/audio-manager';
   import { appState } from '$lib/services/app-state.svelte';
 
@@ -33,6 +36,9 @@
   <SettingsModal />
   <CreateChannelModal />
   <CreateServerModal />
+  <UserProfilePopout />
+  <ProfileEditorModal />
+  <BadgesModal />
 </div>
 
 <style>

@@ -1,15 +1,20 @@
 import type { Server } from '../domain/models/server';
 import type { Channel } from '../domain/models/channel';
-import type { ProfileLink, User } from '../domain/models/user';
+import type { ProfileLink, User, UserStatus } from '../domain/models/user';
 import type { ChatMessage } from '../domain/models/message';
 import { type AudioSettings, DEFAULT_AUDIO_SETTINGS } from '../domain/models/audio-settings';
 
 const INITIAL_USER: User = {
   id: 'usr_me',
-  username: 'gamer_pro',
-  displayName: 'Gamer Pro',
-  avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=gamer_pro',
-  status: 'online',
+  username: 'cherny8599',
+  displayName: 'Moisés',
+  avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=cherny8599',
+  status: 'dnd',
+  customStatus: 'Hit a high score in...',
+  bio: 'Describe yourself in a haiku',
+  bannerColor: '#000000',
+  displayNameStyle: 'Grand Theft Auto',
+  orbs: 0,
   isMuted: false,
   isDeafened: false,
   isSpeaking: false,
@@ -19,22 +24,17 @@ const INITIAL_USER: User = {
     {
       id: 'lnk_1',
       platform: 'steam',
-      label: 'Steam Profile',
-      url: 'https://steamcommunity.com/id/gamer_pro',
-    },
-    {
-      id: 'lnk_2',
-      platform: 'twitch',
-      label: 'Twitch Live',
-      url: 'https://twitch.tv/gamer_pro',
-    },
-    {
-      id: 'lnk_3',
-      platform: 'youtube',
-      label: 'YouTube Channel',
-      url: 'https://youtube.com/@gamer_pro',
+      label: 'honey dick',
+      url: 'https://steamcommunity.com/id/cherny8599',
     },
   ],
+  gamesLiked: [
+    'Elden Ring',
+    'PUBG: BATTLEGROUNDS',
+    'Tom Clancy’s Rainbow Six Siege',
+    'Call of Duty: Modern Warfare III',
+  ],
+  badges: ['game-time', 'game-variety', 'streaming', 'account-age', 'legacy-username', 'quests'],
 };
 
 const INITIAL_SERVERS: Server[] = [
@@ -154,6 +154,13 @@ class AppStateManager {
   isCreateServerOpen = $state<boolean>(false);
   pingMs = $state<number>(14);
   selectedAppIconId = $state<string>('default');
+
+  // Estados dos Menus e Modais de Perfil & Badges
+  isUserPopoutOpen = $state<boolean>(false);
+  userPopoutSubmenu = $state<'none' | 'status' | 'orbs' | 'switch-accounts'>('none');
+  isProfileEditorOpen = $state<boolean>(false);
+  isBadgesModalOpen = $state<boolean>(false);
+  selectedBadgeId = $state<string>('game-time');
 
   get activeServer(): Server | undefined {
     return this.servers.find((s) => s.id === this.activeServerId);
@@ -349,6 +356,51 @@ class AppStateManager {
 
   closeSettings(): void {
     this.isSettingsOpen = false;
+  }
+
+  toggleUserPopout(open?: boolean): void {
+    this.isUserPopoutOpen = open ?? !this.isUserPopoutOpen;
+    if (!this.isUserPopoutOpen) {
+      this.userPopoutSubmenu = 'none';
+    }
+  }
+
+  setUserPopoutSubmenu(submenu: 'none' | 'status' | 'orbs' | 'switch-accounts'): void {
+    this.userPopoutSubmenu = submenu;
+  }
+
+  setUserStatus(status: UserStatus): void {
+    this.currentUser = {
+      ...this.currentUser,
+      status,
+    };
+    this.userPopoutSubmenu = 'none';
+  }
+
+  openProfileEditor(): void {
+    this.isUserPopoutOpen = false;
+    this.isProfileEditorOpen = true;
+  }
+
+  closeProfileEditor(): void {
+    this.isProfileEditorOpen = false;
+  }
+
+  openBadgesModal(badgeId: string = 'game-time'): void {
+    this.selectedBadgeId = badgeId;
+    this.isUserPopoutOpen = false;
+    this.isBadgesModalOpen = true;
+  }
+
+  closeBadgesModal(): void {
+    this.isBadgesModalOpen = false;
+  }
+
+  updateProfile(updates: Partial<User>): void {
+    this.currentUser = {
+      ...this.currentUser,
+      ...updates,
+    };
   }
 
   openCreateChannel(type: 'text' | 'voice' = 'text'): void {

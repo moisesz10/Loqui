@@ -1,4 +1,4 @@
-export type UserStatus = 'online' | 'idle' | 'dnd' | 'offline';
+export type UserStatus = 'online' | 'idle' | 'dnd' | 'offline' | 'invisible';
 
 export type SocialPlatform =
   'steam' | 'twitch' | 'youtube' | 'kick' | 'twitter' | 'instagram' | 'github' | 'custom';
@@ -18,10 +18,17 @@ export interface User {
   readonly displayName: string;
   readonly avatarUrl: string;
   readonly status: UserStatus;
+  readonly customStatus?: string;
+  readonly bio?: string;
+  readonly bannerColor?: string;
+  readonly displayNameStyle?: string;
+  readonly orbs?: number;
   readonly isMuted: boolean;
   readonly isDeafened: boolean;
   readonly isSpeaking: boolean;
   readonly isSpeedSubscriber?: boolean;
   readonly speedTier?: SpeedTier;
   readonly profileLinks?: ProfileLink[];
+  readonly gamesLiked?: string[];
+  readonly badges?: string[];
 }
