@@ -7,6 +7,7 @@
   import SettingsModal from '$lib/components/settings/SettingsModal.svelte';
   import CreateChannelModal from '$lib/components/modals/CreateChannelModal.svelte';
   import CreateServerModal from '$lib/components/modals/CreateServerModal.svelte';
+  import SubscriptionView from '$lib/components/subscriptions/SubscriptionView.svelte';
   import { audioManager } from '$lib/services/audio-manager';
   import { appState } from '$lib/services/app-state.svelte';
 
@@ -23,8 +24,12 @@
 <div class="loqui-app-layout">
   <ServerSidebar />
   <ChannelSidebar />
-  <ChatArea />
-  <MemberList />
+  {#if appState.activeServerId === 'home' && appState.homeTab === 'loqui-pro'}
+    <SubscriptionView />
+  {:else}
+    <ChatArea />
+    <MemberList />
+  {/if}
   <SettingsModal />
   <CreateChannelModal />
   <CreateServerModal />

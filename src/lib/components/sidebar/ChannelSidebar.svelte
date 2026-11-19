@@ -5,135 +5,294 @@
 </script>
 
 <nav class="channel-sidebar" aria-label="Canais do Servidor">
-  <!-- Cabeçalho do Servidor -->
-  <header class="server-header">
-    <h2 class="server-title">{appState.activeServer?.name || 'Servidor'}</h2>
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-    >
-      <polyline points="6 9 12 15 18 9" />
-    </svg>
-  </header>
+  {#if appState.activeServerId === 'home'}
+    <!-- CABEÇALHO HOME / FIND OR START CONVERSATION (EXATAMENTE COMO NA IMAGEM) -->
+    <header class="home-search-header">
+      <button
+        class="find-conversation-btn"
+        onclick={() => alert('Pesquisa de amigos e conversas em tempo real')}
+      >
+        <span>Find or start a conversation</span>
+      </button>
+    </header>
 
-  <!-- Lista de Canais -->
-  <div class="channels-content">
-    <!-- Seção de Canais de Texto -->
-    <div class="category">
-      <div class="category-header">
-        <span class="category-title">Canais de Texto</span>
+    <!-- LISTA DE NAVEGAÇÃO HOME -->
+    <div class="channels-content home-nav-content">
+      <div class="home-top-nav">
+        <!-- Friends -->
         <button
-          class="add-channel-btn"
-          onclick={() => appState.openCreateChannel('text')}
-          title="Criar Canal de Texto"
-          aria-label="Criar Canal de Texto"
+          class="home-nav-item"
+          class:active={appState.homeTab === 'friends'}
+          onclick={() => appState.setHomeTab('friends')}
         >
           <svg
-            width="14"
-            height="14"
+            width="20"
+            height="20"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2.5"
+            stroke-width="2"
           >
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
           </svg>
+          <span>Friends</span>
         </button>
-      </div>
-      <div class="channel-group">
-        {#each appState.activeServer?.channels.filter((c) => c.type === 'text') || [] as channel (channel.id)}
-          <button
-            class="channel-btn"
-            class:active={channel.id === appState.activeChannelId}
-            onclick={() => appState.selectChannel(channel)}
-          >
-            <span class="channel-icon">#</span>
-            <span class="channel-name">{channel.name}</span>
-          </button>
-        {/each}
-      </div>
-    </div>
 
-    <!-- Seção de Canais de Voz -->
-    <div class="category">
-      <div class="category-header">
-        <span class="category-title">Canais de Voz</span>
+        <!-- Loqui Pro (EM VEZ DE NITRO - COM DESTAQUE) -->
         <button
-          class="add-channel-btn"
-          onclick={() => appState.openCreateChannel('voice')}
-          title="Criar Canal de Voz"
-          aria-label="Criar Canal de Voz"
+          class="home-nav-item pro-tier-btn"
+          class:active={appState.homeTab === 'loqui-pro'}
+          onclick={() => appState.setHomeTab('loqui-pro')}
+        >
+          <div class="pro-icon-wrap">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+          </div>
+          <span class="pro-label">Loqui Pro</span>
+          <span class="boost-badge">3 Planos</span>
+        </button>
+
+        <!-- Shop -->
+        <button
+          class="home-nav-item"
+          class:active={appState.homeTab === 'shop'}
+          onclick={() => appState.setHomeTab('shop')}
         >
           <svg
-            width="14"
-            height="14"
+            width="20"
+            height="20"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2.5"
+            stroke-width="2"
           >
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <path d="M16 10a4 4 0 0 1-8 0" />
           </svg>
+          <span>Shop</span>
+        </button>
+
+        <!-- Quests -->
+        <button
+          class="home-nav-item"
+          class:active={appState.homeTab === 'quests'}
+          onclick={() => appState.setHomeTab('quests')}
+        >
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <circle cx="12" cy="8" r="7" />
+            <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
+          </svg>
+          <span>Quests</span>
         </button>
       </div>
-      <div class="channel-group">
-        {#each appState.activeServer?.channels.filter((c) => c.type === 'voice') || [] as channel (channel.id)}
-          <button
-            class="channel-btn voice"
-            class:in-call={channel.id === appState.activeVoiceChannelId}
-            onclick={() => appState.selectChannel(channel)}
-          >
+
+      <!-- Seção: Mensagens Diretas (DMs) -->
+      <div class="category dm-category">
+        <div class="category-header">
+          <span class="category-title">DIRECT MESSAGES</span>
+          <button class="add-channel-btn" title="Create DM" aria-label="Criar Mensagem Direta">
             <svg
-              class="channel-icon-svg"
-              width="16"
-              height="16"
+              width="14"
+              height="14"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              stroke-width="2"
+              stroke-width="2.5"
             >
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
-            <span class="channel-name">{channel.name}</span>
+          </button>
+        </div>
+
+        <div class="channel-group">
+          <button
+            class="channel-btn dm-user-btn"
+            onclick={() => {
+              appState.selectServer('srv_1');
+              appState.activeChannelId = 'ch_1';
+            }}
+          >
+            <div class="dm-avatar-wrap">
+              <img
+                src="https://api.dicebear.com/7.x/bottts/svg?seed=fallen"
+                alt="Avatar"
+                class="dm-avatar"
+              />
+              <span class="dm-status online"></span>
+            </div>
+            <div class="dm-info">
+              <span class="dm-name">FallenFan</span>
+              <span class="dm-sub">Online no CS2</span>
+            </div>
           </button>
 
-          <!-- Se o usuário atual estiver neste canal de voz, mostra ele aqui -->
-          {#if channel.id === appState.activeVoiceChannelId}
-            <div class="connected-user-row">
-              <div class="avatar-ring" class:speaking={appState.currentUser.isSpeaking}>
-                <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar" />
-              </div>
-              <span class="user-name">{appState.currentUser.displayName}</span>
-              {#if appState.currentUser.isMuted}
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#ef4444"
-                  stroke-width="2"
-                >
-                  <line x1="2" y1="2" x2="22" y2="22" />
-                  <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
-                  <path d="M5 10v2a7 7 0 0 0 12 5" />
-                  <line x1="12" y1="19" x2="12" y2="22" />
-                  <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
-                </svg>
-              {/if}
+          <button
+            class="channel-btn dm-user-btn"
+            onclick={() => {
+              appState.selectServer('srv_1');
+              appState.activeChannelId = 'ch_1';
+            }}
+          >
+            <div class="dm-avatar-wrap">
+              <img
+                src="https://api.dicebear.com/7.x/bottts/svg?seed=ninja"
+                alt="Avatar"
+                class="dm-avatar"
+              />
+              <span class="dm-status idle"></span>
             </div>
-          {/if}
-        {/each}
+            <div class="dm-info">
+              <span class="dm-name">ShadowNinja</span>
+              <span class="dm-sub">Ausente</span>
+            </div>
+          </button>
+        </div>
       </div>
     </div>
-  </div>
+  {:else}
+    <!-- Cabeçalho do Servidor -->
+    <header class="server-header">
+      <h2 class="server-title">{appState.activeServer?.name || 'Servidor'}</h2>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <polyline points="6 9 12 15 18 9" />
+      </svg>
+    </header>
+
+    <!-- Lista de Canais -->
+    <div class="channels-content">
+      <!-- Seção de Canais de Texto -->
+      <div class="category">
+        <div class="category-header">
+          <span class="category-title">Canais de Texto</span>
+          <button
+            class="add-channel-btn"
+            onclick={() => appState.openCreateChannel('text')}
+            title="Criar Canal de Texto"
+            aria-label="Criar Canal de Texto"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
+        </div>
+        <div class="channel-group">
+          {#each appState.activeServer?.channels.filter((c) => c.type === 'text') || [] as channel (channel.id)}
+            <button
+              class="channel-btn"
+              class:active={channel.id === appState.activeChannelId}
+              onclick={() => appState.selectChannel(channel)}
+            >
+              <span class="channel-icon">#</span>
+              <span class="channel-name">{channel.name}</span>
+            </button>
+          {/each}
+        </div>
+      </div>
+
+      <!-- Seção de Canais de Voz -->
+      <div class="category">
+        <div class="category-header">
+          <span class="category-title">Canais de Voz</span>
+          <button
+            class="add-channel-btn"
+            onclick={() => appState.openCreateChannel('voice')}
+            title="Criar Canal de Voz"
+            aria-label="Criar Canal de Voz"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
+        </div>
+        <div class="channel-group">
+          {#each appState.activeServer?.channels.filter((c) => c.type === 'voice') || [] as channel (channel.id)}
+            <button
+              class="channel-btn voice"
+              class:in-call={channel.id === appState.activeVoiceChannelId}
+              onclick={() => appState.selectChannel(channel)}
+            >
+              <svg
+                class="channel-icon-svg"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+              <span class="channel-name">{channel.name}</span>
+            </button>
+
+            <!-- Se o usuário atual estiver neste canal de voz, mostra ele aqui -->
+            {#if channel.id === appState.activeVoiceChannelId}
+              <div class="connected-user-row">
+                <div class="avatar-ring" class:speaking={appState.currentUser.isSpeaking}>
+                  <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar" />
+                </div>
+                <span class="user-name">{appState.currentUser.displayName}</span>
+                {#if appState.currentUser.isMuted}
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#ef4444"
+                    stroke-width="2"
+                  >
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                    <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
+                    <path d="M5 10v2a7 7 0 0 0 12 5" />
+                    <line x1="12" y1="19" x2="12" y2="22" />
+                    <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
+                  </svg>
+                {/if}
+              </div>
+            {/if}
+          {/each}
+        </div>
+      </div>
+    </div>
+  {/if}
 
   <!-- Banner de Conexão de Voz & Rodapé de Usuário -->
   <VoiceStatusBanner />
@@ -319,5 +478,167 @@
     font-size: 13px;
     color: #d1d5db;
     flex: 1;
+  }
+
+  /* ESTILOS HOME E LOQUI PRO (EM VEZ DE NITRO) */
+  .home-search-header {
+    height: 48px;
+    padding: 0 10px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--border-subtle, #14161a);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+
+  .find-conversation-btn {
+    width: 100%;
+    background-color: var(--bg-input, #1e1f22);
+    border: none;
+    border-radius: 4px;
+    color: var(--text-muted, #949ba4);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 10px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .find-conversation-btn:hover {
+    background-color: #2e3035;
+    color: #dbdee1;
+  }
+
+  .home-top-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 16px;
+  }
+
+  .home-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted, #949ba4);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+
+  .home-nav-item:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+    color: #f2f3f5;
+  }
+
+  .home-nav-item.active {
+    background-color: #35373c;
+    color: #ffffff;
+  }
+
+  /* LOQUI PRO (DESTAQUE NO LUGAR DO NITRO) */
+  .pro-tier-btn {
+    position: relative;
+    color: #f2f3f5;
+  }
+
+  .pro-icon-wrap {
+    color: #10b981;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .pro-tier-btn.active .pro-icon-wrap {
+    color: #34d399;
+  }
+
+  .pro-label {
+    background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 700;
+  }
+
+  .boost-badge {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 8px;
+    margin-left: auto;
+  }
+
+  .dm-category {
+    margin-top: 4px;
+  }
+
+  .dm-user-btn {
+    padding: 6px 10px;
+  }
+
+  .dm-avatar-wrap {
+    position: relative;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+  }
+
+  .dm-avatar {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background-color: #2b2d31;
+  }
+
+  .dm-status {
+    position: absolute;
+    bottom: -1px;
+    right: -1px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 2px solid var(--bg-sidebar-channels, #1a1c23);
+  }
+
+  .dm-status.online {
+    background-color: #10b981;
+  }
+
+  .dm-status.idle {
+    background-color: #f59e0b;
+  }
+
+  .dm-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .dm-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: #f2f3f5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dm-sub {
+    font-size: 11px;
+    color: var(--text-muted, #949ba4);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 </style>

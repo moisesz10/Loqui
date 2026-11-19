@@ -75,7 +75,8 @@ class AppStateManager {
   sameAsDeviceTheme = $state<boolean>(false);
   currentUser = $state<User>(INITIAL_USER);
   servers = $state<Server[]>(INITIAL_SERVERS);
-  activeServerId = $state<string>('srv_1');
+  activeServerId = $state<string>('home');
+  homeTab = $state<'friends' | 'loqui-pro' | 'shop' | 'quests'>('loqui-pro');
   activeChannelId = $state<string>('ch_1');
   activeVoiceChannelId = $state<string | null>(null);
 
@@ -146,6 +147,15 @@ class AppStateManager {
     if (firstTextChannel) {
       this.activeChannelId = firstTextChannel.id;
     }
+  }
+
+  selectHome(tab: 'friends' | 'loqui-pro' | 'shop' | 'quests' = 'loqui-pro'): void {
+    this.activeServerId = 'home';
+    this.homeTab = tab;
+  }
+
+  setHomeTab(tab: 'friends' | 'loqui-pro' | 'shop' | 'quests'): void {
+    this.homeTab = tab;
   }
 
   selectChannel(channel: Channel): void {
