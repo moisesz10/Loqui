@@ -15,6 +15,7 @@ const INITIAL_USER: User = {
   bannerColor: '#000000',
   displayNameStyle: 'Grand Theft Auto',
   orbs: 0,
+  zip: 0,
   isMuted: false,
   isDeafened: false,
   isSpeaking: false,
@@ -157,10 +158,11 @@ class AppStateManager {
 
   // Estados dos Menus e Modais de Perfil & Badges
   isUserPopoutOpen = $state<boolean>(false);
-  userPopoutSubmenu = $state<'none' | 'status' | 'orbs' | 'switch-accounts'>('none');
+  userPopoutSubmenu = $state<'none' | 'status' | 'orbs' | 'zip' | 'switch-accounts'>('none');
   isProfileEditorOpen = $state<boolean>(false);
   isBadgesModalOpen = $state<boolean>(false);
   selectedBadgeId = $state<string>('game-time');
+  isViceCityThemeActive = $state<boolean>(false);
 
   get activeServer(): Server | undefined {
     return this.servers.find((s) => s.id === this.activeServerId);
@@ -365,8 +367,19 @@ class AppStateManager {
     }
   }
 
-  setUserPopoutSubmenu(submenu: 'none' | 'status' | 'orbs' | 'switch-accounts'): void {
+  setUserPopoutSubmenu(submenu: 'none' | 'status' | 'orbs' | 'zip' | 'switch-accounts'): void {
     this.userPopoutSubmenu = submenu;
+  }
+
+  toggleViceCityTheme(): void {
+    this.isViceCityThemeActive = !this.isViceCityThemeActive;
+    if (typeof document !== 'undefined') {
+      if (this.isViceCityThemeActive) {
+        document.documentElement.setAttribute('data-theme', 'vice-city');
+      } else {
+        this.applyTheme();
+      }
+    }
   }
 
   setUserStatus(status: UserStatus): void {

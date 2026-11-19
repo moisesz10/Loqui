@@ -23,6 +23,7 @@ export interface User {
   readonly bannerColor?: string;
   readonly displayNameStyle?: string;
   readonly orbs?: number;
+  readonly zip?: number;
   readonly isMuted: boolean;
   readonly isDeafened: boolean;
   readonly isSpeaking: boolean;

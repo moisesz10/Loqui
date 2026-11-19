@@ -1,6 +1,7 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
   import LoquiLogo from '../common/LoquiLogo.svelte';
+  import ZipGem from '../common/ZipGem.svelte';
 
   interface BadgeInfo {
     id: string;
@@ -124,11 +125,11 @@
     speed: {
       id: 'speed',
       icon: '⚡',
-      title: 'Speed Subscription',
+      title: 'Loqui Speed',
       name: 'SPEED STARTER',
       unlocked: false,
       subtitle: 'Not unlocked yet',
-      description: 'Subscribe to Speed to unlock this badge.',
+      description: 'Subscribe to Loqui Speed to unlock this badge.',
       actionButtonText: 'Get Speed',
       actionType: 'speed',
       milestones: [
@@ -140,6 +141,7 @@
         { name: 'Diamond', req: '2 years', icon: '⚡' },
         { name: 'Emerald', req: '3 years', icon: '⚡' },
         { name: 'Ruby', req: '5 years', icon: '⚡' },
+        { name: 'Opal', req: 'Special', icon: '⚡' },
       ],
     },
     'server-boosting': {
@@ -162,15 +164,26 @@
         { name: '24+ months', req: '24+ mo', icon: '💎' },
       ],
     },
-    'orbs-apprentice': {
-      id: 'orbs-apprentice',
+    'zip-apprentice': {
+      id: 'zip-apprentice',
       icon: '💠',
-      title: 'Orbs Shop',
-      name: 'ORBS APPRENTICE',
+      title: 'Zip Shop',
+      name: 'ZIP APPRENTICE',
       unlocked: false,
       subtitle: 'Not unlocked yet',
-      description: 'Go to Orbs Shop and unlock this badge.',
-      actionButtonText: 'Orbs Shop',
+      description: 'Go to Zip Shop and unlock this badge.',
+      actionButtonText: 'Zip Shop',
+      actionType: 'shop',
+    },
+    'orbs-apprentice': {
+      id: 'zip-apprentice',
+      icon: '💠',
+      title: 'Zip Shop',
+      name: 'ZIP APPRENTICE',
+      unlocked: false,
+      subtitle: 'Not unlocked yet',
+      description: 'Go to Zip Shop and unlock this badge.',
+      actionButtonText: 'Zip Shop',
       actionType: 'shop',
     },
     gifting: {
@@ -199,11 +212,11 @@
   function handleAction(type?: string) {
     appState.closeBadgesModal();
     if (type === 'speed' || type === 'gift') {
-      appState.setHomeTab('speed');
+      appState.selectHome('speed');
     } else if (type === 'quests') {
-      appState.setHomeTab('quests');
+      appState.selectHome('quests');
     } else if (type === 'shop') {
-      appState.setHomeTab('shop');
+      appState.selectHome('shop');
     } else if (type === 'settings') {
       appState.openSettings('activity-privacy');
     }
@@ -255,14 +268,22 @@
           <div class="available-unlock-section">
             <span class="unlock-title">Available to unlock</span>
             <div class="available-badges-grid">
-              {#each ['speed', 'server-boosting', 'orbs-apprentice', 'gifting'] as bId}
+              {#each ['speed', 'server-boosting', 'zip-apprentice', 'gifting'] as bId}
                 <button
                   class="badge-grid-btn locked-btn"
                   class:selected={appState.selectedBadgeId === bId}
                   onclick={() => (appState.selectedBadgeId = bId)}
                   title={BADGES[bId]?.title}
                 >
-                  <span class="grid-badge-icon">{BADGES[bId]?.icon}</span>
+                  {#if bId === 'speed'}
+                    <div class="grid-speed-icon-wrap">
+                      <LoquiLogo size={18} glow={false} />
+                    </div>
+                  {:else if bId === 'zip-apprentice'}
+                    <ZipGem size={20} glow={false} />
+                  {:else}
+                    <span class="grid-badge-icon">{BADGES[bId]?.icon}</span>
+                  {/if}
                 </button>
               {/each}
             </div>
@@ -280,7 +301,21 @@
         <div class="col-badge-detail">
           <!-- Ícone 3D Grande Centralizado -->
           <div class="detail-hero-icon-wrap">
-            <span class="detail-big-icon">{activeBadge.icon}</span>
+            {#if activeBadge.id === 'speed'}
+              <div class="loqui-speed-3d-disc">
+                <div class="disc-outer-ring">
+                  <div class="disc-inner-glow">
+                    <LoquiLogo size={58} glow={true} />
+                  </div>
+                </div>
+              </div>
+            {:else if activeBadge.id === 'zip-apprentice'}
+              <div class="zip-gem-hero-icon">
+                <ZipGem size={68} glow={true} />
+              </div>
+            {:else}
+              <span class="detail-big-icon">{activeBadge.icon}</span>
+            {/if}
           </div>
 
           <div class="detail-titles-block">
@@ -342,7 +377,17 @@
               <div class="milestones-grid">
                 {#each activeBadge.milestones as ms}
                   <div class="milestone-item" class:achieved={ms.achieved}>
-                    <span class="ms-icon">{ms.icon || activeBadge.icon}</span>
+                    {#if activeBadge.id === 'speed'}
+                      <div class="ms-speed-tier-disc {ms.name.toLowerCase()}">
+                        <LoquiLogo size={20} />
+                      </div>
+                    {:else if activeBadge.id === 'zip-apprentice'}
+                      <div class="ms-zip-icon">
+                        <ZipGem size={22} />
+                      </div>
+                    {:else}
+                      <span class="ms-icon">{ms.icon || activeBadge.icon}</span>
+                    {/if}
                     <span class="ms-name">{ms.name}</span>
                     <span class="ms-req">{ms.req}</span>
                   </div>
@@ -701,5 +746,142 @@
   .ms-req {
     font-size: 10px;
     color: #949ba4;
+  }
+
+  /* Loqui Speed 3D Emblem Customizado */
+  .grid-speed-icon-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 0 4px #10b981);
+  }
+
+  .loqui-speed-3d-disc {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #334155, #0f172a);
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.6),
+      inset 0 2px 4px rgba(255, 255, 255, 0.2);
+    border: 3px solid #38bdf8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    animation: float-disc 4s ease-in-out infinite;
+  }
+
+  @keyframes float-disc {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  .disc-outer-ring {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    border: 2px dashed rgba(56, 189, 248, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, #0f172a 0%, #020617 100%);
+  }
+
+  .disc-inner-glow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.8));
+  }
+
+  .zip-gem-hero-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    filter: drop-shadow(0 0 16px rgba(16, 185, 129, 0.7));
+  }
+
+  /* Milestones de Speed com Cores Metálicas da Captura 10 */
+  .ms-speed-tier-disc {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    border: 2px solid;
+    transition: transform 0.15s ease;
+  }
+
+  .ms-speed-tier-disc:hover {
+    transform: scale(1.15);
+  }
+
+  .ms-speed-tier-disc.starter {
+    background: #1e293b;
+    border-color: #64748b;
+    filter: drop-shadow(0 0 4px #64748b);
+  }
+
+  .ms-speed-tier-disc.bronze {
+    background: #451a03;
+    border-color: #d97706;
+    filter: drop-shadow(0 0 4px #b45309);
+  }
+
+  .ms-speed-tier-disc.silver {
+    background: #1e293b;
+    border-color: #e2e8f0;
+    filter: drop-shadow(0 0 4px #cbd5e1);
+  }
+
+  .ms-speed-tier-disc.gold {
+    background: #451a03;
+    border-color: #f59e0b;
+    filter: drop-shadow(0 0 5px #fbbf24);
+  }
+
+  .ms-speed-tier-disc.platinum {
+    background: #082f49;
+    border-color: #06b6d4;
+    filter: drop-shadow(0 0 5px #22d3ee);
+  }
+
+  .ms-speed-tier-disc.diamond {
+    background: #1e1b4b;
+    border-color: #818cf8;
+    filter: drop-shadow(0 0 6px #a78bfa);
+  }
+
+  .ms-speed-tier-disc.emerald {
+    background: #022c22;
+    border-color: #10b981;
+    filter: drop-shadow(0 0 6px #34d399);
+  }
+
+  .ms-speed-tier-disc.ruby {
+    background: #450a0a;
+    border-color: #ef4444;
+    filter: drop-shadow(0 0 6px #f87171);
+  }
+
+  .ms-speed-tier-disc.opal {
+    background: linear-gradient(135deg, #f472b6, #818cf8, #34d399, #fde047);
+    border-color: #ffffff;
+    filter: drop-shadow(0 0 8px rgba(244, 114, 182, 0.8));
+  }
+
+  .ms-zip-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 </style>

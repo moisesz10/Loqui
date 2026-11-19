@@ -8,6 +8,7 @@
   import CreateChannelModal from '$lib/components/modals/CreateChannelModal.svelte';
   import CreateServerModal from '$lib/components/modals/CreateServerModal.svelte';
   import SubscriptionView from '$lib/components/subscriptions/SubscriptionView.svelte';
+  import QuestsView from '$lib/components/quests/QuestsView.svelte';
   import UserProfilePopout from '$lib/components/profile/UserProfilePopout.svelte';
   import ProfileEditorModal from '$lib/components/profile/ProfileEditorModal.svelte';
   import BadgesModal from '$lib/components/profile/BadgesModal.svelte';
@@ -29,6 +30,8 @@
   <ChannelSidebar />
   {#if appState.activeServerId === 'home' && appState.homeTab === 'speed'}
     <SubscriptionView />
+  {:else if appState.activeServerId === 'home' && appState.homeTab === 'quests'}
+    <QuestsView />
   {:else}
     <ChatArea />
     <MemberList />
@@ -101,6 +104,21 @@
     --text-primary: #060607;
     --text-muted: #4e5058;
     --border-subtle: #e0e2e5;
+  }
+
+  :global([data-theme='vice-city']) {
+    --bg-sidebar-servers: #0f071a;
+    --bg-sidebar-channels: #170d29;
+    --bg-chat: #1f0f37;
+    --bg-members: #170d29;
+    --bg-userbar: #0f071a;
+    --bg-input: #29124a;
+    --bg-settings-sidebar: #170d29;
+    --bg-settings-content: #1f0f37;
+    --bg-card: #29124a;
+    --text-primary: #fdf2f8;
+    --text-muted: #f472b6;
+    --border-subtle: #4a154b;
   }
 
   :global([data-theme='system']) {

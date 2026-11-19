@@ -1,6 +1,7 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
   import type { UserStatus } from '../../domain/models/user';
+  import ZipGem from '../common/ZipGem.svelte';
 
   let copiedToast = $state(false);
   let customThought = $state(appState.currentUser.customStatus || 'Shower thought?');
@@ -216,16 +217,23 @@
           <span class="menu-label">Badges</span>
         </button>
 
-        <!-- 4. 0 Orbs com Submenu (Conforme Captura 14) -->
+        <!-- 4. Zip (Moedas Loqui) com Submenu (Conforme Capturas 13 e 14) -->
         <button
           class="popout-menu-item has-submenu"
-          class:active-sub={appState.userPopoutSubmenu === 'orbs'}
+          class:active-sub={appState.userPopoutSubmenu === 'orbs' ||
+            appState.userPopoutSubmenu === 'zip'}
           onclick={() =>
-            appState.setUserPopoutSubmenu(appState.userPopoutSubmenu === 'orbs' ? 'none' : 'orbs')}
+            appState.setUserPopoutSubmenu(
+              appState.userPopoutSubmenu === 'zip' || appState.userPopoutSubmenu === 'orbs'
+                ? 'none'
+                : 'zip',
+            )}
         >
           <div class="menu-left">
-            <span class="menu-icon">💠</span>
-            <span class="menu-label">{appState.currentUser.orbs || 0} Orbs</span>
+            <ZipGem size={18} glow={true} />
+            <span class="menu-label">
+              {appState.currentUser.zip ?? appState.currentUser.orbs ?? 0} Zip
+            </span>
           </div>
           <span class="menu-arrow">›</span>
         </button>
@@ -313,12 +321,16 @@
       </div>
     {/if}
 
-    <!-- SUBMENU: ORBS CHALLENGES (Conforme Captura 14) -->
-    {#if appState.userPopoutSubmenu === 'orbs'}
+    <!-- SUBMENU: ZIP CHALLENGES (Conforme Captura 13 e 14) -->
+    {#if appState.userPopoutSubmenu === 'orbs' || appState.userPopoutSubmenu === 'zip'}
       <div class="flyout-submenu orbs-flyout">
         <div class="orbs-header-row">
-          <div class="orbs-big-gem">💠</div>
-          <span class="orbs-balance-val">{appState.currentUser.orbs || 0}</span>
+          <div class="orbs-big-gem">
+            <ZipGem size={34} glow={true} />
+          </div>
+          <span class="orbs-balance-val">
+            {appState.currentUser.zip ?? appState.currentUser.orbs ?? 0}
+          </span>
         </div>
 
         <div class="challenges-section">
@@ -329,10 +341,12 @@
 
           <div class="challenge-item-card">
             <div class="ch-left">
-              <div class="ch-icon">💠</div>
+              <div class="ch-icon">
+                <ZipGem size={22} glow={false} />
+              </div>
               <div class="ch-texts">
                 <span class="ch-name">Buy a Shop item</span>
-                <span class="ch-reward">Earn 💠 2000 Orbs</span>
+                <span class="ch-reward">Earn <ZipGem size={14} /> 2000 Zip</span>
               </div>
             </div>
             <span class="ch-arrow">›</span>
@@ -340,10 +354,12 @@
 
           <div class="challenge-item-card">
             <div class="ch-left">
-              <div class="ch-icon">💠</div>
+              <div class="ch-icon">
+                <ZipGem size={22} glow={false} />
+              </div>
               <div class="ch-texts">
                 <span class="ch-name">Wishlist an item</span>
-                <span class="ch-reward">Earn 💠 150 Orbs</span>
+                <span class="ch-reward">Earn <ZipGem size={14} /> 150 Zip</span>
               </div>
             </div>
             <span class="ch-arrow">›</span>
@@ -367,12 +383,12 @@
               appState.toggleUserPopout(false);
             }}
           >
-            🛍️ Shop
+            <ZipGem size={16} glow={false} /> Zip Shop
           </button>
         </div>
 
         <div class="orbs-footer-info">
-          🏆 0 Orbs redeemed all time • <a href="#help" onclick={(e) => e.preventDefault()}>
+          🏆 0 Zip redeemed all time • <a href="#help" onclick={(e) => e.preventDefault()}>
             Need help?
           </a>
         </div>
