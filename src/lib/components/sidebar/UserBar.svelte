@@ -117,13 +117,16 @@
 <style>
   .user-bar {
     height: 54px;
-    background-color: #16181d;
+    background-color: var(--bg-userbar, #16181d);
     padding: 0 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-top: 1px solid #23272f;
+    border-top: 1px solid var(--border-subtle, #23272f);
     flex-shrink: 0;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease;
   }
 
   .user-info {

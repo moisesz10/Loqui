@@ -8,8 +8,10 @@
   import CreateChannelModal from '$lib/components/modals/CreateChannelModal.svelte';
   import CreateServerModal from '$lib/components/modals/CreateServerModal.svelte';
   import { audioManager } from '$lib/services/audio-manager';
+  import { appState } from '$lib/services/app-state.svelte';
 
   onMount(() => {
+    appState.applyTheme();
     audioManager.initializeAudio();
   });
 
@@ -29,6 +31,98 @@
 </div>
 
 <style>
+  :global(:root),
+  :global([data-theme='midnight']) {
+    --bg-sidebar-servers: #000000;
+    --bg-sidebar-channels: #0a0b0e;
+    --bg-chat: #101115;
+    --bg-members: #0a0b0e;
+    --bg-userbar: #050608;
+    --bg-input: #181920;
+    --bg-settings-sidebar: #0a0b0e;
+    --bg-settings-content: #101115;
+    --bg-card: #181920;
+    --text-primary: #f3f4f6;
+    --text-muted: #8e9297;
+    --border-subtle: #1a1c22;
+  }
+
+  :global([data-theme='dark']) {
+    --bg-sidebar-servers: #1e1f22;
+    --bg-sidebar-channels: #2b2d31;
+    --bg-chat: #313338;
+    --bg-members: #2b2d31;
+    --bg-userbar: #232428;
+    --bg-input: #383a40;
+    --bg-settings-sidebar: #2b2d31;
+    --bg-settings-content: #313338;
+    --bg-card: #2b2d31;
+    --text-primary: #f2f3f5;
+    --text-muted: #949ba4;
+    --border-subtle: #1f2023;
+  }
+
+  :global([data-theme='ash']) {
+    --bg-sidebar-servers: #1e2024;
+    --bg-sidebar-channels: #292b2f;
+    --bg-chat: #2f3136;
+    --bg-members: #292b2f;
+    --bg-userbar: #232529;
+    --bg-input: #40444b;
+    --bg-settings-sidebar: #292b2f;
+    --bg-settings-content: #2f3136;
+    --bg-card: #292b2f;
+    --text-primary: #dcddde;
+    --text-muted: #8e9297;
+    --border-subtle: #202225;
+  }
+
+  :global([data-theme='light']) {
+    --bg-sidebar-servers: #e3e5e8;
+    --bg-sidebar-channels: #f2f3f5;
+    --bg-chat: #ffffff;
+    --bg-members: #f2f3f5;
+    --bg-userbar: #ebedef;
+    --bg-input: #ebedef;
+    --bg-settings-sidebar: #f2f3f5;
+    --bg-settings-content: #ffffff;
+    --bg-card: #f2f3f5;
+    --text-primary: #060607;
+    --text-muted: #4e5058;
+    --border-subtle: #e0e2e5;
+  }
+
+  :global([data-theme='system']) {
+    @media (prefers-color-scheme: light) {
+      --bg-sidebar-servers: #e3e5e8;
+      --bg-sidebar-channels: #f2f3f5;
+      --bg-chat: #ffffff;
+      --bg-members: #f2f3f5;
+      --bg-userbar: #ebedef;
+      --bg-input: #ebedef;
+      --bg-settings-sidebar: #f2f3f5;
+      --bg-settings-content: #ffffff;
+      --bg-card: #f2f3f5;
+      --text-primary: #060607;
+      --text-muted: #4e5058;
+      --border-subtle: #e0e2e5;
+    }
+    @media (prefers-color-scheme: dark) {
+      --bg-sidebar-servers: #000000;
+      --bg-sidebar-channels: #0a0b0e;
+      --bg-chat: #101115;
+      --bg-members: #0a0b0e;
+      --bg-userbar: #050608;
+      --bg-input: #181920;
+      --bg-settings-sidebar: #0a0b0e;
+      --bg-settings-content: #101115;
+      --bg-card: #181920;
+      --text-primary: #f3f4f6;
+      --text-muted: #8e9297;
+      --border-subtle: #1a1c22;
+    }
+  }
+
   :global(*),
   :global(*::before),
   :global(*::after) {

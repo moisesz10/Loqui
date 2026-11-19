@@ -554,32 +554,205 @@
               </div>
             </div>
           </section>
-        {:else}
-          <!-- OUTRAS ABAS (APARÊNCIA, ATALHOS, ETC) -->
+        {:else if appState.activeSettingsTab === 'appearance'}
+          <!-- ABA: APARÊNCIA & TEMAS (CONFORME SOLICITADO) -->
           <section class="tab-pane">
-            <h1 class="page-title">Aparência & Tema</h1>
-            <div class="setting-box">
-              <span class="field-title">Tema do Aplicativo</span>
-              <div class="radio-cards-row">
-                <button class="radio-card selected">
-                  <div class="radio-circle"></div>
-                  <div class="card-texts">
-                    <span class="card-main">Escuro Gamer (Padrão)</span>
-                    <span class="card-sub">Preto carvão balanceado para não cansar a vista.</span>
-                  </div>
-                </button>
+            <h1 class="page-title">Tema</h1>
 
-                <button class="radio-card">
-                  <div class="radio-circle"></div>
-                  <div class="card-texts">
-                    <span class="card-main">Preto Puro (OLED / AMOLED)</span>
-                    <span class="card-sub">
-                      Contraste máximo e economia de energia em telas OLED.
-                    </span>
-                  </div>
-                </button>
+            <!-- Opção: Same as Device Theme -->
+            <div class="theme-toggle-row">
+              <div class="theme-toggle-info">
+                <span class="theme-toggle-title">Usar Tema do Dispositivo</span>
+                <span class="theme-toggle-desc">
+                  Sincroniza com o modo claro ou escuro do seu sistema operacional.
+                </span>
+              </div>
+              <button
+                class="toggle-switch"
+                class:active={appState.sameAsDeviceTheme}
+                onclick={() => appState.toggleSameAsDeviceTheme()}
+                role="switch"
+                aria-label="Sincronizar tema com o dispositivo"
+                aria-checked={appState.sameAsDeviceTheme}
+              >
+                <span class="toggle-knob"></span>
+              </button>
+            </div>
+
+            <div class="content-divider"></div>
+
+            <!-- Seção: Default Themes -->
+            <div class="theme-swatches-section">
+              <span class="field-title">Temas Padrão</span>
+
+              <div class="swatches-grid">
+                <!-- 1. Light -->
+                <div class="swatch-container">
+                  <button
+                    class="swatch-btn swatch-light"
+                    class:selected={!appState.sameAsDeviceTheme &&
+                      appState.currentTheme === 'light'}
+                    onclick={() => {
+                      if (appState.sameAsDeviceTheme) appState.toggleSameAsDeviceTheme();
+                      appState.setTheme('light');
+                    }}
+                    aria-label="Tema Claro (Light)"
+                  >
+                    {#if !appState.sameAsDeviceTheme && appState.currentTheme === 'light'}
+                      <div class="check-badge">
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#ffffff"
+                          stroke-width="3"
+                        >
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      </div>
+                    {/if}
+                  </button>
+                  <span class="swatch-tooltip">Light</span>
+                </div>
+
+                <!-- 2. Ash -->
+                <div class="swatch-container">
+                  <button
+                    class="swatch-btn swatch-ash"
+                    class:selected={!appState.sameAsDeviceTheme && appState.currentTheme === 'ash'}
+                    onclick={() => {
+                      if (appState.sameAsDeviceTheme) appState.toggleSameAsDeviceTheme();
+                      appState.setTheme('ash');
+                    }}
+                    aria-label="Tema Ash"
+                  >
+                    {#if !appState.sameAsDeviceTheme && appState.currentTheme === 'ash'}
+                      <div class="check-badge">
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#ffffff"
+                          stroke-width="3"
+                        >
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      </div>
+                    {/if}
+                  </button>
+                  <span class="swatch-tooltip">Ash</span>
+                </div>
+
+                <!-- 3. Dark -->
+                <div class="swatch-container">
+                  <button
+                    class="swatch-btn swatch-dark"
+                    class:selected={!appState.sameAsDeviceTheme && appState.currentTheme === 'dark'}
+                    onclick={() => {
+                      if (appState.sameAsDeviceTheme) appState.toggleSameAsDeviceTheme();
+                      appState.setTheme('dark');
+                    }}
+                    aria-label="Tema Escuro (Dark)"
+                  >
+                    {#if !appState.sameAsDeviceTheme && appState.currentTheme === 'dark'}
+                      <div class="check-badge">
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#ffffff"
+                          stroke-width="3"
+                        >
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      </div>
+                    {/if}
+                  </button>
+                  <span class="swatch-tooltip">Dark</span>
+                </div>
+
+                <!-- 4. Midnight (Onyx / AMOLED) -->
+                <div class="swatch-container">
+                  <button
+                    class="swatch-btn swatch-midnight"
+                    class:selected={!appState.sameAsDeviceTheme &&
+                      appState.currentTheme === 'midnight'}
+                    onclick={() => {
+                      if (appState.sameAsDeviceTheme) appState.toggleSameAsDeviceTheme();
+                      appState.setTheme('midnight');
+                    }}
+                    aria-label="Tema Midnight (AMOLED)"
+                  >
+                    {#if !appState.sameAsDeviceTheme && appState.currentTheme === 'midnight'}
+                      <div class="check-badge">
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#ffffff"
+                          stroke-width="3"
+                        >
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      </div>
+                    {/if}
+                  </button>
+                  <span class="swatch-tooltip">Midnight</span>
+                </div>
+
+                <!-- 5. Automatic / Sync -->
+                <div class="swatch-container">
+                  <button
+                    class="swatch-btn swatch-sync"
+                    class:selected={appState.sameAsDeviceTheme}
+                    onclick={() => {
+                      if (!appState.sameAsDeviceTheme) appState.toggleSameAsDeviceTheme();
+                    }}
+                    aria-label="Sincronizar com Computador"
+                  >
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#2b2d31"
+                      stroke-width="2.5"
+                    >
+                      <polyline points="23 4 23 10 17 10" />
+                      <polyline points="1 20 1 14 7 14" />
+                      <path
+                        d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"
+                      />
+                    </svg>
+                    {#if appState.sameAsDeviceTheme}
+                      <div class="check-badge">
+                        <svg
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="#ffffff"
+                          stroke-width="3"
+                        >
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      </div>
+                    {/if}
+                  </button>
+                  <span class="swatch-tooltip">Automático</span>
+                </div>
               </div>
             </div>
+          </section>
+        {:else}
+          <!-- OUTRAS ABAS -->
+          <section class="tab-pane">
+            <h1 class="page-title">Notificações</h1>
+            <p class="box-desc">Configurações de som e alertas em tempo real.</p>
           </section>
         {/if}
       </div>
@@ -593,20 +766,24 @@
     inset: 0;
     z-index: 9999;
     display: flex;
-    background-color: #313338;
-    color: #dbdee1;
+    background-color: var(--bg-settings-content, #313338);
+    color: var(--text-primary, #dbdee1);
     font-family: inherit;
     overflow: hidden;
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
   }
 
   /* SIDEBAR ESQUERDA (ESTILO DISCORD) */
   .settings-sidebar {
     width: 240px;
-    background-color: #2b2d31;
+    background-color: var(--bg-settings-sidebar, #2b2d31);
     display: flex;
     justify-content: flex-end;
     flex-shrink: 0;
-    border-right: 1px solid #1f2023;
+    border-right: 1px solid var(--border-subtle, #1f2023);
+    transition: background-color 0.2s ease;
   }
 
   .sidebar-inner {
@@ -750,10 +927,11 @@
   /* CONTEÚDO PRINCIPAL (DIREITA) */
   .settings-content {
     flex: 1;
-    background-color: #313338;
+    background-color: var(--bg-settings-content, #313338);
     overflow-y: auto;
     position: relative;
     padding: 60px 40px 60px 40px;
+    transition: background-color 0.2s ease;
   }
 
   .content-wrapper {
@@ -1193,5 +1371,149 @@
   .metric-label {
     font-size: 12px;
     color: #949ba4;
+  }
+
+  /* ESTILOS DOS TEMAS (EXATAMENTE COMO NA IMAGEM) */
+  .theme-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+  }
+
+  .theme-toggle-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .theme-toggle-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #f2f3f5;
+  }
+
+  .theme-toggle-desc {
+    font-size: 13px;
+    color: #949ba4;
+  }
+
+  .theme-swatches-section {
+    margin-top: 10px;
+  }
+
+  .swatches-grid {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .swatch-container {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .swatch-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 10px;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+      transform 0.15s ease,
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+    border: 2px solid transparent;
+  }
+
+  .swatch-btn:hover {
+    transform: translateY(-2px);
+  }
+
+  .swatch-btn.selected {
+    border: 2.5px solid #5865f2;
+    box-shadow: 0 0 0 1px #5865f2;
+  }
+
+  .swatch-light {
+    background-color: #ffffff;
+    border: 1px solid #d5d8dc;
+  }
+
+  .swatch-ash {
+    background-color: #383a40;
+    border: 1px solid #484b52;
+  }
+
+  .swatch-dark {
+    background-color: #232428;
+    border: 1px solid #2e3035;
+  }
+
+  .swatch-midnight {
+    background-color: #000000;
+    border: 1px solid #1a1b1e;
+  }
+
+  .swatch-sync {
+    background-color: #ffffff;
+    border: 1px solid #d5d8dc;
+  }
+
+  .check-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    width: 20px;
+    height: 20px;
+    background-color: #5865f2;
+    border: 2px solid #1e1f22;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* TOOLTIP ESTILO DISCORD COM SETINHA */
+  .swatch-tooltip {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    background-color: #111214;
+    color: #f2f3f5;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 5px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(4px);
+    transition:
+      opacity 0.15s ease,
+      transform 0.15s ease;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+    z-index: 20;
+  }
+
+  .swatch-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border-width: 5px;
+    border-style: solid;
+    border-color: #111214 transparent transparent transparent;
+  }
+
+  .swatch-container:hover .swatch-tooltip {
+    opacity: 1;
+    transform: translateY(0);
   }
 </style>

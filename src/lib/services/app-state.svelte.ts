@@ -68,7 +68,11 @@ const INITIAL_SERVERS: Server[] = [
   },
 ];
 
+export type ThemeMode = 'light' | 'ash' | 'dark' | 'midnight' | 'system';
+
 class AppStateManager {
+  currentTheme = $state<ThemeMode>('midnight');
+  sameAsDeviceTheme = $state<boolean>(false);
   currentUser = $state<User>(INITIAL_USER);
   servers = $state<Server[]>(INITIAL_SERVERS);
   activeServerId = $state<string>('srv_1');
@@ -312,6 +316,22 @@ class AppStateManager {
       ...this.audioSettings,
       ...settings,
     };
+  }
+
+  setTheme(theme: ThemeMode): void {
+    this.currentTheme = theme;
+    this.applyTheme();
+  }
+
+  toggleSameAsDeviceTheme(): void {
+    this.sameAsDeviceTheme = !this.sameAsDeviceTheme;
+    this.applyTheme();
+  }
+
+  applyTheme(): void {
+    if (typeof document === 'undefined') return;
+    const themeToApply = this.sameAsDeviceTheme ? 'system' : this.currentTheme;
+    document.documentElement.setAttribute('data-theme', themeToApply);
   }
 }
 

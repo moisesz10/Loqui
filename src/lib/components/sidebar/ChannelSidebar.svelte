@@ -144,12 +144,15 @@
   .channel-sidebar {
     width: 240px;
     height: 100%;
-    background-color: #1a1c23;
+    background-color: var(--bg-sidebar-channels, #1a1c23);
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
     user-select: none;
-    border-right: 1px solid #23272f;
+    border-right: 1px solid var(--border-subtle, #23272f);
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease;
   }
 
   .server-header {

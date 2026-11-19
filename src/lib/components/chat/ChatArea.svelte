@@ -107,9 +107,10 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    background-color: #21242d;
+    background-color: var(--bg-chat, #21242d);
     height: 100%;
     overflow: hidden;
+    transition: background-color 0.2s ease;
   }
 
   .chat-header {
@@ -118,7 +119,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid #181a20;
+    border-bottom: 1px solid var(--border-subtle, #181a20);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
     flex-shrink: 0;
   }
@@ -275,12 +276,12 @@
 
   .input-container {
     padding: 0 16px 16px 16px;
-    background-color: #21242d;
+    background-color: var(--bg-chat, #21242d);
     flex-shrink: 0;
   }
 
   .input-wrapper {
-    background-color: #2c303c;
+    background-color: var(--bg-input, #2c303c);
     border-radius: 8px;
     display: flex;
     align-items: center;

@@ -62,13 +62,14 @@
   .server-sidebar {
     width: 72px;
     height: 100%;
-    background-color: #121316;
+    background-color: var(--bg-sidebar-servers, #121316);
     display: flex;
     flex-direction: column;
     align-items: center;
     padding: 12px 0;
     user-select: none;
     flex-shrink: 0;
+    transition: background-color 0.2s ease;
   }
 
   .logo-wrapper {
