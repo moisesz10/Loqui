@@ -222,6 +222,66 @@
     }, 2500);
   }
 
+  // Estados de Idioma & Hora (Language & Time - 8 Capturas de Tela)
+  interface LanguageOption {
+    code: string;
+    flag: string;
+    nativeName: string;
+    englishName: string;
+  }
+
+  const AVAILABLE_LANGUAGES: LanguageOption[] = [
+    { code: 'da', flag: '🇩🇰', nativeName: 'Dansk', englishName: 'Danish' },
+    { code: 'de', flag: '🇩🇪', nativeName: 'Deutsch', englishName: 'German' },
+    { code: 'en-GB', flag: '🇬🇧', nativeName: 'English, UK', englishName: 'English, UK' },
+    { code: 'en-US', flag: '🇺🇸', nativeName: 'English, US', englishName: 'English, US' },
+    { code: 'es-ES', flag: '🇪🇸', nativeName: 'Español', englishName: 'Spanish' },
+    { code: 'es-419', flag: '🇲🇽', nativeName: 'Español, LATAM', englishName: 'Spanish, LATAM' },
+    { code: 'fr', flag: '🇫🇷', nativeName: 'Français', englishName: 'French' },
+    { code: 'hr', flag: '🇭🇷', nativeName: 'Hrvatski', englishName: 'Croatian' },
+    { code: 'it', flag: '🇮🇹', nativeName: 'Italiano', englishName: 'Italian' },
+    { code: 'lt', flag: '🇱🇹', nativeName: 'Lietuviškai', englishName: 'Lithuanian' },
+    { code: 'hu', flag: '🇭🇺', nativeName: 'Magyar', englishName: 'Hungarian' },
+    { code: 'nl', flag: '🇳🇱', nativeName: 'Nederlands', englishName: 'Dutch' },
+    { code: 'no', flag: '🇳🇴', nativeName: 'Norsk', englishName: 'Norwegian' },
+    { code: 'pl', flag: '🇵🇱', nativeName: 'Polski', englishName: 'Polish' },
+    {
+      code: 'pt-BR',
+      flag: '🇧🇷',
+      nativeName: 'Português do Brasil',
+      englishName: 'Portuguese, Brazilian',
+    },
+    { code: 'ro', flag: '🇷🇴', nativeName: 'Română', englishName: 'Romanian, Romania' },
+    { code: 'fi', flag: '🇫🇮', nativeName: 'Suomi', englishName: 'Finnish' },
+    { code: 'sv-SE', flag: '🇸🇪', nativeName: 'Svenska', englishName: 'Swedish' },
+    { code: 'vi', flag: '🇻🇳', nativeName: 'Tiếng Việt', englishName: 'Vietnamese' },
+    { code: 'tr', flag: '🇹🇷', nativeName: 'Türkçe', englishName: 'Turkish' },
+    { code: 'cs', flag: '🇨🇿', nativeName: 'Čeština', englishName: 'Czech' },
+    { code: 'el', flag: '🇬🇷', nativeName: 'Ελληνικά', englishName: 'Greek' },
+    { code: 'bg', flag: '🇧🇬', nativeName: 'български', englishName: 'Bulgarian' },
+    { code: 'ru', flag: '🇷🇺', nativeName: 'Русский', englishName: 'Russian' },
+    { code: 'uk', flag: '🇺🇦', nativeName: 'Українська', englishName: 'Ukrainian' },
+    { code: 'hi', flag: '🇮🇳', nativeName: 'हिंदी', englishName: 'Hindi' },
+    { code: 'th', flag: '🇹🇭', nativeName: 'ไทย', englishName: 'Thai' },
+    { code: 'zh-CN', flag: '🇨🇳', nativeName: '中文', englishName: 'Chinese, China' },
+    { code: 'ja', flag: '🇯🇵', nativeName: '日本語', englishName: 'Japanese' },
+    { code: 'zh-TW', flag: '🇹🇼', nativeName: '繁體中文', englishName: 'Chinese, Taiwan' },
+    { code: 'ko', flag: '🇰🇷', nativeName: '한국어', englishName: 'Korean' },
+  ];
+
+  let selectedLanguageCode = $state('en-US');
+  let isLanguageDropdownOpen = $state(false);
+  let timeFormat = $state<'auto' | '12h' | '24h'>('auto');
+
+  let selectedLanguage = $derived(
+    AVAILABLE_LANGUAGES.find((l) => l.code === selectedLanguageCode) || AVAILABLE_LANGUAGES[3],
+  );
+
+  function selectLanguage(code: string) {
+    selectedLanguageCode = code;
+    isLanguageDropdownOpen = false;
+  }
+
   function playAudioCue(sound: 'deafen' | 'undeafen' | 'mute' | 'unmute') {
     try {
       const ctx = new (
@@ -629,6 +689,29 @@
                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
               </svg>
               <span>Jogos & Desempenho</span>
+            </button>
+
+            <!-- Idioma & Hora (Language & Time) -->
+            <button
+              class="nav-item"
+              class:active={appState.activeSettingsTab === 'language'}
+              onclick={() => appState.setSettingsTab('language')}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="2" y1="12" x2="22" y2="12" />
+                <path
+                  d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
+                />
+              </svg>
+              <span>Language & Time</span>
             </button>
           </div>
 
@@ -3481,6 +3564,106 @@
               </div>
             </div>
           </section>
+        {:else if appState.activeSettingsTab === 'language'}
+          <!-- ABA: LANGUAGE & TIME (EXATAMENTE COMO NAS 8 CAPTURAS DE TELA) -->
+          <section class="tab-pane language-pane">
+            <h1 class="page-title">Language & Time</h1>
+
+            <div class="setting-box language-box">
+              <span class="field-title">Select a Language</span>
+              <p class="field-desc">Choose the language you want Loqui to display.</p>
+
+              <!-- Dropdown Customizado com Bandeiras e Nome Nativo / Inglês -->
+              <div class="language-dropdown-wrapper">
+                <button
+                  class="lang-select-button"
+                  class:open={isLanguageDropdownOpen}
+                  onclick={() => (isLanguageDropdownOpen = !isLanguageDropdownOpen)}
+                >
+                  <span class="lang-flag">{selectedLanguage.flag}</span>
+                  <span class="lang-text">{selectedLanguage.nativeName}</span>
+                  <svg
+                    class="dropdown-arrow"
+                    class:rotated={isLanguageDropdownOpen}
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+
+                {#if isLanguageDropdownOpen}
+                  <div class="language-options-menu">
+                    {#each AVAILABLE_LANGUAGES as lang}
+                      <button
+                        class="lang-option-row"
+                        class:selected={lang.code === selectedLanguageCode}
+                        onclick={() => selectLanguage(lang.code)}
+                      >
+                        <div class="lang-left-info">
+                          <span class="opt-flag">{lang.flag}</span>
+                          <span class="opt-native">{lang.nativeName}</span>
+                        </div>
+                        <div class="lang-right-info">
+                          <span class="opt-english">{lang.englishName}</span>
+                          {#if lang.code === selectedLanguageCode}
+                            <span class="check-mark">✓</span>
+                          {/if}
+                        </div>
+                      </button>
+                    {/each}
+                  </div>
+                {/if}
+              </div>
+
+              <!-- Time Format (Auto / 12-hour / 24-hour) -->
+              <div class="time-format-section">
+                <span class="field-title">Time format</span>
+                <div class="radio-group-vertical">
+                  <label class="radio-option">
+                    <input
+                      type="radio"
+                      name="time-format-group"
+                      value="auto"
+                      checked={timeFormat === 'auto'}
+                      onchange={() => (timeFormat = 'auto')}
+                    />
+                    <span class="radio-custom"></span>
+                    <span class="radio-label-text">Auto</span>
+                  </label>
+
+                  <label class="radio-option">
+                    <input
+                      type="radio"
+                      name="time-format-group"
+                      value="12h"
+                      checked={timeFormat === '12h'}
+                      onchange={() => (timeFormat = '12h')}
+                    />
+                    <span class="radio-custom"></span>
+                    <span class="radio-label-text">12-hour</span>
+                  </label>
+
+                  <label class="radio-option">
+                    <input
+                      type="radio"
+                      name="time-format-group"
+                      value="24h"
+                      checked={timeFormat === '24h'}
+                      onchange={() => (timeFormat = '24h')}
+                    />
+                    <span class="radio-custom"></span>
+                    <span class="radio-label-text">24-hour</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </section>
+        {:else if appState.activeSettingsTab === 'performance'}
           <!-- ABA: JOGOS & DESEMPENHO -->
           <section class="tab-pane">
             <h1 class="page-title">Jogos & Desempenho</h1>
@@ -5871,5 +6054,138 @@
     50% {
       opacity: 0.7;
     }
+  }
+
+  /* LANGUAGE & TIME STYLES (DISCORD REPLICATION) */
+  .language-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .language-box {
+    max-width: 580px;
+  }
+
+  .language-dropdown-wrapper {
+    position: relative;
+    margin: 12px 0 24px 0;
+  }
+
+  .lang-select-button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background-color: #1e1f22;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    padding: 10px 14px;
+    color: #f2f3f5;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+
+  .lang-select-button:hover,
+  .lang-select-button.open {
+    border-color: #5865f2;
+  }
+
+  .lang-flag {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .lang-text {
+    flex: 1;
+    text-align: left;
+  }
+
+  .dropdown-arrow {
+    color: #949ba4;
+    transition: transform 0.2s ease;
+  }
+
+  .dropdown-arrow.rotated {
+    transform: rotate(180deg);
+  }
+
+  .language-options-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 50;
+    background-color: #2b2d31;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 6px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .lang-option-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-radius: 4px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.1s ease;
+    width: 100%;
+  }
+
+  .lang-option-row:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+  }
+
+  .lang-option-row.selected {
+    background-color: rgba(88, 101, 242, 0.12);
+  }
+
+  .lang-left-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .opt-flag {
+    font-size: 16px;
+  }
+
+  .opt-native {
+    font-size: 14px;
+    font-weight: 500;
+    color: #f2f3f5;
+  }
+
+  .lang-right-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .opt-english {
+    font-size: 13px;
+    color: #949ba4;
+  }
+
+  .check-mark {
+    color: #5865f2;
+    font-weight: 800;
+    font-size: 14px;
+  }
+
+  .time-format-section {
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
   }
 </style>

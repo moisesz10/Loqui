@@ -142,6 +142,7 @@ class AppStateManager {
     | 'performance'
     | 'notifications'
     | 'messaging'
+    | 'language'
   >('voice');
   isCreateChannelOpen = $state<boolean>(false);
   createChannelType = $state<'text' | 'voice'>('text');
@@ -297,7 +298,8 @@ class AppStateManager {
       | 'keybinds'
       | 'performance'
       | 'notifications'
-      | 'messaging' = 'voice',
+      | 'messaging'
+      | 'language' = 'voice',
   ): void {
     this.activeSettingsTab = tab;
     this.isSettingsOpen = true;
@@ -312,7 +314,8 @@ class AppStateManager {
       | 'keybinds'
       | 'performance'
       | 'notifications'
-      | 'messaging',
+      | 'messaging'
+      | 'language',
   ): void {
     this.activeSettingsTab = tab;
   }
