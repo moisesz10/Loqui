@@ -182,6 +182,46 @@
     }
   }
 
+  // Estados de Keybinds e Sistema (Capturas de Tela)
+  let autoStartOnBoot = $state(false);
+  let minimizeToTray = $state(true);
+  let hardwareAcceleration = $state(true);
+  let isCapturingTrace = $state(false);
+  let traceCaptured = $state(false);
+
+  interface CustomKeybind {
+    id: string;
+    action: string;
+    key: string;
+  }
+
+  let customKeybinds = $state<CustomKeybind[]>([]);
+  let isAddingCustomKeybind = $state(false);
+  let newKeybindAction = $state('Push to Talk');
+  let newKeybindKey = $state('');
+
+  function handleAddCustomKeybind() {
+    if (!newKeybindKey) return;
+    customKeybinds.push({
+      id: `kb_${Date.now()}`,
+      action: newKeybindAction,
+      key: newKeybindKey,
+    });
+    newKeybindKey = '';
+    isAddingCustomKeybind = false;
+  }
+
+  function handleCaptureTrace() {
+    isCapturingTrace = true;
+    setTimeout(() => {
+      isCapturingTrace = false;
+      traceCaptured = true;
+      setTimeout(() => {
+        traceCaptured = false;
+      }, 4000);
+    }, 2500);
+  }
+
   function playAudioCue(sound: 'deafen' | 'undeafen' | 'mute' | 'unmute') {
     try {
       const ctx = new (
@@ -2780,7 +2820,667 @@
               </div>
             </div>
           </section>
-        {:else if appState.activeSettingsTab === 'performance'}
+        {:else if appState.activeSettingsTab === 'keybinds'}
+          <!-- ABA: KEYBINDS & SISTEMA (EXATAMENTE COMO NAS 6 CAPTURAS DE TELA) -->
+          <section class="tab-pane keybinds-pane">
+            <!-- 1. GENERAL -->
+            <div class="keybinds-sub-section">
+              <h1 class="page-title">General</h1>
+
+              <div class="setting-box">
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">
+                      Automatically open Loqui when your computer starts up
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={autoStartOnBoot}
+                    role="switch"
+                    aria-label="Automatically open Loqui when computer starts"
+                    aria-checked={autoStartOnBoot}
+                    onclick={() => (autoStartOnBoot = !autoStartOnBoot)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Minimize Loqui to System Tray</span>
+                    <span class="switch-desc">
+                      Clicking X minimizes Loqui instead of closing it completely.
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={minimizeToTray}
+                    role="switch"
+                    aria-label="Minimize Loqui to System Tray"
+                    aria-checked={minimizeToTray}
+                    onclick={() => (minimizeToTray = !minimizeToTray)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Enable Hardware Acceleration</span>
+                    <span class="switch-desc">
+                      Uses your GPU to make Loqui run more smoothly. Turn this off if you're
+                      experiencing visual glitches like frame drops in games or performance
+                      problems.
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={hardwareAcceleration}
+                    role="switch"
+                    aria-label="Enable Hardware Acceleration"
+                    aria-checked={hardwareAcceleration}
+                    onclick={() => (hardwareAcceleration = !hardwareAcceleration)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane-divider"></div>
+
+            <!-- 2. CUSTOM KEYBINDS -->
+            <div class="keybinds-sub-section">
+              <div class="section-header-with-btn">
+                <div>
+                  <h2 class="sub-page-title">Custom Keybinds</h2>
+                  <p class="field-desc">
+                    Keybinds are custom keyboard shortcuts that let you perform specific actions in
+                    Loqui without needing to click through menus.
+                  </p>
+                </div>
+                <button
+                  class="add-keybind-btn"
+                  onclick={() => (isAddingCustomKeybind = !isAddingCustomKeybind)}
+                >
+                  + Add a Keybind
+                </button>
+              </div>
+
+              <!-- Alerts informativos do Discord -->
+              <div class="keybind-info-alert">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="16" x2="12" y2="12" />
+                  <line x1="12" y1="8" x2="12.01" y2="8" />
+                </svg>
+                <span>Keybinds are disabled while this page is visible.</span>
+              </div>
+
+              <div class="keybind-info-alert">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="16" x2="12" y2="12" />
+                  <line x1="12" y1="8" x2="12.01" y2="8" />
+                </svg>
+                <span>
+                  Keyboard shortcuts are registered with your desktop. Changes may need your
+                  approval, and you can re-map them in your system settings.
+                </span>
+              </div>
+
+              {#if isAddingCustomKeybind}
+                <div class="custom-keybind-editor">
+                  <div class="editor-col">
+                    <label for="kb-action" class="form-label">Ação</label>
+                    <select id="kb-action" class="styled-select" bind:value={newKeybindAction}>
+                      <option value="Push to Talk">Push to Talk</option>
+                      <option value="Toggle Mute">Toggle Mute</option>
+                      <option value="Toggle Deafen">Toggle Deafen</option>
+                      <option value="Toggle Overlay">Toggle Overlay</option>
+                    </select>
+                  </div>
+                  <div class="editor-col grow">
+                    <label for="kb-key" class="form-label">Tecla</label>
+                    <input
+                      id="kb-key"
+                      type="text"
+                      placeholder="Ex: F12 ou Alt+V"
+                      class="styled-input"
+                      bind:value={newKeybindKey}
+                    />
+                  </div>
+                  <button class="save-kb-btn" onclick={handleAddCustomKeybind}>Salvar</button>
+                </div>
+              {/if}
+
+              {#if customKeybinds.length === 0}
+                <p class="empty-keybinds-notice">You haven't added any custom keybinds yet.</p>
+              {:else}
+                <div class="keybind-rows-table">
+                  {#each customKeybinds as kb (kb.id)}
+                    <div class="keybind-row-item">
+                      <span class="kb-action-label">{kb.action}</span>
+                      <div class="kb-keys-wrap">
+                        <kbd class="discord-kbd">{kb.key}</kbd>
+                      </div>
+                    </div>
+                  {/each}
+                </div>
+              {/if}
+            </div>
+
+            <div class="pane-divider"></div>
+
+            <!-- 3. DEFAULT KEYBINDS -->
+            <div class="keybinds-sub-section">
+              <h2 class="sub-page-title">Default Keybinds</h2>
+
+              <div class="keybind-rows-table">
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Show Keyboard Shortcuts List</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">/</kbd>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. MESSAGES -->
+            <div class="keybinds-sub-section">
+              <h3 class="kb-category-title">Messages</h3>
+              <p class="field-desc">These shortcuts work when focused on a message.</p>
+
+              <div class="keybind-rows-table">
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Edit Message</span>
+                  <div class="kb-keys-wrap"><kbd class="discord-kbd">E</kbd></div>
+                </div>
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Delete Message</span>
+                  <div class="kb-keys-wrap"><kbd class="discord-kbd">BACKSPACE</kbd></div>
+                </div>
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Pin Message</span>
+                  <div class="kb-keys-wrap"><kbd class="discord-kbd">P</kbd></div>
+                </div>
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Add Reaction</span>
+                  <div class="kb-keys-wrap"><kbd class="discord-kbd">+</kbd></div>
+                </div>
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Reply</span>
+                  <div class="kb-keys-wrap"><kbd class="discord-kbd">R</kbd></div>
+                </div>
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Forward Message</span>
+                  <div class="kb-keys-wrap"><kbd class="discord-kbd">F</kbd></div>
+                </div>
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Speak Message</span>
+                  <div class="kb-keys-wrap"><kbd class="discord-kbd">S</kbd></div>
+                </div>
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Copy Text</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">C</kbd>
+                  </div>
+                </div>
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Mark Unread</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">ALT</kbd>
+                    <kbd class="discord-kbd">ENTER</kbd>
+                  </div>
+                </div>
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Focus text area</span>
+                  <div class="kb-keys-wrap"><kbd class="discord-kbd">ESC</kbd></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. NAVIGATION -->
+            <div class="keybinds-sub-section">
+              <h3 class="kb-category-title">Navigation</h3>
+
+              <div class="keybind-rows-table">
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Navigate between servers</span>
+                  <div class="kb-keys-wrap multi-line">
+                    <div class="keys-line">
+                      <kbd class="discord-kbd">CTRL</kbd>
+                      <kbd class="discord-kbd">ALT</kbd>
+                      <kbd class="discord-kbd">↑</kbd>
+                    </div>
+                    <div class="keys-line">
+                      <kbd class="discord-kbd">CTRL</kbd>
+                      <kbd class="discord-kbd">ALT</kbd>
+                      <kbd class="discord-kbd">↓</kbd>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Navigate between channels</span>
+                  <div class="kb-keys-wrap multi-line">
+                    <div class="keys-line">
+                      <kbd class="discord-kbd">ALT</kbd>
+                      <kbd class="discord-kbd">↑</kbd>
+                    </div>
+                    <div class="keys-line">
+                      <kbd class="discord-kbd">ALT</kbd>
+                      <kbd class="discord-kbd">↓</kbd>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Navigate forward and backward in page history</span>
+                  <div class="kb-keys-wrap multi-line">
+                    <div class="keys-line">
+                      <kbd class="discord-kbd">ALT</kbd>
+                      <kbd class="discord-kbd">←</kbd>
+                    </div>
+                    <div class="keys-line">
+                      <kbd class="discord-kbd">ALT</kbd>
+                      <kbd class="discord-kbd">→</kbd>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Navigate between unread channels</span>
+                  <div class="kb-keys-wrap multi-line">
+                    <div class="keys-line">
+                      <kbd class="discord-kbd">ALT</kbd>
+                      <kbd class="discord-kbd">SHIFT</kbd>
+                      <kbd class="discord-kbd">↑</kbd>
+                    </div>
+                    <div class="keys-line">
+                      <kbd class="discord-kbd">ALT</kbd>
+                      <kbd class="discord-kbd">SHIFT</kbd>
+                      <kbd class="discord-kbd">↓</kbd>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">
+                    Navigate between unread channels with mentions
+                  </span>
+                  <div class="kb-keys-wrap multi-line">
+                    <div class="keys-line">
+                      <kbd class="discord-kbd">CTRL</kbd>
+                      <kbd class="discord-kbd">SHIFT</kbd>
+                      <kbd class="discord-kbd">ALT</kbd>
+                      <kbd class="discord-kbd">↑</kbd>
+                    </div>
+                    <div class="keys-line">
+                      <kbd class="discord-kbd">CTRL</kbd>
+                      <kbd class="discord-kbd">SHIFT</kbd>
+                      <kbd class="discord-kbd">ALT</kbd>
+                      <kbd class="discord-kbd">↓</kbd>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Navigate to current call</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">ALT</kbd>
+                    <kbd class="discord-kbd">V</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Toggle between last server and DMs</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">ALT</kbd>
+                    <kbd class="discord-kbd">→</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Toggle QuickSwitcher</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">K</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Create or join a server</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">N</kbd>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6. DRAG AND DROP -->
+            <div class="keybinds-sub-section">
+              <h3 class="kb-category-title">Drag and Drop</h3>
+              <p class="field-desc">These shortcuts work when focused on a draggable item</p>
+
+              <div class="keybind-rows-table">
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Start Drag and Drop</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">D</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Move</span>
+                  <div class="kb-keys-wrap multi-line">
+                    <div class="keys-line">
+                      <kbd class="discord-kbd">↑</kbd>
+                    </div>
+                    <div class="keys-line">
+                      <kbd class="discord-kbd">↓</kbd>
+                    </div>
+                    <div class="keys-line">
+                      <kbd class="discord-kbd">SPACEBAR</kbd>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Cancel</span>
+                  <div class="kb-keys-wrap"><kbd class="discord-kbd">ESC</kbd></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 7. CHAT -->
+            <div class="keybinds-sub-section">
+              <h3 class="kb-category-title">Chat</h3>
+
+              <div class="keybind-rows-table">
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Mark server read</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">ESC</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Mark channel as read</span>
+                  <div class="kb-keys-wrap"><kbd class="discord-kbd">ESC</kbd></div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Create a private group</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">T</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Create a thread</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">ALT</kbd>
+                    <kbd class="discord-kbd">N</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Toggle pins popout</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">P</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Toggle inbox popout</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">I</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Mark top inbox channel read</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">E</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Toggle channel member list or voice text chat</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">U</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Toggle emoji picker</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">E</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Toggle GIF picker</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">G</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Toggle sticker picker</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">S</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Jump to oldest unread message</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">PAGE UP</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Focus text area</span>
+                  <div class="kb-keys-wrap"><kbd class="discord-kbd">ANY KEY</kbd></div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Record a voice message</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">ALT</kbd>
+                    <kbd class="discord-kbd">R</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Upload a file</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">U</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Copy channel link</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">L</kbd>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 8. VOICE AND VIDEO -->
+            <div class="keybinds-sub-section">
+              <h3 class="kb-category-title">Voice and Video</h3>
+
+              <div class="keybind-rows-table">
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Toggle mute</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">M</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Toggle deafen</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">D</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Answer incoming call</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">ENTER</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Decline incoming call</span>
+                  <div class="kb-keys-wrap"><kbd class="discord-kbd">ESC</kbd></div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Start call in private message or group</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">'</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Toggle soundboard</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">B</kbd>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 9. MISCELLANEOUS -->
+            <div class="keybinds-sub-section">
+              <h3 class="kb-category-title">Miscellaneous</h3>
+
+              <div class="keybind-rows-table">
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Get help</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">H</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Search</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">F</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Open context menu</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">F10</kbd>
+                  </div>
+                </div>
+
+                <div class="keybind-row-item">
+                  <span class="kb-action-label">Listen to Lofi Beats with Wumpus</span>
+                  <div class="kb-keys-wrap">
+                    <kbd class="discord-kbd">CTRL</kbd>
+                    <kbd class="discord-kbd">ALT</kbd>
+                    <kbd class="discord-kbd">SHIFT</kbd>
+                    <kbd class="discord-kbd">W</kbd>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane-divider"></div>
+
+            <!-- 10. ADVANCED -->
+            <div class="keybinds-sub-section">
+              <h2 class="sub-page-title">Advanced</h2>
+
+              <div class="setting-box">
+                <div class="trace-capture-row">
+                  <div class="trace-info">
+                    <span class="field-title">Capture Performance Trace</span>
+                    <p class="field-desc">
+                      Record 30 seconds of performance data and save it to a file you can attach to
+                      a support ticket.
+                    </p>
+                  </div>
+                  <button
+                    class="capture-btn"
+                    class:recording={isCapturingTrace}
+                    disabled={isCapturingTrace}
+                    onclick={handleCaptureTrace}
+                  >
+                    {#if isCapturingTrace}
+                      Gravando Trace...
+                    {:else if traceCaptured}
+                      ✓ Trace Salvo!
+                    {:else}
+                      Capture
+                    {/if}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
           <!-- ABA: JOGOS & DESEMPENHO -->
           <section class="tab-pane">
             <h1 class="page-title">Jogos & Desempenho</h1>
@@ -4965,5 +5665,211 @@
 
   .slider-box-row {
     padding: 12px 0;
+  }
+
+  /* KEYBINDS & SYSTEM STYLES (DISCORD REPLICATION) */
+  .keybinds-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .keybinds-sub-section {
+    margin-bottom: 24px;
+  }
+
+  .section-header-with-btn {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .add-keybind-btn {
+    background-color: #5865f2;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .add-keybind-btn:hover {
+    background-color: #4752c4;
+  }
+
+  .keybind-info-alert {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background-color: rgba(88, 101, 242, 0.1);
+    border: 1px solid rgba(88, 101, 242, 0.3);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #dbdee1;
+  }
+
+  .keybind-info-alert svg {
+    color: #5865f2;
+    flex-shrink: 0;
+  }
+
+  .empty-keybinds-notice {
+    font-size: 14px;
+    color: #949ba4;
+    padding: 12px 0;
+  }
+
+  .custom-keybind-editor {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    background: #2b2d31;
+    border: 1px dashed rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+
+  .editor-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .editor-col.grow {
+    flex: 1;
+  }
+
+  .save-kb-btn {
+    background: #23a55a;
+    color: #ffffff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    height: 38px;
+  }
+
+  .kb-category-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f2f3f5;
+    margin: 16px 0 4px 0;
+  }
+
+  .keybind-rows-table {
+    display: flex;
+    flex-direction: column;
+    background-color: #2b2d31;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    margin-top: 12px;
+  }
+
+  .keybind-row-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    gap: 16px;
+  }
+
+  .keybind-row-item:last-child {
+    border-bottom: none;
+  }
+
+  .kb-action-label {
+    font-size: 14px;
+    color: #dbdee1;
+    font-weight: 500;
+  }
+
+  .kb-keys-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .kb-keys-wrap.multi-line {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .keys-line {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .discord-kbd {
+    background-color: #1e1f22;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.4);
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #dbdee1;
+    font-family: inherit;
+    display: inline-block;
+    line-height: 1.2;
+    letter-spacing: 0.5px;
+  }
+
+  /* Trace Capture */
+  .trace-capture-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .trace-info {
+    flex: 1;
+  }
+
+  .capture-btn {
+    background-color: #5865f2;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 9px 22px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .capture-btn:hover:not(:disabled) {
+    background-color: #4752c4;
+  }
+
+  .capture-btn.recording {
+    background-color: #f23f43;
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.7;
+    }
   }
 </style>
