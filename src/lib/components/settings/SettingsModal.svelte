@@ -87,6 +87,39 @@
   let showMoreSounds = $state(false);
   let showDiagnosticSettings = $state(false);
 
+  // Estados de Permissões de Mensagens (Messaging Permissions - Capturas de Tela)
+  type MessagingSubSection =
+    'content-filters' | 'spam-filters' | 'direct-messages' | 'friend-requests' | 'connected-games';
+
+  let activeMessagingSection = $state<MessagingSubSection>('content-filters');
+  let mediaFilterType = $state<'mature' | 'graphic'>('mature');
+  let dmFriendsMediaAction = $state<'show' | 'block'>('show');
+  let dmOthersMediaAction = $state<'show' | 'block'>('block');
+  let serverChannelsMediaAction = $state<'show' | 'block'>('show');
+
+  let allowAgeRestrictedCommandsInDMs = $state(false);
+  let allowAgeRestrictedServersIOS = $state(false);
+
+  let spamFilterOption = $state<'all' | 'non-friends' | 'none'>('non-friends');
+
+  let dmPermissionsServer = $state('all');
+  let allowDMsFromServerMembers = $state(true);
+  let filterMessageRequests = $state(true);
+
+  let friendRequestsFromEveryone = $state(true);
+  let friendRequestsFromFriendsOfFriends = $state(true);
+  let friendRequestsFromServerMembers = $state(true);
+  let showPersonalizedFriendMessages = $state(true);
+
+  function navigateToMessagingSection(section: MessagingSubSection) {
+    activeMessagingSection = section;
+    appState.setSettingsTab('messaging');
+    const el = document.getElementById(section);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   function playAudioCue(sound: 'deafen' | 'undeafen' | 'mute' | 'unmute') {
     try {
       const ctx = new (
@@ -247,6 +280,77 @@
               <span>Privacidade & Dados</span>
               <span class="new-pill">NOVO</span>
             </button>
+
+            <!-- Permissões de Mensagens (Messaging Permissions) -->
+            <button
+              class="nav-item"
+              class:active={appState.activeSettingsTab === 'messaging'}
+              onclick={() => {
+                appState.setSettingsTab('messaging');
+                activeMessagingSection = 'content-filters';
+              }}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                <path d="M8 10h.01M12 10h.01M16 10h.01" />
+              </svg>
+              <span>Messaging Permissions</span>
+            </button>
+
+            <!-- Sub-itens quando Messaging Permissions estiver ativa -->
+            {#if appState.activeSettingsTab === 'messaging'}
+              <button
+                class="nav-item sub-item"
+                class:active={activeMessagingSection === 'content-filters'}
+                onclick={() => navigateToMessagingSection('content-filters')}
+              >
+                <span class="sub-line"></span>
+                <span>Content Filters</span>
+              </button>
+
+              <button
+                class="nav-item sub-item"
+                class:active={activeMessagingSection === 'spam-filters'}
+                onclick={() => navigateToMessagingSection('spam-filters')}
+              >
+                <span class="sub-line"></span>
+                <span>Spam Filters</span>
+              </button>
+
+              <button
+                class="nav-item sub-item"
+                class:active={activeMessagingSection === 'direct-messages'}
+                onclick={() => navigateToMessagingSection('direct-messages')}
+              >
+                <span class="sub-line"></span>
+                <span>Direct Messages</span>
+              </button>
+
+              <button
+                class="nav-item sub-item"
+                class:active={activeMessagingSection === 'friend-requests'}
+                onclick={() => navigateToMessagingSection('friend-requests')}
+              >
+                <span class="sub-line"></span>
+                <span>Friend Requests</span>
+              </button>
+
+              <button
+                class="nav-item sub-item"
+                class:active={activeMessagingSection === 'connected-games'}
+                onclick={() => navigateToMessagingSection('connected-games')}
+              >
+                <span class="sub-line"></span>
+                <span>Connected Games</span>
+              </button>
+            {/if}
 
             <button
               class="nav-item"
@@ -1251,6 +1355,462 @@
                   {linkFeedbackMsg.text}
                 </div>
               {/if}
+            </div>
+          </section>
+        {:else if appState.activeSettingsTab === 'messaging'}
+          <!-- ABA: MESSAGING PERMISSIONS (EXATAMENTE COMO NAS CAPTURAS DE TELA) -->
+          <section class="tab-pane messaging-permissions-pane">
+            <!-- 1. CONTENT FILTERS -->
+            <div id="content-filters" class="messaging-sub-section">
+              <h1 class="page-title">Content Filters</h1>
+
+              <div class="setting-box">
+                <span class="field-title">Sensitive content filters</span>
+                <p class="field-desc">
+                  Choose how you want to see image-based media detected by Loqui's sensitive content
+                  filters.
+                  <a
+                    href="#learn-more"
+                    class="inline-link"
+                    onclick={(e) => {
+                      e.preventDefault();
+                      alert('Filtro de Conteúdo Loqui ativado em tempo real.');
+                    }}
+                  >
+                    Learn more
+                  </a>
+                </p>
+
+                <!-- Matriz de Filtros de Conteúdo -->
+                <div class="sensitive-filter-matrix">
+                  <div class="filter-category-tabs">
+                    <button
+                      class="filter-cat-btn"
+                      class:active={mediaFilterType === 'mature'}
+                      onclick={() => (mediaFilterType = 'mature')}
+                    >
+                      Mature Sexual Media
+                    </button>
+                    <button
+                      class="filter-cat-btn"
+                      class:active={mediaFilterType === 'graphic'}
+                      onclick={() => (mediaFilterType = 'graphic')}
+                    >
+                      Graphic Media
+                    </button>
+                  </div>
+
+                  <div class="filter-rules-col">
+                    <div class="filter-rule-row">
+                      <span class="rule-label">Direct messages from friends</span>
+                      <div class="action-select-wrap">
+                        <select class="action-select" bind:value={dmFriendsMediaAction}>
+                          <option value="show">👁️ Show</option>
+                          <option value="block">🚫 Block</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="filter-rule-row">
+                      <span class="rule-label">Direct messages from others</span>
+                      <div class="action-select-wrap">
+                        <select class="action-select" bind:value={dmOthersMediaAction}>
+                          <option value="block">🚫 Block</option>
+                          <option value="show">👁️ Show</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="filter-rule-row">
+                      <span class="rule-label">Messages in server channels</span>
+                      <div class="action-select-wrap">
+                        <select class="action-select" bind:value={serverChannelsMediaAction}>
+                          <option value="show">👁️ Show</option>
+                          <option value="block">🚫 Block</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <p class="helper-subtext">
+                  {#if mediaFilterType === 'mature'}
+                    Helps detect image-based media that may contain sexually explicit or suggestive
+                    material involving adults.
+                  {:else}
+                    Helps detect image-based media that may contain violent or graphic content.
+                  {/if}
+                </p>
+              </div>
+
+              <!-- Switches de Idade / Comandos -->
+              <div class="setting-box">
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">
+                      Allow access to age-restricted commands from apps in DMs
+                    </span>
+                    <span class="switch-desc">
+                      Allows people 18+ to access commands marked as age-restricted in DMs. Applies
+                      to all apps.
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={allowAgeRestrictedCommandsInDMs}
+                    role="switch"
+                    aria-label="Allow access to age-restricted commands in DMs"
+                    aria-checked={allowAgeRestrictedCommandsInDMs}
+                    onclick={() =>
+                      (allowAgeRestrictedCommandsInDMs = !allowAgeRestrictedCommandsInDMs)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Allow access to age-restricted servers on iOS</span>
+                    <span class="switch-desc">
+                      Access age-restricted servers (18+) on iOS devices, after joining them on
+                      desktop.
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={allowAgeRestrictedServersIOS}
+                    role="switch"
+                    aria-label="Allow access to age-restricted servers on iOS"
+                    aria-checked={allowAgeRestrictedServersIOS}
+                    onclick={() => (allowAgeRestrictedServersIOS = !allowAgeRestrictedServersIOS)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Related Settings: Appearance -->
+              <div class="related-settings-block">
+                <span class="related-title">Related Settings</span>
+                <button
+                  class="related-card-btn"
+                  onclick={() => appState.setSettingsTab('appearance')}
+                >
+                  <div class="related-icon-box">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 10 10 0 0 0 0-20" />
+                    </svg>
+                  </div>
+                  <div class="related-info">
+                    <span class="related-name">Appearance</span>
+                    <span class="related-sub">Show/hide media in chat, spoiler content</span>
+                  </div>
+                  <svg
+                    class="chevron-icon"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="pane-divider"></div>
+
+            <!-- 2. SPAM FILTERS -->
+            <div id="spam-filters" class="messaging-sub-section">
+              <h2 class="sub-page-title">Spam Filters</h2>
+
+              <div class="setting-box">
+                <span class="field-title">Automatically filter suspected spam messages</span>
+                <p class="field-desc">
+                  Loqui can filter out some messages that contain spam. These messages go to your
+                  Spam inbox.
+                </p>
+
+                <div class="radio-group-vertical">
+                  <label class="radio-option">
+                    <input
+                      type="radio"
+                      name="spam-filter-group"
+                      value="all"
+                      checked={spamFilterOption === 'all'}
+                      onchange={() => (spamFilterOption = 'all')}
+                    />
+                    <span class="radio-custom"></span>
+                    <span class="radio-label-text">Filter all spam</span>
+                  </label>
+
+                  <label class="radio-option">
+                    <input
+                      type="radio"
+                      name="spam-filter-group"
+                      value="non-friends"
+                      checked={spamFilterOption === 'non-friends'}
+                      onchange={() => (spamFilterOption = 'non-friends')}
+                    />
+                    <span class="radio-custom"></span>
+                    <span class="radio-label-text">
+                      Filter messages from non-friends (Recommended)
+                    </span>
+                  </label>
+
+                  <label class="radio-option">
+                    <input
+                      type="radio"
+                      name="spam-filter-group"
+                      value="none"
+                      checked={spamFilterOption === 'none'}
+                      onchange={() => (spamFilterOption = 'none')}
+                    />
+                    <span class="radio-custom"></span>
+                    <span class="radio-label-text">Don't filter spam</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane-divider"></div>
+
+            <!-- 3. DIRECT MESSAGE (DM) PERMISSIONS -->
+            <div id="direct-messages" class="messaging-sub-section">
+              <h2 class="sub-page-title">Direct Message (DM) Permissions</h2>
+
+              <div class="setting-box">
+                <!-- Seletor de Servidor -->
+                <div class="server-scope-dropdown-wrap">
+                  <div class="server-scope-box">
+                    <div class="scope-icon">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="#5865f2">
+                        <path
+                          d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.929 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.893.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"
+                        />
+                      </svg>
+                    </div>
+                    <select class="server-scope-select" bind:value={dmPermissionsServer}>
+                      <option value="all">All servers</option>
+                      {#each appState.servers as s}
+                        <option value={s.id}>{s.name}</option>
+                      {/each}
+                    </select>
+                  </div>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Direct Messages</span>
+                    <span class="switch-desc">Allow DMs from other server members</span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={allowDMsFromServerMembers}
+                    role="switch"
+                    aria-label="Allow DMs from other server members"
+                    aria-checked={allowDMsFromServerMembers}
+                    onclick={() => (allowDMsFromServerMembers = !allowDMsFromServerMembers)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Message requests</span>
+                    <span class="switch-desc">
+                      Filter messages from server members you may not know.
+                      <a
+                        href="#message-requests-learn"
+                        class="inline-link"
+                        onclick={(e) => {
+                          e.preventDefault();
+                          alert('Solicitações de mensagem protegidas');
+                        }}
+                      >
+                        Learn more
+                      </a>
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={filterMessageRequests}
+                    role="switch"
+                    aria-label="Filter message requests"
+                    aria-checked={filterMessageRequests}
+                    onclick={() => (filterMessageRequests = !filterMessageRequests)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane-divider"></div>
+
+            <!-- 4. FRIEND REQUEST PERMISSIONS -->
+            <div id="friend-requests" class="messaging-sub-section">
+              <h2 class="sub-page-title">Friend Request Permissions</h2>
+              <p class="field-desc">
+                Control who can send you friend requests and how they appear.
+              </p>
+
+              <div class="setting-box">
+                <span class="field-title">Allow Friend Requests from...</span>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Everyone</span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={friendRequestsFromEveryone}
+                    role="switch"
+                    aria-label="Allow Friend Requests from Everyone"
+                    aria-checked={friendRequestsFromEveryone}
+                    onclick={() => (friendRequestsFromEveryone = !friendRequestsFromEveryone)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Friend of friends</span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={friendRequestsFromFriendsOfFriends}
+                    role="switch"
+                    aria-label="Allow Friend Requests from Friend of friends"
+                    aria-checked={friendRequestsFromFriendsOfFriends}
+                    onclick={() =>
+                      (friendRequestsFromFriendsOfFriends = !friendRequestsFromFriendsOfFriends)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Server members</span>
+                    <span class="switch-desc">
+                      Server members can only send you friend requests from servers where you also
+                      allow Direct Messages.
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={friendRequestsFromServerMembers}
+                    role="switch"
+                    aria-label="Allow Friend Requests from Server members"
+                    aria-checked={friendRequestsFromServerMembers}
+                    onclick={() =>
+                      (friendRequestsFromServerMembers = !friendRequestsFromServerMembers)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Show personalized messages</span>
+                    <span class="switch-desc">
+                      Show personalized messages on incoming friend requests. If you accept, the
+                      message will still appear in your DMs.
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={showPersonalizedFriendMessages}
+                    role="switch"
+                    aria-label="Show personalized messages"
+                    aria-checked={showPersonalizedFriendMessages}
+                    onclick={() =>
+                      (showPersonalizedFriendMessages = !showPersonalizedFriendMessages)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane-divider"></div>
+
+            <!-- 5. MESSAGING IN CONNECTED GAMES -->
+            <div id="connected-games" class="messaging-sub-section">
+              <h2 class="sub-page-title">Messaging in Connected Games</h2>
+              <p class="field-desc">
+                These are settings for games that use Loqui to power their social experiences.
+              </p>
+
+              <div class="setting-box">
+                <div class="no-games-box">
+                  <h3 class="no-games-title">No games Connected</h3>
+                  <p class="no-games-sub">
+                    Want to connect a game to your account?
+                    <a
+                      href="#connect-games-learn"
+                      class="inline-link"
+                      onclick={(e) => {
+                        e.preventDefault();
+                        alert('Conecte suas contas de jogos (Steam, Riot, Epic) no Loqui');
+                      }}
+                    >
+                      Learn more
+                    </a>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Related Settings: Authorized Apps -->
+              <div class="related-settings-block">
+                <span class="related-title">Related Settings</span>
+                <button
+                  class="related-card-btn"
+                  onclick={() => alert('Aplicativos e jogos autorizados')}
+                >
+                  <div class="related-icon-box">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                    </svg>
+                  </div>
+                  <div class="related-info">
+                    <span class="related-name">Authorized Apps</span>
+                    <span class="related-sub">Manage your games in Authorized Apps</span>
+                  </div>
+                  <svg
+                    class="chevron-icon"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
+              </div>
             </div>
           </section>
         {:else if appState.activeSettingsTab === 'performance'}
@@ -2826,5 +3386,309 @@
 
   .reset-btn:hover {
     background-color: #d1d5db;
+  }
+
+  /* MESSAGING PERMISSIONS STYLES (DISCORD REPLICATION) */
+  .messaging-permissions-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .messaging-sub-section {
+    scroll-margin-top: 40px;
+  }
+
+  .sub-page-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary, #f2f3f5);
+    margin: 0 0 16px 0;
+  }
+
+  .pane-divider {
+    height: 1px;
+    background-color: rgba(255, 255, 255, 0.08);
+    margin: 32px 0 20px 0;
+  }
+
+  .inline-link {
+    color: #00a8fc;
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .inline-link:hover {
+    text-decoration: underline;
+  }
+
+  .helper-subtext {
+    font-size: 12px;
+    color: #949ba4;
+    margin: 10px 0 0 0;
+    line-height: 1.4;
+  }
+
+  /* Sensitive Content Filter Matrix */
+  .sensitive-filter-matrix {
+    display: flex;
+    gap: 16px;
+    background-color: #2b2d31;
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+  }
+
+  .filter-category-tabs {
+    display: flex;
+    flex-direction: column;
+    width: 200px;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+    padding-right: 12px;
+    gap: 4px;
+  }
+
+  .filter-cat-btn {
+    background: transparent;
+    border: none;
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #949ba4;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s ease;
+  }
+
+  .filter-cat-btn:hover {
+    color: #dbdee1;
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .filter-cat-btn.active {
+    color: #5865f2;
+    border-left-color: #5865f2;
+    font-weight: 700;
+    background: rgba(88, 101, 242, 0.08);
+    border-radius: 0 4px 4px 0;
+  }
+
+  .filter-rules-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    justify-content: center;
+    padding-left: 8px;
+  }
+
+  .filter-rule-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .rule-label {
+    font-size: 13px;
+    color: #dbdee1;
+    font-weight: 500;
+  }
+
+  .action-select-wrap {
+    position: relative;
+  }
+
+  .action-select {
+    background: #1e1f22;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f2f3f5;
+    padding: 6px 14px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+
+  .action-select:focus {
+    border-color: #5865f2;
+  }
+
+  /* Spam Filters Radio Group */
+  .radio-group-vertical {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .radio-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    font-size: 14px;
+    color: #dbdee1;
+  }
+
+  .radio-option input[type='radio'] {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #b5bac1;
+    border-radius: 50%;
+    outline: none;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+
+  .radio-option input[type='radio']:checked {
+    border-color: #5865f2;
+  }
+
+  .radio-option input[type='radio']:checked::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    background-color: #5865f2;
+    border-radius: 50%;
+    position: absolute;
+  }
+
+  .radio-label-text {
+    font-weight: 500;
+  }
+
+  /* Server Scope Dropdown */
+  .server-scope-dropdown-wrap {
+    margin-bottom: 14px;
+  }
+
+  .server-scope-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #1e1f22;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    padding: 8px 12px;
+    max-width: 440px;
+  }
+
+  .scope-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .server-scope-select {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #f2f3f5;
+    font-size: 14px;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+  }
+
+  /* Connected Games No Games Box */
+  .no-games-box {
+    background: #2b2d31;
+    border-radius: 8px;
+    padding: 44px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-align: center;
+  }
+
+  .no-games-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f2f3f5;
+    margin: 0;
+  }
+
+  .no-games-sub {
+    font-size: 13px;
+    color: #949ba4;
+    margin: 0;
+  }
+
+  /* Related Settings Box */
+  .related-settings-block {
+    margin-top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .related-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #949ba4;
+    text-transform: uppercase;
+  }
+
+  .related-card-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #2b2d31;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    width: 100%;
+    text-align: left;
+  }
+
+  .related-card-btn:hover {
+    background: #35373c;
+  }
+
+  .related-icon-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: #1e1f22;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #f2f3f5;
+    flex-shrink: 0;
+  }
+
+  .related-info {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .related-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #f2f3f5;
+  }
+
+  .related-sub {
+    font-size: 12px;
+    color: #949ba4;
+  }
+
+  .chevron-icon {
+    margin-left: auto;
+    color: #949ba4;
   }
 </style>
