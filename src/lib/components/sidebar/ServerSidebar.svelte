@@ -1,5 +1,6 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
+  import LoquiLogo from '../common/LoquiLogo.svelte';
 </script>
 
 <aside class="server-sidebar" aria-label="Lista de Servidores">
@@ -12,18 +13,7 @@
     >
       <div class="indicator"></div>
       <div class="app-icon">
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-          <line x1="12" y1="19" x2="12" y2="22" />
-        </svg>
+        <LoquiLogo size={30} glow={true} />
       </div>
     </button>
   </div>
@@ -87,13 +77,22 @@
   .app-icon {
     width: 48px;
     height: 48px;
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    color: #ffffff;
+    background-color: #1e2026;
+    border: 1px solid rgba(16, 185, 129, 0.3);
     border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .server-pill:hover .app-icon,
+  .server-pill.active .app-icon {
+    background-color: #0c0e12;
+    border-color: #10b981;
+    box-shadow: 0 0 16px rgba(16, 185, 129, 0.4);
+    border-radius: 14px;
   }
 
   .divider {
