@@ -1,6 +1,7 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
   import LoquiLogo from '../common/LoquiLogo.svelte';
+  import { APP_ICONS } from '../../domain/models/app-icons';
 
   type BillingCycle = 'monthly' | 'yearly';
   let billingCycle = $state<BillingCycle>('monthly');
@@ -330,19 +331,23 @@
         </div>
       </div>
 
-      <!-- Perk 4: Custom App Icons -->
+      <!-- Perk 4: Custom App Icons (21 Temas com nossa logo de Headset) -->
       <div class="perk-card">
         <div class="perk-preview-box">
-          <div class="app-icons-mock-row">
-            <div class="app-icon-bubble emerald"><LoquiLogo size={20} /></div>
-            <div class="app-icon-bubble fire">🔥</div>
-            <div class="app-icon-bubble neon">🌌</div>
-            <div class="app-icon-bubble gold">⚡</div>
+          <div class="app-icons-carousel-mock">
+            {#each APP_ICONS.slice(0, 7) as ic (ic.id)}
+              <div class="mini-app-icon {ic.extraClass || ''}" style={ic.bgStyle} title={ic.name}>
+                <LoquiLogo size={18} color={ic.logoColor || '#ffffff'} glow={ic.glow || false} />
+              </div>
+            {/each}
           </div>
         </div>
         <div class="perk-content">
-          <h3 class="perk-title">Custom App Icons</h3>
-          <p class="perk-desc">Choose a desktop and in-app icon that fits your gaming vibe.</p>
+          <h3 class="perk-title">Custom App Icons (21 Temas)</h3>
+          <p class="perk-desc">
+            Personalize o ícone do Loqui na barra lateral e no desktop com 21 estilos incríveis com
+            nossa logo de headset.
+          </p>
         </div>
       </div>
 
@@ -1247,31 +1252,26 @@
     font-weight: 600;
   }
 
-  .app-icons-mock-row {
-    gap: 12px;
+  .app-icons-carousel-mock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    background: #2b2d31;
+    border-radius: 14px;
+    overflow-x: auto;
+    max-width: 90%;
   }
 
-  .app-icon-bubble {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
+  .mini-app-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
-  }
-
-  .app-icon-bubble.emerald {
-    background: #064e3b;
-  }
-  .app-icon-bubble.fire {
-    background: #7c2d12;
-  }
-  .app-icon-bubble.neon {
-    background: #3b0764;
-  }
-  .app-icon-bubble.gold {
-    background: #78350f;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   }
 
   .reaction-anim-mock {

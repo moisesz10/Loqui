@@ -153,6 +153,7 @@ class AppStateManager {
   createChannelType = $state<'text' | 'voice'>('text');
   isCreateServerOpen = $state<boolean>(false);
   pingMs = $state<number>(14);
+  selectedAppIconId = $state<string>('default');
 
   get activeServer(): Server | undefined {
     return this.servers.find((s) => s.id === this.activeServerId);
@@ -206,6 +207,10 @@ class AppStateManager {
     } else {
       this.setSpeedTier(tier);
     }
+  }
+
+  setAppIcon(iconId: string): void {
+    this.selectedAppIconId = iconId;
   }
 
   addProfileLink(link: Omit<ProfileLink, 'id'>): { success: boolean; reason?: string } {

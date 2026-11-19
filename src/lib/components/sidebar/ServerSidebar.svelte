@@ -1,6 +1,11 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
   import LoquiLogo from '../common/LoquiLogo.svelte';
+  import { APP_ICONS } from '../../domain/models/app-icons';
+
+  let currentAppIcon = $derived(
+    APP_ICONS.find((i) => i.id === appState.selectedAppIconId) || APP_ICONS[0],
+  );
 </script>
 
 <aside class="server-sidebar" aria-label="Lista de Servidores">
@@ -9,11 +14,15 @@
       class="server-pill"
       class:active={appState.activeServerId === 'home'}
       onclick={() => appState.selectHome('speed')}
-      title="Mensagens Diretas e Loqui Speed"
+      title="Mensagens Diretas e Loqui Speed ({currentAppIcon.name})"
     >
       <div class="indicator"></div>
-      <div class="app-icon">
-        <LoquiLogo size={30} glow={true} />
+      <div class="app-icon {currentAppIcon.extraClass || ''}" style={currentAppIcon.bgStyle}>
+        <LoquiLogo
+          size={28}
+          color={currentAppIcon.logoColor || '#ffffff'}
+          glow={currentAppIcon.glow || false}
+        />
       </div>
     </button>
   </div>

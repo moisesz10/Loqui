@@ -2,6 +2,8 @@
   import { appState } from '../../services/app-state.svelte';
   import { DEFAULT_AUDIO_SETTINGS, type InputMode } from '../../domain/models/audio-settings';
   import type { SocialPlatform } from '../../domain/models/user';
+  import LoquiAppIcon from '../common/LoquiAppIcon.svelte';
+  import { APP_ICONS } from '../../domain/models/app-icons';
 
   let searchQuery = $state('');
   let isRecordingKey = $state(false);
@@ -4320,6 +4322,35 @@
                 </div>
               </div>
             </div>
+
+            <div class="content-divider"></div>
+
+            <!-- Seção: In-App Icons (Conforme Captura de Tela do Usuário - 21 Ícones) -->
+            <div class="app-icons-settings-section">
+              <div class="app-icons-header">
+                <span class="field-title">Ícones de Aplicativo (In-App Icons)</span>
+                <span class="field-subtitle"> Change the Loqui in-app icon, only with Speed. </span>
+                {#if !appState.currentUser.isSpeedSubscriber}
+                  <div class="speed-exclusive-badge">
+                    <span>⚡ EXCLUSIVO LOQUI SPEED</span>
+                  </div>
+                {/if}
+              </div>
+
+              <div class="app-icons-picker-grid">
+                {#each APP_ICONS as iconOption (iconOption.id)}
+                  <div class="icon-item-container">
+                    <LoquiAppIcon
+                      icon={iconOption}
+                      size={62}
+                      isSelected={appState.selectedAppIconId === iconOption.id}
+                      onselect={(id) => appState.setAppIcon(id)}
+                    />
+                    <span class="icon-label-name">{iconOption.name}</span>
+                  </div>
+                {/each}
+              </div>
+            </div>
           </section>
         {:else if appState.activeSettingsTab === 'registered-games'}
           <!-- ABA: REGISTERED GAMES (CONFORME CAPTURA DE TELA) -->
@@ -7999,5 +8030,63 @@
     color: #23a55a;
     font-weight: 500;
     margin-top: 4px;
+  }
+
+  /* --- ESTILOS DE ÍCONES DE APLICATIVO (IN-APP ICONS) --- */
+  .app-icons-settings-section {
+    margin-top: 24px;
+  }
+
+  .app-icons-header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 18px;
+  }
+
+  .field-subtitle {
+    font-size: 14px;
+    color: #949ba4;
+  }
+
+  .speed-exclusive-badge {
+    align-self: flex-start;
+    margin-top: 6px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #10b981;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 3px 10px;
+    border-radius: 9999px;
+  }
+
+  .app-icons-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    gap: 16px 14px;
+    padding: 16px;
+    background: #1e1f22;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .icon-item-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .icon-label-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: #949ba4;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 80px;
   }
 </style>
