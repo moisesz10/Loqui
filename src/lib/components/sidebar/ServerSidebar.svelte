@@ -37,7 +37,12 @@
       </button>
     {/each}
 
-    <button class="add-server-btn" title="Adicionar Servidor">
+    <button
+      class="add-server-btn"
+      title="Adicionar Servidor"
+      onclick={() => appState.openCreateServer()}
+      aria-label="Criar novo servidor"
+    >
       <svg
         width="20"
         height="20"

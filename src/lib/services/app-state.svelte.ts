@@ -107,6 +107,9 @@ class AppStateManager {
 
   audioSettings = $state<AudioSettings>(DEFAULT_AUDIO_SETTINGS);
   isSettingsOpen = $state<boolean>(false);
+  isCreateChannelOpen = $state<boolean>(false);
+  createChannelType = $state<'text' | 'voice'>('text');
+  isCreateServerOpen = $state<boolean>(false);
   pingMs = $state<number>(14);
 
   get activeServer(): Server | undefined {
@@ -205,6 +208,90 @@ class AppStateManager {
 
   closeSettings(): void {
     this.isSettingsOpen = false;
+  }
+
+  openCreateChannel(type: 'text' | 'voice' = 'text'): void {
+    this.createChannelType = type;
+    this.isCreateChannelOpen = true;
+  }
+
+  closeCreateChannel(): void {
+    this.isCreateChannelOpen = false;
+  }
+
+  createChannel(name: string, type: 'text' | 'voice', topic?: string): void {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+
+    const formattedName =
+      type === 'text'
+        ? trimmed
+            .toLowerCase()
+            .replace(/\s+/g, '-')
+            .replace(/[^a-z0-9_-]/g, '')
+        : `🔊 ${trimmed.replace(/^🔊\s*/, '')}`;
+
+    if (!formattedName) return;
+
+    const newChannel: Channel = {
+      id: `ch_${Date.now()}`,
+      name: formattedName,
+      type,
+      topic: topic?.trim() || (type === 'text' ? 'Novo canal de texto' : 'Canal de voz'),
+      connectedUsers: [],
+    };
+
+    this.servers = this.servers.map((server) => {
+      if (server.id === this.activeServerId) {
+        return {
+          ...server,
+          channels: [...server.channels, newChannel],
+        };
+      }
+      return server;
+    });
+
+    if (type === 'text') {
+      this.activeChannelId = newChannel.id;
+    }
+    this.closeCreateChannel();
+  }
+
+  openCreateServer(): void {
+    this.isCreateServerOpen = true;
+  }
+
+  closeCreateServer(): void {
+    this.isCreateServerOpen = false;
+  }
+
+  createServer(name: string): void {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+
+    const initials =
+      trimmed
+        .split(' ')
+        .map((w) => w[0])
+        .slice(0, 2)
+        .join('')
+        .toUpperCase() || trimmed.substring(0, 2).toUpperCase();
+
+    const timestamp = Date.now();
+    const newServer: Server = {
+      id: `srv_${timestamp}`,
+      name: trimmed,
+      iconInitials: initials,
+      channels: [
+        { id: `ch_${timestamp}_1`, name: 'geral', type: 'text', topic: 'Canal principal' },
+        { id: `ch_${timestamp}_2`, name: '🔊 Voz Geral', type: 'voice', connectedUsers: [] },
+      ],
+      members: [this.currentUser],
+    };
+
+    this.servers = [...this.servers, newServer];
+    this.selectServer(newServer.id);
+    this.closeCreateServer();
   }
 
   updateAudioSettings(settings: Partial<AudioSettings>): void {

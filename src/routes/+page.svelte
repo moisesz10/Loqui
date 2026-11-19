@@ -5,6 +5,8 @@
   import ChatArea from '$lib/components/chat/ChatArea.svelte';
   import MemberList from '$lib/components/chat/MemberList.svelte';
   import SettingsModal from '$lib/components/settings/SettingsModal.svelte';
+  import CreateChannelModal from '$lib/components/modals/CreateChannelModal.svelte';
+  import CreateServerModal from '$lib/components/modals/CreateServerModal.svelte';
   import { audioManager } from '$lib/services/audio-manager';
 
   onMount(() => {
@@ -22,6 +24,8 @@
   <ChatArea />
   <MemberList />
   <SettingsModal />
+  <CreateChannelModal />
+  <CreateServerModal />
 </div>
 
 <style>
