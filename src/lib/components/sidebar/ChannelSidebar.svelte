@@ -41,19 +41,21 @@
           <span>Friends</span>
         </button>
 
-        <!-- Loqui Pro (EM VEZ DE NITRO - COM DESTAQUE) -->
+        <!-- Loqui Speed (EM VEZ DE NITRO - COM DESTAQUE) -->
         <button
           class="home-nav-item pro-tier-btn"
-          class:active={appState.homeTab === 'loqui-pro'}
-          onclick={() => appState.setHomeTab('loqui-pro')}
+          class:active={appState.homeTab === 'speed'}
+          onclick={() => appState.setHomeTab('speed')}
         >
           <div class="pro-icon-wrap">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
             </svg>
           </div>
-          <span class="pro-label">Loqui Pro</span>
-          <span class="boost-badge">3 Planos</span>
+          <span class="pro-label">Loqui Speed</span>
+          <span class="boost-badge" class:subscribed={appState.currentUser.isSpeedSubscriber}>
+            {appState.currentUser.isSpeedSubscriber ? 'ATIVO' : '⚡ SPEED'}
+          </span>
         </button>
 
         <!-- Shop -->
@@ -577,6 +579,12 @@
     padding: 2px 6px;
     border-radius: 8px;
     margin-left: auto;
+    letter-spacing: 0.5px;
+  }
+
+  .boost-badge.subscribed {
+    background: linear-gradient(135deg, #3b82f6, #10b981);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
   }
 
   .dm-category {

@@ -1,12 +1,70 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
   import { DEFAULT_AUDIO_SETTINGS, type InputMode } from '../../domain/models/audio-settings';
+  import type { SocialPlatform } from '../../domain/models/user';
 
   let searchQuery = $state('');
   let isRecordingKey = $state(false);
   let isTestingMic = $state(false);
   let micVolumeMeter = $state(0);
   let testIntervalId: number | null = null;
+
+  // Estados dos Links do Perfil
+  let newLinkPlatform = $state<SocialPlatform>('steam');
+  let newLinkLabel = $state('');
+  let newLinkUrl = $state('');
+  let linkFeedbackMsg = $state<{ type: 'error' | 'success'; text: string } | null>(null);
+
+  function handleAddProfileLink() {
+    if (!newLinkLabel.trim() || !newLinkUrl.trim()) {
+      linkFeedbackMsg = { type: 'error', text: 'Preencha o rótulo e a URL do link.' };
+      return;
+    }
+    const res = appState.addProfileLink({
+      platform: newLinkPlatform,
+      label: newLinkLabel.trim(),
+      url: newLinkUrl.trim(),
+    });
+    if (!res.success) {
+      linkFeedbackMsg = {
+        type: 'error',
+        text: res.reason || 'Limite de links atingido.',
+      };
+    } else {
+      newLinkLabel = '';
+      newLinkUrl = '';
+      linkFeedbackMsg = { type: 'success', text: 'Link adicionado com sucesso!' };
+      setTimeout(() => {
+        linkFeedbackMsg = null;
+      }, 3000);
+    }
+  }
+
+  function handleRemoveProfileLink(id: string) {
+    appState.removeProfileLink(id);
+    linkFeedbackMsg = null;
+  }
+
+  function getPlatformIcon(platform: SocialPlatform): string {
+    switch (platform) {
+      case 'steam':
+        return '🎮';
+      case 'twitch':
+        return '🟣';
+      case 'youtube':
+        return '🔴';
+      case 'kick':
+        return '🟢';
+      case 'twitter':
+        return '🐦';
+      case 'instagram':
+        return '📷';
+      case 'github':
+        return '🐙';
+      default:
+        return '🔗';
+    }
+  }
 
   // Estados dos controles de áudio (das capturas de tela)
   let selectedInputProfile = $state<'isolation' | 'studio' | 'custom'>('custom');
@@ -1035,6 +1093,165 @@
                 </div>
               </div>
             </div>
+
+            <!-- SEÇÃO DE LINKS DO PERFIL (3 NO NORMAL / 6 NO LOQUI SPEED) -->
+            <div class="setting-box profile-links-section">
+              <div class="links-header-row">
+                <div>
+                  <h3 class="field-title">Links do Perfil & Redes Sociais</h3>
+                  <p class="field-desc">
+                    Exiba links para seus perfis de jogos e redes sociais na sua bio do Loqui.
+                  </p>
+                </div>
+                <div
+                  class="links-counter-badge"
+                  class:speed={appState.currentUser.isSpeedSubscriber}
+                >
+                  <span class="counter-text">
+                    {(appState.currentUser.profileLinks || []).length} / {appState.currentUser
+                      .isSpeedSubscriber
+                      ? 6
+                      : 3} Links
+                  </span>
+                  <span class="plan-tag">
+                    {appState.currentUser.isSpeedSubscriber
+                      ? '⚡ Loqui Speed (6 Max)'
+                      : 'Normal (3 Max)'}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Lista de links atuais -->
+              <div class="links-list">
+                {#if (appState.currentUser.profileLinks || []).length === 0}
+                  <div class="empty-links-state">
+                    Nenhum link adicionado ainda. Adicione seus perfis abaixo!
+                  </div>
+                {:else}
+                  {#each appState.currentUser.profileLinks || [] as link (link.id)}
+                    <div class="link-item-row">
+                      <div class="link-left">
+                        <span class="platform-icon" title={link.platform}>
+                          {getPlatformIcon(link.platform)}
+                        </span>
+                        <div class="link-texts">
+                          <span class="link-label">{link.label}</span>
+                          <a href={link.url} target="_blank" rel="noreferrer" class="link-url">
+                            {link.url}
+                          </a>
+                        </div>
+                      </div>
+                      <button
+                        class="remove-link-btn"
+                        title="Remover link"
+                        aria-label="Remover link"
+                        onclick={() => handleRemoveProfileLink(link.id)}
+                      >
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <path
+                            d="M3 6h18m-2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  {/each}
+                {/if}
+              </div>
+
+              <!-- Formulário para adicionar link OU Banner de Limite/Upgrade -->
+              {#if (appState.currentUser.profileLinks || []).length < (appState.currentUser.isSpeedSubscriber ? 6 : 3)}
+                <div class="add-link-form">
+                  <span class="form-title">Adicionar Novo Link</span>
+                  <div class="form-grid">
+                    <div class="input-col">
+                      <label for="platform-select" class="form-label">Plataforma</label>
+                      <select id="platform-select" class="link-select" bind:value={newLinkPlatform}>
+                        <option value="steam">🎮 Steam</option>
+                        <option value="twitch">🟣 Twitch</option>
+                        <option value="youtube">🔴 YouTube</option>
+                        <option value="kick">🟢 Kick</option>
+                        <option value="twitter">🐦 X (Twitter)</option>
+                        <option value="instagram">📷 Instagram</option>
+                        <option value="github">🐙 GitHub</option>
+                        <option value="custom">🔗 Personalizado</option>
+                      </select>
+                    </div>
+
+                    <div class="input-col">
+                      <label for="link-label-input" class="form-label">Rótulo / Nome</label>
+                      <input
+                        id="link-label-input"
+                        type="text"
+                        placeholder="Ex: Steam Profile"
+                        class="link-input"
+                        bind:value={newLinkLabel}
+                      />
+                    </div>
+
+                    <div class="input-col grow">
+                      <label for="link-url-input" class="form-label">URL Completa</label>
+                      <input
+                        id="link-url-input"
+                        type="url"
+                        placeholder="https://..."
+                        class="link-input"
+                        bind:value={newLinkUrl}
+                      />
+                    </div>
+                  </div>
+
+                  <div class="form-actions">
+                    <button class="add-link-submit-btn" onclick={handleAddProfileLink}>
+                      + Adicionar Link
+                    </button>
+                  </div>
+                </div>
+              {:else if !appState.currentUser.isSpeedSubscriber}
+                <div class="speed-upgrade-callout">
+                  <div class="callout-content">
+                    <div class="callout-icon">⚡</div>
+                    <div>
+                      <h4 class="callout-title">Limite de 3 Links Atingido!</h4>
+                      <p class="callout-text">
+                        No plano normal o limite é de 3 links. Assine o <strong>Loqui Speed</strong>
+                        para desbloquear até <strong>6 links sociais</strong>, badge VIP iluminado
+                        no perfil e conexões gamers ilimitadas!
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    class="callout-cta-btn"
+                    onclick={() => {
+                      appState.closeSettings();
+                      appState.selectHome('speed');
+                    }}
+                  >
+                    Desbloquear 6 Links com Loqui Speed ⚡
+                  </button>
+                </div>
+              {:else}
+                <div class="speed-max-notice">
+                  ✓ Você atingiu a capacidade máxima de 6 links sociais do Loqui Speed!
+                </div>
+              {/if}
+
+              {#if linkFeedbackMsg}
+                <div
+                  class="feedback-msg"
+                  class:error={linkFeedbackMsg.type === 'error'}
+                  class:success={linkFeedbackMsg.type === 'success'}
+                >
+                  {linkFeedbackMsg.text}
+                </div>
+              {/if}
+            </div>
           </section>
         {:else if appState.activeSettingsTab === 'performance'}
           <!-- ABA: JOGOS & DESEMPENHO -->
@@ -1756,6 +1973,308 @@
     border-radius: 4px;
     font-size: 12px;
     cursor: pointer;
+  }
+
+  /* PROFILE LINKS (3 NO NORMAL / 6 NO LOQUI SPEED) */
+  .profile-links-section {
+    margin-top: 16px;
+    background-color: #1e1f22;
+    border-radius: 8px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .links-header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .links-counter-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    background: #2b2d31;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .links-counter-badge.speed {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(5, 150, 105, 0.1));
+    border-color: rgba(16, 185, 129, 0.4);
+  }
+
+  .counter-text {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f2f3f5;
+  }
+
+  .plan-tag {
+    font-size: 10px;
+    font-weight: 700;
+    color: #949ba4;
+    text-transform: uppercase;
+  }
+
+  .links-counter-badge.speed .plan-tag {
+    color: #34d399;
+  }
+
+  .links-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .empty-links-state {
+    font-size: 13px;
+    color: #949ba4;
+    padding: 12px;
+    text-align: center;
+    background: #2b2d31;
+    border-radius: 6px;
+  }
+
+  .link-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: #2b2d31;
+    border-radius: 6px;
+    transition: background 0.15s ease;
+  }
+
+  .link-item-row:hover {
+    background: #35373c;
+  }
+
+  .link-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .platform-icon {
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .link-texts {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .link-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #f2f3f5;
+  }
+
+  .link-url {
+    font-size: 12px;
+    color: #00a8fc;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .link-url:hover {
+    text-decoration: underline;
+  }
+
+  .remove-link-btn {
+    background: transparent;
+    border: none;
+    color: #949ba4;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+
+  .remove-link-btn:hover {
+    color: #ed4245;
+    background: rgba(237, 66, 69, 0.1);
+  }
+
+  /* Form de Adicionar Link */
+  .add-link-form {
+    background: #232428;
+    border: 1px dashed rgba(255, 255, 255, 0.15);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .form-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #dbdee1;
+    text-transform: uppercase;
+  }
+
+  .form-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .input-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 130px;
+  }
+
+  .input-col.grow {
+    flex: 2;
+    min-width: 180px;
+  }
+
+  .form-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #949ba4;
+  }
+
+  .link-select,
+  .link-input {
+    background: #1e1f22;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f2f3f5;
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .link-select:focus,
+  .link-input:focus {
+    border-color: #5865f2;
+  }
+
+  .form-actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .add-link-submit-btn {
+    background: #5865f2;
+    color: #ffffff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .add-link-submit-btn:hover {
+    background: #4752c4;
+  }
+
+  /* Callout de Upgrade para Loqui Speed */
+  .speed-upgrade-callout {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(5, 150, 105, 0.08));
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 8px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .callout-content {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .callout-icon {
+    font-size: 22px;
+    line-height: 1;
+  }
+
+  .callout-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #34d399;
+    margin: 0 0 4px 0;
+  }
+
+  .callout-text {
+    font-size: 13px;
+    color: #dbdee1;
+    margin: 0;
+    line-height: 1.4;
+  }
+
+  .callout-cta-btn {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #ffffff;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.15s ease;
+    align-self: flex-start;
+  }
+
+  .callout-cta-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+  }
+
+  .speed-max-notice {
+    font-size: 13px;
+    font-weight: 600;
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.2);
+    padding: 10px 14px;
+    border-radius: 6px;
+    text-align: center;
+  }
+
+  .feedback-msg {
+    font-size: 12px;
+    padding: 8px 12px;
+    border-radius: 4px;
+  }
+
+  .feedback-msg.error {
+    background: rgba(237, 66, 69, 0.15);
+    color: #ed4245;
+    border: 1px solid rgba(237, 66, 69, 0.3);
+  }
+
+  .feedback-msg.success {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.3);
   }
 
   /* PERF STATS CARD */

@@ -24,7 +24,7 @@
 <div class="loqui-app-layout">
   <ServerSidebar />
   <ChannelSidebar />
-  {#if appState.activeServerId === 'home' && appState.homeTab === 'loqui-pro'}
+  {#if appState.activeServerId === 'home' && appState.homeTab === 'speed'}
     <SubscriptionView />
   {:else}
     <ChatArea />

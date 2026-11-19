@@ -8,8 +8,8 @@
     <button
       class="server-pill"
       class:active={appState.activeServerId === 'home'}
-      onclick={() => appState.selectHome('loqui-pro')}
-      title="Mensagens Diretas e Loqui Pro"
+      onclick={() => appState.selectHome('speed')}
+      title="Mensagens Diretas e Loqui Speed"
     >
       <div class="indicator"></div>
       <div class="app-icon">

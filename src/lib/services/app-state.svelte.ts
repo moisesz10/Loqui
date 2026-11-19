@@ -1,6 +1,6 @@
 import type { Server } from '../domain/models/server';
 import type { Channel } from '../domain/models/channel';
-import type { User } from '../domain/models/user';
+import type { ProfileLink, User } from '../domain/models/user';
 import type { ChatMessage } from '../domain/models/message';
 import { type AudioSettings, DEFAULT_AUDIO_SETTINGS } from '../domain/models/audio-settings';
 
@@ -13,6 +13,27 @@ const INITIAL_USER: User = {
   isMuted: false,
   isDeafened: false,
   isSpeaking: false,
+  isSpeedSubscriber: false,
+  profileLinks: [
+    {
+      id: 'lnk_1',
+      platform: 'steam',
+      label: 'Steam Profile',
+      url: 'https://steamcommunity.com/id/gamer_pro',
+    },
+    {
+      id: 'lnk_2',
+      platform: 'twitch',
+      label: 'Twitch Live',
+      url: 'https://twitch.tv/gamer_pro',
+    },
+    {
+      id: 'lnk_3',
+      platform: 'youtube',
+      label: 'YouTube Channel',
+      url: 'https://youtube.com/@gamer_pro',
+    },
+  ],
 };
 
 const INITIAL_SERVERS: Server[] = [
@@ -76,7 +97,7 @@ class AppStateManager {
   currentUser = $state<User>(INITIAL_USER);
   servers = $state<Server[]>(INITIAL_SERVERS);
   activeServerId = $state<string>('home');
-  homeTab = $state<'friends' | 'loqui-pro' | 'shop' | 'quests'>('loqui-pro');
+  homeTab = $state<'friends' | 'speed' | 'shop' | 'quests'>('speed');
   activeChannelId = $state<string>('ch_1');
   activeVoiceChannelId = $state<string | null>(null);
 
@@ -149,13 +170,54 @@ class AppStateManager {
     }
   }
 
-  selectHome(tab: 'friends' | 'loqui-pro' | 'shop' | 'quests' = 'loqui-pro'): void {
+  selectHome(tab: 'friends' | 'speed' | 'shop' | 'quests' = 'speed'): void {
     this.activeServerId = 'home';
     this.homeTab = tab;
   }
 
-  setHomeTab(tab: 'friends' | 'loqui-pro' | 'shop' | 'quests'): void {
+  setHomeTab(tab: 'friends' | 'speed' | 'shop' | 'quests'): void {
     this.homeTab = tab;
+  }
+
+  toggleSpeedSubscription(): void {
+    const isNowSpeed = !this.currentUser.isSpeedSubscriber;
+    this.currentUser = {
+      ...this.currentUser,
+      isSpeedSubscriber: isNowSpeed,
+    };
+  }
+
+  addProfileLink(link: Omit<ProfileLink, 'id'>): { success: boolean; reason?: string } {
+    const currentLinks = this.currentUser.profileLinks || [];
+    const maxAllowed = this.currentUser.isSpeedSubscriber ? 6 : 3;
+
+    if (currentLinks.length >= maxAllowed) {
+      return {
+        success: false,
+        reason: this.currentUser.isSpeedSubscriber
+          ? 'Você atingiu o limite máximo de 6 links do Loqui Speed.'
+          : 'Você atingiu o limite de 3 links do plano gratuito. Assine o Loqui Speed para liberar até 6 links!',
+      };
+    }
+
+    const newLink: ProfileLink = {
+      id: `lnk_${Date.now()}`,
+      ...link,
+    };
+
+    this.currentUser = {
+      ...this.currentUser,
+      profileLinks: [...currentLinks, newLink],
+    };
+
+    return { success: true };
+  }
+
+  removeProfileLink(id: string): void {
+    this.currentUser = {
+      ...this.currentUser,
+      profileLinks: (this.currentUser.profileLinks || []).filter((l) => l.id !== id),
+    };
   }
 
   selectChannel(channel: Channel): void {
