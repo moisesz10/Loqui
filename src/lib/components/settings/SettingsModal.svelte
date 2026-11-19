@@ -2,13 +2,22 @@
   import { appState } from '../../services/app-state.svelte';
   import type { InputMode } from '../../domain/models/audio-settings';
 
+  let searchQuery = $state('');
   let isRecordingKey = $state(false);
+  let isTestingMic = $state(false);
+  let micVolumeMeter = $state(0);
+  let testIntervalId: number | null = null;
 
   function handleKeyCapture(event: KeyboardEvent) {
     if (event.key === 'Escape') {
+      if (isRecordingKey) {
+        isRecordingKey = false;
+        return;
+      }
       appState.closeSettings();
       return;
     }
+
     if (!isRecordingKey) return;
     event.preventDefault();
     appState.updateAudioSettings({ pushToTalkKey: event.code });
@@ -24,304 +33,1038 @@
       noiseSuppressionEnabled: !appState.audioSettings.noiseSuppressionEnabled,
     });
   }
+
+  function toggleEchoCancellation() {
+    appState.updateAudioSettings({
+      echoCancellationEnabled: !appState.audioSettings.echoCancellationEnabled,
+    });
+  }
+
+  function toggleMicTest() {
+    isTestingMic = !isTestingMic;
+    if (isTestingMic) {
+      testIntervalId = window.setInterval(() => {
+        // Simula medidor de áudio ativo
+        micVolumeMeter = Math.min(100, Math.floor(Math.random() * 60) + 20);
+      }, 100);
+    } else {
+      if (testIntervalId) clearInterval(testIntervalId);
+      micVolumeMeter = 0;
+    }
+  }
 </script>
 
 <svelte:window onkeydown={handleKeyCapture} />
 
 {#if appState.isSettingsOpen}
   <div
-    class="modal-backdrop"
-    onclick={() => appState.closeSettings()}
-    onkeydown={(e) => e.key === 'Escape' && appState.closeSettings()}
-    role="button"
-    tabindex="0"
-    aria-label="Fechar modal de configurações"
+    class="settings-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Configurações do Usuário"
   >
-    <div
-      class="modal-card"
-      onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="settings-title"
-      tabindex="-1"
-    >
-      <header class="modal-header">
-        <h2 id="settings-title">Configurações de Voz e Áudio</h2>
-        <button class="close-btn" onclick={() => appState.closeSettings()} aria-label="Fechar">
-          ✕
-        </button>
-      </header>
+    <!-- Sidebar de Navegação das Configurações (Estilo Discord) -->
+    <aside class="settings-sidebar">
+      <div class="sidebar-inner">
+        <!-- Campo de Pesquisa -->
+        <div class="search-box">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input type="text" placeholder="Pesquisar" bind:value={searchQuery} />
+        </div>
 
-      <div class="modal-body">
-        <!-- Modo de Entrada -->
-        <section class="setting-group">
-          <span class="setting-title">Modo de Entrada de Voz</span>
-          <div class="radio-row">
+        <nav class="settings-nav">
+          <!-- Grupo: Configurações de Usuário -->
+          <div class="nav-section">
+            <span class="section-title">Configurações de Usuário</span>
+
             <button
-              class="choice-btn"
-              class:selected={appState.audioSettings.inputMode === 'push-to-talk'}
-              onclick={() => handleModeChange('push-to-talk')}
+              class="nav-item"
+              class:active={appState.activeSettingsTab === 'account'}
+              onclick={() => appState.setSettingsTab('account')}
             >
-              <span class="choice-title">Push-to-Talk (Recomendado para Jogos)</span>
-              <span class="choice-desc">
-                Transmite áudio apenas quando a tecla configurada for pressionada.
-              </span>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span>Minha Conta</span>
             </button>
 
             <button
-              class="choice-btn"
-              class:selected={appState.audioSettings.inputMode === 'voice-activity'}
-              onclick={() => handleModeChange('voice-activity')}
+              class="nav-item sub-item"
+              class:active={appState.activeSettingsTab === 'account'}
+              onclick={() => appState.setSettingsTab('account')}
             >
-              <span class="choice-title">Detecção de Voz (Automático)</span>
-              <span class="choice-desc">Ativa o microfone automaticamente quando você fala.</span>
+              <span class="sub-line"></span>
+              <span>Informações da Conta</span>
+            </button>
+
+            <button class="nav-item sub-item">
+              <span class="sub-line"></span>
+              <span>Senha & Segurança</span>
+            </button>
+
+            <button class="nav-item">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span>Privacidade & Dados</span>
+              <span class="new-pill">NOVO</span>
+            </button>
+
+            <button
+              class="nav-item"
+              class:active={appState.activeSettingsTab === 'notifications'}
+              onclick={() => appState.setSettingsTab('notifications')}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              <span>Notificações</span>
             </button>
           </div>
-        </section>
 
-        <!-- Tecla de Push-to-Talk -->
-        {#if appState.audioSettings.inputMode === 'push-to-talk'}
-          <section class="setting-group">
-            <span class="setting-title">Tecla de Push-to-Talk (Atalho Global no Jogo)</span>
-            <div class="keybind-box">
-              <span class="keybind-value">
-                {isRecordingKey
-                  ? 'Pressione qualquer tecla...'
-                  : appState.audioSettings.pushToTalkKey}
-              </span>
-              <button class="keybind-btn" onclick={() => (isRecordingKey = true)}>
-                {isRecordingKey ? 'Aguardando tecla...' : 'Mudar Atalho'}
-              </button>
+          <div class="section-divider"></div>
+
+          <!-- Grupo: Experiência & Aplicativo -->
+          <div class="nav-section">
+            <span class="section-title">Experiência</span>
+
+            <button
+              class="nav-item"
+              class:active={appState.activeSettingsTab === 'voice'}
+              onclick={() => appState.setSettingsTab('voice')}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="22" />
+              </svg>
+              <span>Voz & Vídeo</span>
+            </button>
+
+            <button
+              class="nav-item"
+              class:active={appState.activeSettingsTab === 'appearance'}
+              onclick={() => appState.setSettingsTab('appearance')}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 2a14.5 14.5 0 0 0 0 20 10 10 0 0 0 0-20" />
+              </svg>
+              <span>Aparência</span>
+            </button>
+
+            <button
+              class="nav-item"
+              class:active={appState.activeSettingsTab === 'keybinds'}
+              onclick={() => appState.setSettingsTab('keybinds')}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <path
+                  d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10"
+                />
+              </svg>
+              <span>Atalhos de Teclado</span>
+            </button>
+
+            <button
+              class="nav-item"
+              class:active={appState.activeSettingsTab === 'performance'}
+              onclick={() => appState.setSettingsTab('performance')}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+              <span>Jogos & Desempenho</span>
+            </button>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <!-- Grupo: Sistema e Sair -->
+          <div class="nav-section">
+            <button class="nav-item logout-btn" onclick={() => appState.closeSettings()}>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>Sair da Conta</span>
+            </button>
+          </div>
+        </nav>
+
+        <!-- Rodapé da Sidebar -->
+        <footer class="sidebar-footer">
+          <div class="build-info">stable 1.0.0 (x64) • Loqui Core</div>
+          <div class="build-links">Privacidade • Termos de Uso</div>
+        </footer>
+      </div>
+    </aside>
+
+    <!-- Conteúdo Principal da Aba Selecionada -->
+    <main class="settings-content">
+      <div class="content-wrapper">
+        <!-- Botão de Fechar Estilo Discord (ESC) -->
+        <div class="esc-wrapper">
+          <button
+            class="esc-btn"
+            onclick={() => appState.closeSettings()}
+            aria-label="Fechar configurações"
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+          <span class="esc-text">ESC</span>
+        </div>
+
+        {#if appState.activeSettingsTab === 'voice'}
+          <!-- ABA: VOZ & VÍDEO -->
+          <section class="tab-pane">
+            <h1 class="page-title">Configurações de Voz</h1>
+
+            <!-- Seleção de Dispositivos e Volumes -->
+            <div class="grid-2-cols">
+              <div class="field-item">
+                <label for="input-device-select" class="field-title">Dispositivo de Entrada</label>
+                <select id="input-device-select" class="custom-select">
+                  <option>Microfone Padrão do Sistema</option>
+                  <option>Headset Gamer (USB Audio)</option>
+                  <option>Microfone Condensador Realtek</option>
+                </select>
+
+                <div class="volume-slider-group">
+                  <span class="slider-label">Volume de Entrada</span>
+                  <input type="range" min="0" max="100" value="100" class="custom-range" />
+                </div>
+              </div>
+
+              <div class="field-item">
+                <label for="output-device-select" class="field-title">Dispositivo de Saída</label>
+                <select id="output-device-select" class="custom-select">
+                  <option>Alto-falantes / Fone de Ouvido Padrão</option>
+                  <option>Fones de Ouvido USB</option>
+                  <option>Áudio Digital HDMI</option>
+                </select>
+
+                <div class="volume-slider-group">
+                  <span class="slider-label">Volume de Saída</span>
+                  <input type="range" min="0" max="100" value="85" class="custom-range" />
+                </div>
+              </div>
             </div>
-            <span class="tip-text">
-              Dica: Teclas como <code>CapsLock</code>, <code>KeyV</code> ou botões laterais do mouse funcionam
-              mesmo com jogos em tela cheia.
-            </span>
+
+            <!-- Teste de Microfone -->
+            <div class="setting-box test-mic-box">
+              <span class="field-title">Teste de Microfone</span>
+              <p class="box-desc">
+                Está tendo problemas? Faça um teste para ver se o seu microfone está captando com
+                clareza.
+              </p>
+              <div class="mic-test-row">
+                <button class="test-btn" class:testing={isTestingMic} onclick={toggleMicTest}>
+                  {isTestingMic ? 'Parar Teste' : 'Verificar Microfone'}
+                </button>
+                <div class="meter-bar-track">
+                  <div
+                    class="meter-bar-fill"
+                    style={`width: ${isTestingMic ? micVolumeMeter : 0}%`}
+                  ></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="content-divider"></div>
+
+            <!-- Modo de Entrada: Push-to-Talk vs Detecção de Voz -->
+            <div class="setting-box">
+              <span class="field-title">Modo de Entrada</span>
+              <div class="radio-cards-row">
+                <button
+                  class="radio-card"
+                  class:selected={appState.audioSettings.inputMode === 'push-to-talk'}
+                  onclick={() => handleModeChange('push-to-talk')}
+                >
+                  <div class="radio-circle"></div>
+                  <div class="card-texts">
+                    <span class="card-main">Push-to-Talk (Recomendado para Jogadores)</span>
+                    <span class="card-sub">
+                      Transmite áudio exclusivamente ao segurar a tecla configurada.
+                    </span>
+                  </div>
+                </button>
+
+                <button
+                  class="radio-card"
+                  class:selected={appState.audioSettings.inputMode === 'voice-activity'}
+                  onclick={() => handleModeChange('voice-activity')}
+                >
+                  <div class="radio-circle"></div>
+                  <div class="card-texts">
+                    <span class="card-main">Detecção de Voz (Automático)</span>
+                    <span class="card-sub">
+                      Abre o microfone automaticamente sempre que você falar.
+                    </span>
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Configuração de Tecla de Push-to-Talk -->
+            {#if appState.audioSettings.inputMode === 'push-to-talk'}
+              <div class="setting-box keybind-section">
+                <span class="field-title">Atalho de Teclado (Push-to-Talk)</span>
+                <div class="keybind-row">
+                  <div class="key-badge">
+                    {isRecordingKey ? 'Pressione a tecla...' : appState.audioSettings.pushToTalkKey}
+                  </div>
+                  <button
+                    class="record-btn"
+                    class:recording={isRecordingKey}
+                    onclick={() => (isRecordingKey = true)}
+                  >
+                    {isRecordingKey ? 'Aguardando...' : 'Gravar Atalho'}
+                  </button>
+                </div>
+                <span class="box-desc">
+                  Este atalho funciona globalmente mesmo com CS2, Valorant, LoL ou qualquer jogo em
+                  tela cheia.
+                </span>
+              </div>
+            {/if}
+
+            <div class="content-divider"></div>
+
+            <!-- Cancelamento e Processamento de Áudio -->
+            <div class="setting-box">
+              <span class="field-title">Processamento de Voz Avançado</span>
+
+              <div class="switch-row">
+                <div class="switch-info">
+                  <span class="switch-title">Supressão de Ruído de Fundo (Ultra-leve)</span>
+                  <span class="switch-desc">
+                    Elimina ruídos de cliques de teclado mecânico e ventoinha com menos de 0.2% de
+                    CPU.
+                  </span>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={appState.audioSettings.noiseSuppressionEnabled}
+                  onclick={toggleNoiseSuppression}
+                  role="switch"
+                  aria-label="Ativar supressão de ruído"
+                  aria-checked={appState.audioSettings.noiseSuppressionEnabled}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <div class="switch-row">
+                <div class="switch-info">
+                  <span class="switch-title">Cancelamento de Eco</span>
+                  <span class="switch-desc">
+                    Evita retorno de áudio para seus amigos caso você use caixas de som ou volume
+                    alto.
+                  </span>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={appState.audioSettings.echoCancellationEnabled}
+                  onclick={toggleEchoCancellation}
+                  role="switch"
+                  aria-label="Ativar cancelamento de eco"
+                  aria-checked={appState.audioSettings.echoCancellationEnabled}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+            </div>
+          </section>
+        {:else if appState.activeSettingsTab === 'account'}
+          <!-- ABA: MINHA CONTA -->
+          <section class="tab-pane">
+            <h1 class="page-title">Minha Conta</h1>
+
+            <div class="profile-card">
+              <div class="profile-banner"></div>
+              <div class="profile-body">
+                <div class="profile-avatar-row">
+                  <img src={appState.currentUser.avatarUrl} alt="Avatar" class="profile-avatar" />
+                  <button class="edit-profile-btn">Editar Perfil do Usuário</button>
+                </div>
+                <div class="profile-details-box">
+                  <div class="detail-row">
+                    <div>
+                      <span class="detail-label">Nome de Exibição</span>
+                      <span class="detail-val">{appState.currentUser.displayName}</span>
+                    </div>
+                    <button class="small-edit-btn">Editar</button>
+                  </div>
+                  <div class="detail-row">
+                    <div>
+                      <span class="detail-label">Nome de Usuário</span>
+                      <span class="detail-val">@{appState.currentUser.username}</span>
+                    </div>
+                    <button class="small-edit-btn">Editar</button>
+                  </div>
+                  <div class="detail-row">
+                    <div>
+                      <span class="detail-label">E-mail</span>
+                      <span class="detail-val">player@loqui.gg</span>
+                    </div>
+                    <button class="small-edit-btn">Revelar</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        {:else if appState.activeSettingsTab === 'performance'}
+          <!-- ABA: JOGOS & DESEMPENHO -->
+          <section class="tab-pane">
+            <h1 class="page-title">Jogos & Desempenho</h1>
+
+            <div class="perf-stats-card">
+              <div class="perf-metric">
+                <span class="metric-num">~38 MB</span>
+                <span class="metric-label">Consumo Atual de RAM</span>
+              </div>
+              <div class="perf-metric">
+                <span class="metric-num">0.1%</span>
+                <span class="metric-label">Impacto de CPU</span>
+              </div>
+              <div class="perf-metric highlight">
+                <span class="metric-num">0 FPS</span>
+                <span class="metric-label">Perda em Jogos</span>
+              </div>
+            </div>
+
+            <div class="setting-box">
+              <span class="field-title">Otimizações Nativas de Jogos</span>
+              <div class="switch-row">
+                <div class="switch-info">
+                  <span class="switch-title">Modo Gamer de Baixa Latência</span>
+                  <span class="switch-desc">
+                    Desativa animações e suspende renderizações pesadas sempre que um jogo for
+                    detectado em tela cheia.
+                  </span>
+                </div>
+                <button
+                  class="toggle-switch active"
+                  role="switch"
+                  aria-label="Ativar Modo Gamer"
+                  aria-checked="true"
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <div class="switch-row">
+                <div class="switch-info">
+                  <span class="switch-title">Minimizar para a Bandeja (System Tray)</span>
+                  <span class="switch-desc">
+                    Ao fechar a janela, mantém o áudio funcionando em segundo plano sem gastar
+                    recursos visuais.
+                  </span>
+                </div>
+                <button
+                  class="toggle-switch active"
+                  role="switch"
+                  aria-label="Ativar minimizar na bandeja"
+                  aria-checked="true"
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+            </div>
+          </section>
+        {:else}
+          <!-- OUTRAS ABAS (APARÊNCIA, ATALHOS, ETC) -->
+          <section class="tab-pane">
+            <h1 class="page-title">Aparência & Tema</h1>
+            <div class="setting-box">
+              <span class="field-title">Tema do Aplicativo</span>
+              <div class="radio-cards-row">
+                <button class="radio-card selected">
+                  <div class="radio-circle"></div>
+                  <div class="card-texts">
+                    <span class="card-main">Escuro Gamer (Padrão)</span>
+                    <span class="card-sub">Preto carvão balanceado para não cansar a vista.</span>
+                  </div>
+                </button>
+
+                <button class="radio-card">
+                  <div class="radio-circle"></div>
+                  <div class="card-texts">
+                    <span class="card-main">Preto Puro (OLED / AMOLED)</span>
+                    <span class="card-sub">
+                      Contraste máximo e economia de energia em telas OLED.
+                    </span>
+                  </div>
+                </button>
+              </div>
+            </div>
           </section>
         {/if}
-
-        <!-- Processamento de Áudio de Baixo Impacto -->
-        <section class="setting-group">
-          <span class="setting-title">Processamento & Cancelamento de Ruído</span>
-          <div class="toggle-row">
-            <div>
-              <span class="toggle-label">Supressão de Ruído de Fundo (Ultra-leve)</span>
-              <span class="choice-desc">
-                Elimina ruído de teclado mecânico e ventoinha com menos de 0.2% de CPU.
-              </span>
-            </div>
-            <button
-              class="switch"
-              class:checked={appState.audioSettings.noiseSuppressionEnabled}
-              onclick={toggleNoiseSuppression}
-              role="switch"
-              aria-label="Ativar supressão de ruído"
-              aria-checked={appState.audioSettings.noiseSuppressionEnabled}
-            >
-              <span class="switch-handle"></span>
-            </button>
-          </div>
-        </section>
       </div>
-
-      <footer class="modal-footer">
-        <button class="done-btn" onclick={() => appState.closeSettings()}> Pronto </button>
-      </footer>
-    </div>
+    </main>
   </div>
 {/if}
 
 <style>
-  .modal-backdrop {
+  .settings-overlay {
     position: fixed;
     inset: 0;
-    background-color: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(4px);
+    z-index: 9999;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-  }
-
-  .modal-card {
-    width: 540px;
-    background-color: #1a1c23;
-    border: 1px solid #2e3340;
-    border-radius: 12px;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-    display: flex;
-    flex-direction: column;
+    background-color: #313338;
+    color: #dbdee1;
+    font-family: inherit;
     overflow: hidden;
   }
 
-  .modal-header {
-    padding: 16px 20px;
+  /* SIDEBAR ESQUERDA (ESTILO DISCORD) */
+  .settings-sidebar {
+    width: 240px;
+    background-color: #2b2d31;
+    display: flex;
+    justify-content: flex-end;
+    flex-shrink: 0;
+    border-right: 1px solid #1f2023;
+  }
+
+  .sidebar-inner {
+    width: 218px;
+    padding: 60px 6px 40px 16px;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .search-box {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid #282d38;
+    gap: 8px;
+    background-color: #1e1f22;
+    padding: 6px 10px;
+    border-radius: 4px;
+    margin-bottom: 12px;
+    color: #949ba4;
   }
 
-  .modal-header h2 {
-    font-size: 16px;
-    font-weight: 700;
-    color: #f3f4f6;
-    margin: 0;
-  }
-
-  .close-btn {
+  .search-box input {
     background: transparent;
     border: none;
-    color: #9ca3af;
-    font-size: 18px;
-    cursor: pointer;
-    padding: 4px;
-    border-radius: 4px;
+    color: #dbdee1;
+    font-size: 13px;
+    outline: none;
+    width: 100%;
   }
 
-  .close-btn:hover {
-    color: #ffffff;
-    background-color: #2b303c;
+  .search-box input::placeholder {
+    color: #949ba4;
   }
 
-  .modal-body {
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  .setting-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .setting-title {
-    font-size: 12px;
-    font-weight: 700;
-    color: #9ca3af;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  .radio-row {
-    display: flex;
-    gap: 10px;
-  }
-
-  .choice-btn {
-    flex: 1;
-    background-color: #22252e;
-    border: 2px solid #2b303c;
-    border-radius: 8px;
-    padding: 12px;
+  .settings-nav {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    text-align: left;
+    flex: 1;
+  }
+
+  .nav-section {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: #949ba4;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 6px 10px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 4px;
+    border: none;
+    background: transparent;
+    color: #b5bac1;
+    font-size: 14px;
+    font-weight: 500;
     cursor: pointer;
-    transition: all 0.15s;
+    text-align: left;
+    transition: all 0.15s ease;
   }
 
-  .choice-btn:hover {
-    border-color: #3f4657;
+  .nav-item:hover {
+    background-color: #35373c;
+    color: #dbdee1;
   }
 
-  .choice-btn.selected {
+  .nav-item.active {
+    background-color: #404249;
+    color: #ffffff;
+    font-weight: 600;
+  }
+
+  .nav-item.sub-item {
+    padding-left: 28px;
+    font-size: 13px;
+    position: relative;
+  }
+
+  .sub-line {
+    position: absolute;
+    left: 18px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background-color: #3f4147;
+  }
+
+  .nav-item.active .sub-line {
+    background-color: #ffffff;
+  }
+
+  .new-pill {
+    background-color: #5865f2;
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 8px;
+    margin-left: auto;
+  }
+
+  .section-divider {
+    height: 1px;
+    background-color: #3f4147;
+    margin: 8px 10px;
+  }
+
+  .logout-btn {
+    color: #f23f43;
+  }
+
+  .logout-btn:hover {
+    background-color: rgba(242, 63, 67, 0.1);
+    color: #f23f43;
+  }
+
+  .sidebar-footer {
+    padding: 16px 10px 0 10px;
+    font-size: 11px;
+    color: #949ba4;
+    line-height: 1.5;
+  }
+
+  .build-links {
+    color: #00a8fc;
+    cursor: pointer;
+  }
+
+  /* CONTEÚDO PRINCIPAL (DIREITA) */
+  .settings-content {
+    flex: 1;
+    background-color: #313338;
+    overflow-y: auto;
+    position: relative;
+    padding: 60px 40px 60px 40px;
+  }
+
+  .content-wrapper {
+    max-width: 660px;
+    position: relative;
+  }
+
+  /* BOTÃO ESC */
+  .esc-wrapper {
+    position: fixed;
+    top: 50px;
+    right: max(40px, calc(100vw - 940px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    user-select: none;
+    z-index: 10;
+  }
+
+  .esc-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 2px solid #b5bac1;
+    background: transparent;
+    color: #b5bac1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .esc-btn:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    border-color: #ffffff;
+  }
+
+  .esc-text {
+    font-size: 11px;
+    font-weight: 700;
+    color: #b5bac1;
+    letter-spacing: 0.05em;
+  }
+
+  /* PÁGINAS / ABAS */
+  .page-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #f2f3f5;
+    margin: 0 0 24px 0;
+  }
+
+  .field-title {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #b5bac1;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 8px;
+  }
+
+  .grid-2-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+
+  .custom-select {
+    width: 100%;
+    background-color: #1e1f22;
+    border: 1px solid #1e1f22;
+    border-radius: 4px;
+    color: #dbdee1;
+    padding: 10px 12px;
+    font-size: 14px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .volume-slider-group {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .slider-label {
+    font-size: 12px;
+    color: #949ba4;
+  }
+
+  .custom-range {
+    width: 100%;
+    accent-color: #10b981;
+    cursor: pointer;
+  }
+
+  .setting-box {
+    margin-bottom: 24px;
+  }
+
+  .box-desc {
+    font-size: 13px;
+    color: #949ba4;
+    line-height: 1.4;
+    margin: 4px 0 12px 0;
+  }
+
+  /* TESTE DE MIC */
+  .test-mic-box {
+    background-color: #2b2d31;
+    border: 1px solid #232428;
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .mic-test-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 10px;
+  }
+
+  .test-btn {
+    background-color: #10b981;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s;
+    white-space: nowrap;
+  }
+
+  .test-btn.testing {
+    background-color: #ef4444;
+  }
+
+  .meter-bar-track {
+    flex: 1;
+    height: 12px;
+    background-color: #1e1f22;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .meter-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
+    border-radius: 6px;
+    transition: width 0.1s ease;
+  }
+
+  .content-divider {
+    height: 1px;
+    background-color: #3f4147;
+    margin: 24px 0;
+  }
+
+  /* RADIO CARDS */
+  .radio-cards-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .radio-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background-color: #2b2d31;
+    border: 2px solid #2b2d31;
+    border-radius: 6px;
+    padding: 14px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+
+  .radio-card:hover {
+    background-color: #35373c;
+  }
+
+  .radio-card.selected {
     border-color: #10b981;
     background-color: rgba(16, 185, 129, 0.08);
   }
 
-  .choice-title {
-    font-size: 13px;
+  .radio-circle {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid #949ba4;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .radio-card.selected .radio-circle {
+    border-color: #10b981;
+    background-color: #10b981;
+    box-shadow: inset 0 0 0 3px #2b2d31;
+  }
+
+  .card-texts {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .card-main {
+    font-size: 14px;
     font-weight: 600;
-    color: #f9fafb;
+    color: #f2f3f5;
   }
 
-  .choice-desc {
-    font-size: 11px;
-    color: #9ca3af;
-    line-height: 1.4;
+  .card-sub {
+    font-size: 12px;
+    color: #949ba4;
+    line-height: 1.35;
   }
 
-  .keybind-box {
+  /* KEYBIND SECTION */
+  .keybind-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    background-color: #22252e;
-    padding: 10px 14px;
-    border-radius: 8px;
-    border: 1px solid #2f3442;
+    gap: 12px;
+    margin-bottom: 8px;
   }
 
-  .keybind-value {
-    font-family: monospace;
-    font-size: 14px;
-    font-weight: 700;
+  .key-badge {
+    background-color: #1e1f22;
+    border: 1px solid #3f4147;
     color: #10b981;
+    font-family: monospace;
+    font-weight: 700;
+    font-size: 14px;
+    padding: 8px 16px;
+    border-radius: 6px;
   }
 
-  .keybind-btn {
-    background-color: #2e3340;
-    border: none;
+  .record-btn {
+    background-color: #4e5058;
     color: #ffffff;
-    font-size: 12px;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 13px;
     font-weight: 600;
-    padding: 6px 12px;
-    border-radius: 6px;
     cursor: pointer;
   }
 
-  .keybind-btn:hover {
-    background-color: #3b4252;
+  .record-btn.recording {
+    background-color: #ef4444;
   }
 
-  .tip-text {
-    font-size: 11px;
-    color: #9ca3af;
-  }
-
-  .tip-text code {
-    color: #10b981;
-    background-color: #22252e;
-    padding: 2px 4px;
-    border-radius: 4px;
-  }
-
-  .toggle-row {
+  /* SWITCH ROWS */
+  .switch-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background-color: #22252e;
-    padding: 12px 14px;
-    border-radius: 8px;
+    padding: 14px 0;
+    border-bottom: 1px solid #3f4147;
   }
 
-  .toggle-label {
-    display: block;
-    font-size: 13px;
+  .switch-row:last-child {
+    border-bottom: none;
+  }
+
+  .switch-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    max-width: 500px;
+  }
+
+  .switch-title {
+    font-size: 14px;
     font-weight: 600;
-    color: #f9fafb;
+    color: #f2f3f5;
   }
 
-  .switch {
-    width: 44px;
+  .switch-desc {
+    font-size: 12px;
+    color: #949ba4;
+    line-height: 1.35;
+  }
+
+  .toggle-switch {
+    width: 42px;
     height: 24px;
-    background-color: #374151;
+    background-color: #80848e;
     border-radius: 12px;
     border: none;
-    cursor: pointer;
     position: relative;
+    cursor: pointer;
     transition: background-color 0.2s;
+    flex-shrink: 0;
   }
 
-  .switch.checked {
+  .toggle-switch.active {
     background-color: #10b981;
   }
 
-  .switch-handle {
+  .toggle-knob {
     width: 18px;
     height: 18px;
     background-color: #ffffff;
@@ -332,30 +1075,123 @@
     transition: transform 0.2s;
   }
 
-  .switch.checked .switch-handle {
-    transform: translateX(20px);
+  .toggle-switch.active .toggle-knob {
+    transform: translateX(18px);
   }
 
-  .modal-footer {
-    padding: 12px 20px;
-    background-color: #16181e;
-    border-top: 1px solid #282d38;
+  /* PROFILE CARD */
+  .profile-card {
+    background-color: #1e1f22;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .profile-banner {
+    height: 100px;
+    background: linear-gradient(135deg, #10b981, #059669);
+  }
+
+  .profile-body {
+    padding: 16px;
+  }
+
+  .profile-avatar-row {
     display: flex;
-    justify-content: flex-end;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-top: -50px;
+    margin-bottom: 16px;
   }
 
-  .done-btn {
-    background-color: #10b981;
+  .profile-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    border: 6px solid #1e1f22;
+    background-color: #2b2d31;
+  }
+
+  .edit-profile-btn {
+    background-color: #5865f2;
     color: #ffffff;
     border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
     font-size: 13px;
     font-weight: 600;
-    padding: 8px 18px;
-    border-radius: 6px;
     cursor: pointer;
   }
 
-  .done-btn:hover {
-    background-color: #059669;
+  .profile-details-box {
+    background-color: #2b2d31;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .detail-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .detail-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    color: #b5bac1;
+    text-transform: uppercase;
+  }
+
+  .detail-val {
+    font-size: 14px;
+    color: #f2f3f5;
+  }
+
+  .small-edit-btn {
+    background-color: #4e5058;
+    color: #ffffff;
+    border: none;
+    padding: 5px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  /* PERF STATS CARD */
+  .perf-stats-card {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    background-color: #2b2d31;
+    border: 1px solid #1e1f22;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+
+  .perf-metric {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+  }
+
+  .metric-num {
+    font-size: 24px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+
+  .perf-metric.highlight .metric-num {
+    color: #10b981;
+  }
+
+  .metric-label {
+    font-size: 12px;
+    color: #949ba4;
   }
 </style>

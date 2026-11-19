@@ -107,6 +107,9 @@ class AppStateManager {
 
   audioSettings = $state<AudioSettings>(DEFAULT_AUDIO_SETTINGS);
   isSettingsOpen = $state<boolean>(false);
+  activeSettingsTab = $state<
+    'account' | 'voice' | 'appearance' | 'keybinds' | 'performance' | 'notifications'
+  >('voice');
   isCreateChannelOpen = $state<boolean>(false);
   createChannelType = $state<'text' | 'voice'>('text');
   isCreateServerOpen = $state<boolean>(false);
@@ -202,8 +205,18 @@ class AppStateManager {
     this.messages[this.activeChannelId] = [...this.messages[this.activeChannelId], newMessage];
   }
 
-  openSettings(): void {
+  openSettings(
+    tab:
+      'account' | 'voice' | 'appearance' | 'keybinds' | 'performance' | 'notifications' = 'voice',
+  ): void {
+    this.activeSettingsTab = tab;
     this.isSettingsOpen = true;
+  }
+
+  setSettingsTab(
+    tab: 'account' | 'voice' | 'appearance' | 'keybinds' | 'performance' | 'notifications',
+  ): void {
+    this.activeSettingsTab = tab;
   }
 
   closeSettings(): void {
