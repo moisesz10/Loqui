@@ -4,31 +4,258 @@
   import LoquiLogo from '../common/LoquiLogo.svelte';
 
   let activeTab = $state<'all' | 'claimed'>('all');
-  let isQuestStarted = $state(false);
-  let questProgress = $state(0);
-  let showClaimSuccess = $state(false);
 
-  function handlePreviewTheme() {
-    appState.toggleViceCityTheme();
+  interface QuestItem {
+    id: string;
+    gameTitle: string;
+    promotedBy: string;
+    endsDate: string;
+    questName: string;
+    rewardText: string;
+    rewardZip?: number;
+    description: string;
+    btnActionText: string;
+    btnSecondaryText?: string;
+    bgAccent: string;
+    iconEmoji: string;
+    isAccepted?: boolean;
+    isClaimed?: boolean;
+    hasVideo?: boolean;
   }
 
-  function handleStartQuest() {
-    isQuestStarted = true;
-    let timer = setInterval(() => {
-      questProgress += 20;
-      if (questProgress >= 100) {
-        clearInterval(timer);
-        showClaimSuccess = true;
-        if (appState.currentUser.zip !== undefined) {
-          appState.updateProfile({ zip: (appState.currentUser.zip || 0) + 500 });
-        }
+  let questsList = $state<QuestItem[]>([
+    {
+      id: 'q_delta',
+      gameTitle: 'DELTA FORCE',
+      promotedBy: 'Team Jade',
+      endsDate: '11/19',
+      questName: 'NEW SEASON AURORA QUEST',
+      rewardText: 'Claim 700 Zip',
+      rewardZip: 700,
+      description: 'Play Delta Force for 15 minutes and win 700 Zip.',
+      btnActionText: 'Accept Quest',
+      btnSecondaryText: 'Play Now',
+      bgAccent: '#0f172a',
+      iconEmoji: '🪖',
+    },
+    {
+      id: 'q_cod',
+      gameTitle: 'CALL OF DUTY: WARZONE',
+      promotedBy: 'Activision',
+      endsDate: '11/20',
+      questName: 'CALL OF DUTY: MODERN WARFARE 4 QUEST',
+      rewardText: 'Claim a Weapons Blueprint',
+      description:
+        'Play Call of Duty: Modern Warfare 4 for 15 minutes and win a Weapons Blueprint.',
+      btnActionText: 'Accept Quest',
+      btnSecondaryText: 'Play Now',
+      bgAccent: '#1c1917',
+      iconEmoji: '🔫',
+    },
+    {
+      id: 'q_audible',
+      gameTitle: 'AUDIBLE EXOPLANET',
+      promotedBy: 'Audible',
+      endsDate: '11/21',
+      questName: "AUDIBLE'S EXOPLANET QUEST",
+      rewardText: 'Claim 700 Zip',
+      rewardZip: 700,
+      description: 'Send a transmission across time and collect 700 Zip!',
+      btnActionText: 'Launch Quest',
+      btnSecondaryText: 'Listen Now',
+      bgAccent: '#3b1d11',
+      iconEmoji: '🎧',
+    },
+    {
+      id: 'q_winds',
+      gameTitle: 'WHERE WINDS MEET',
+      promotedBy: 'NETEASE',
+      endsDate: '11/21',
+      questName: 'ANNIVERSARY | CLAIM OVER $150 IN REWARDS',
+      rewardText: 'Claim 200 Zip',
+      rewardZip: 200,
+      description: 'Watch the video to win 200 Zip!',
+      btnActionText: 'Watch 30s+',
+      btnSecondaryText: 'Play Now',
+      bgAccent: '#271b12',
+      iconEmoji: '🗡️',
+      hasVideo: true,
+    },
+    {
+      id: 'q_wild',
+      gameTitle: 'WILD HORSE NINE',
+      promotedBy: 'Searchlight Pictures',
+      endsDate: '11/22',
+      questName: 'WILD HORSE NINE QUEST',
+      rewardText: 'Claim 700 Zip',
+      rewardZip: 700,
+      description: 'Find 9 hidden memoir tapes to earn 700 Zip.',
+      btnActionText: 'Launch Quest',
+      btnSecondaryText: 'Get Tickets',
+      bgAccent: '#1e1b4b',
+      iconEmoji: '🐎',
+    },
+    {
+      id: 'q_magic',
+      gameTitle: 'MAGIC: THE GATHERING',
+      promotedBy: 'Wizards of The Coast',
+      endsDate: '11/23',
+      questName: 'MAGIC: THE GATHERING | STAR TREK QUEST',
+      rewardText: 'Claim 200 Zip',
+      rewardZip: 200,
+      description: 'Watch the video to win 200 Zip!',
+      btnActionText: 'Watch 30s+',
+      btnSecondaryText: 'Join Server',
+      bgAccent: '#082f49',
+      iconEmoji: '🃏',
+      hasVideo: true,
+    },
+    {
+      id: 'q_endfield',
+      gameTitle: 'ARKNIGHTS: ENDFIELD',
+      promotedBy: 'GRYPHLINE',
+      endsDate: '11/25',
+      questName: 'NEW OPERATOR: ARGENT FLOW QUEST',
+      rewardText: 'Claim 700 Zip',
+      rewardZip: 700,
+      description: 'Play Arknights: Endfield for 15 minutes and win 700 Zip.',
+      btnActionText: 'Accept Quest',
+      btnSecondaryText: 'Play Now',
+      bgAccent: '#172554',
+      iconEmoji: '🦊',
+    },
+    {
+      id: 'q_roblox',
+      gameTitle: 'ROBLOX ILLEGAL SOCCER',
+      promotedBy: 'ROBLOX',
+      endsDate: '11/25',
+      questName: 'ILLEGAL SOCCER QUEST',
+      rewardText: 'Claim 700 Zip',
+      rewardZip: 700,
+      description: 'Play Illegal Soccer on Roblox for 15 minutes with your Loqui client open.',
+      btnActionText: 'Accept Quest',
+      btnSecondaryText: 'Play Now',
+      bgAccent: '#064e3b',
+      iconEmoji: '⚽',
+    },
+    {
+      id: 'q_dune',
+      gameTitle: 'DUNE: PART THREE',
+      promotedBy: 'Warner Bros. Pictures',
+      endsDate: '11/27',
+      questName: 'DUNE: PART THREE QUEST',
+      rewardText: 'Claim 200 Zip',
+      rewardZip: 200,
+      description: 'Watch the video trailer to win 200 Zip!',
+      btnActionText: 'Watch 30s+',
+      btnSecondaryText: 'Join Server',
+      bgAccent: '#451a03',
+      iconEmoji: '🏜️',
+      hasVideo: true,
+    },
+    {
+      id: 'q_firefox',
+      gameTitle: 'FIREFOX BROWSER',
+      promotedBy: 'Mozilla',
+      endsDate: '11/29',
+      questName: 'FIREFOX BROWSER VIDEO QUEST',
+      rewardText: 'Claim 200 Zip',
+      rewardZip: 200,
+      description: 'Watch the video to win 200 Zip!',
+      btnActionText: 'Watch 30s+',
+      btnSecondaryText: 'Download',
+      bgAccent: '#701a75',
+      iconEmoji: '🦊',
+      hasVideo: true,
+    },
+    {
+      id: 'q_badges2',
+      gameTitle: 'LOQUI BADGES 2.0',
+      promotedBy: 'Loqui',
+      endsDate: '11/30',
+      questName: 'BADGES 2.0 QUEST',
+      rewardText: 'Claim 200 Zip',
+      rewardZip: 200,
+      description: 'Explore the new 3D Badges system to win 200 Zip!',
+      btnActionText: 'Watch 30s+',
+      btnSecondaryText: 'Learn More',
+      bgAccent: '#064e3b',
+      iconEmoji: '🎖️',
+      hasVideo: true,
+    },
+    {
+      id: 'q_hsr',
+      gameTitle: 'HONKAI: STAR RAIL',
+      promotedBy: 'COGNOSPHERE PTE. LTD.',
+      endsDate: '12/1',
+      questName: 'HONKAI: STAR RAIL QUEST',
+      rewardText: 'Claim a V4.7 Quest Bundle',
+      description: 'Play Honkai: Star Rail for 15 minutes and win a V4.7 Quest Bundle.',
+      btnActionText: 'Accept Quest',
+      btnSecondaryText: 'Play Now',
+      bgAccent: '#311042',
+      iconEmoji: '🚂',
+    },
+    {
+      id: 'q_mh',
+      gameTitle: 'MONSTER HUNTER OUTLANDERS',
+      promotedBy: 'TiMi Studio Group',
+      endsDate: '12/4',
+      questName: 'MONSTER HUNTER OUTLANDERS QUEST',
+      rewardText: 'Claim Monster Hunter Avatar Decoration',
+      description: 'Watch the video to unlock A Monster Hunter Avatar Decoration.',
+      btnActionText: 'Watch 30s+',
+      btnSecondaryText: 'Play Now',
+      bgAccent: '#2e1065',
+      iconEmoji: '🐉',
+      hasVideo: true,
+    },
+    {
+      id: 'q_gta6',
+      gameTitle: 'GRAND THEFT AUTO VI',
+      promotedBy: 'Rockstar Games',
+      endsDate: '12/7',
+      questName: 'GTA VI: OUT NOW QUEST',
+      rewardText: 'Claim the I ❤️ VICE CITY Avatar',
+      description: 'Watch the official video to unlock the I ❤️ VICE CITY Avatar for 2 months.',
+      btnActionText: 'Watch 29s',
+      btnSecondaryText: 'Buy Now',
+      bgAccent: '#831843',
+      iconEmoji: '🌆',
+      hasVideo: true,
+    },
+    {
+      id: 'q_exter',
+      gameTitle: 'EXTERMINAUTS',
+      promotedBy: 'Level Infinite',
+      endsDate: '12/16',
+      questName: 'EXTERMINAUTS TRAILER QUEST',
+      rewardText: 'Claim 200 Zip',
+      rewardZip: 200,
+      description: 'Watch the video to win 200 Zip!',
+      btnActionText: 'Watch 30s+',
+      btnSecondaryText: 'Wishlist Now',
+      bgAccent: '#172554',
+      iconEmoji: '🚀',
+      hasVideo: true,
+    },
+  ]);
+
+  function handleClaimQuest(q: QuestItem) {
+    if (q.isClaimed) return;
+    q.isAccepted = true;
+    setTimeout(() => {
+      q.isClaimed = true;
+      if (q.rewardZip && appState.currentUser.zip !== undefined) {
+        appState.updateProfile({ zip: (appState.currentUser.zip || 0) + q.rewardZip });
       }
-    }, 400);
+      alert(`🎉 Quest Concluída!\nVocê recebeu ${q.rewardText}!`);
+    }, 800);
   }
 </script>
 
 <div class="quests-container" role="main" aria-label="Loqui Quests e Desafios">
-  <!-- BARRA SUPERIOR DE NAVEGAÇÃO DAS QUESTS (Conforme Captura 15) -->
+  <!-- BARRA SUPERIOR DE NAVEGAÇÃO DAS QUESTS (Capturas 1 a 3) -->
   <header class="quests-top-bar">
     <div class="top-bar-left">
       <button
@@ -81,18 +308,94 @@
     </button>
   </header>
 
-  <!-- CONTEÚDO PRINCIPAL DE QUESTS -->
+  <!-- ÁREA DE SCROLL COM O BANNER DE VICE CITY E A GRADE COMPLETA DE QUESTS -->
   <div class="quests-scroll-area">
     {#if activeTab === 'all'}
-      <!-- HERO BANNER: GRAND THEFT AUTO VI (Conforme Captura 15) -->
-      <section class="gta6-hero-banner">
-        <div class="hero-bg-overlay"></div>
-        <div class="hero-silhouette-art">
-          <!-- Ilustração Vetorial Estilo GTA VI Vice City com Palmeiras e Pôr do Sol Neon -->
-          <div class="sunset-circle"></div>
-          <div class="palms-silhouette">🌴 🌆 🌴</div>
+      <!-- BANNER SUPERIOR: GIVE LOQUI A VICE CITY MAKEOVER (Captura 1) -->
+      <section class="vice-city-top-banner">
+        <div class="vc-banner-left">
+          <div class="vc-icons-strip">
+            <span class="vc-icon-mock">🌆</span>
+            <LoquiLogo size={22} glow={true} />
+            <span class="vc-icon-mock">🌴</span>
+          </div>
+          <span class="vc-banner-text">Give Loqui a Vice City Makeover</span>
         </div>
 
+        <button
+          class="vc-preview-theme-btn"
+          class:active-theme={appState.isViceCityThemeActive}
+          onclick={() => appState.toggleViceCityTheme()}
+        >
+          {appState.isViceCityThemeActive ? '✓ Revert Theme' : 'Preview Theme'}
+        </button>
+      </section>
+
+      <!-- GRADE DE CARDS DE QUESTS (Conforme Capturas 1, 2 e 3) -->
+      <div class="quests-main-grid">
+        {#each questsList as q}
+          <div class="quest-item-card" style="border-top: 3px solid {q.bgAccent};">
+            <!-- Cabeçalho do Card com Capa/Arte -->
+            <div
+              class="card-hero-art"
+              style="background: linear-gradient(135deg, {q.bgAccent} 0%, #0a0b0e 100%);"
+            >
+              <div class="card-hero-meta">
+                <span class="card-game-title">{q.gameTitle}</span>
+                <div class="card-promoted-row">
+                  <span class="promoted-label">Promoted by</span>
+                  <span class="sponsor-check">✓</span>
+                  <span class="promoted-name">{q.promotedBy}</span>
+                </div>
+              </div>
+              <span class="ends-badge">Ends {q.endsDate}</span>
+              <span class="card-big-emoji">{q.iconEmoji}</span>
+            </div>
+
+            <!-- Corpo da Quest -->
+            <div class="card-details-body">
+              <div class="reward-claim-row">
+                <div class="reward-gem-wrap">
+                  <ZipGem size={26} glow={true} />
+                </div>
+                <div class="reward-texts">
+                  <span class="quest-subtitle">{q.questName}</span>
+                  <div class="claim-val-row">
+                    <span class="claim-val">{q.rewardText}</span>
+                    <span class="boost-multiplier">⚡ Unlock 1.2x</span>
+                  </div>
+                </div>
+              </div>
+
+              <p class="quest-instruction">{q.description}</p>
+            </div>
+
+            <!-- Botões de Ação do Card -->
+            <div class="card-actions-row">
+              {#if q.btnSecondaryText}
+                <button
+                  class="btn-secondary"
+                  onclick={() => alert(`Iniciando ${q.btnSecondaryText} para ${q.gameTitle}`)}
+                >
+                  {q.btnSecondaryText}
+                </button>
+              {/if}
+              <button
+                class="btn-primary"
+                class:claimed={q.isClaimed}
+                disabled={q.isClaimed}
+                onclick={() => handleClaimQuest(q)}
+              >
+                {q.isClaimed ? '✓ Claimed' : q.isAccepted ? 'Claiming...' : q.btnActionText}
+              </button>
+            </div>
+          </div>
+        {/each}
+      </div>
+
+      <!-- HERO BANNER GTA VI COMPLETO NO FINAL -->
+      <section class="gta6-hero-banner">
+        <div class="hero-bg-overlay"></div>
         <div class="hero-content">
           <div class="hero-top-badges">
             <div class="gta-logo-badge">
@@ -103,176 +406,28 @@
                 <span>auto</span>
               </div>
             </div>
-            <span class="sponsored-tag">Sponsored</span>
+            <span class="sponsored-tag">Sponsored Event</span>
           </div>
 
-          <h1 class="hero-title">GRAND THEFT AUTO VI</h1>
-
+          <h2 class="hero-title">GRAND THEFT AUTO VI</h2>
           <p class="hero-synopsis">
-            Vice City, USA. Jason and Lucia have always known the deck is stacked against them. But
-            when an easy score goes wrong, they find themselves on the darkest side of the sunniest
-            place in America, in the middle of a criminal conspiracy stretching across the state of
-            Leonida — forced to rely on each other more than ever if they want to make it out alive.
+            Vice City, USA. Jason and Lucia have always known the deck is stacked against them.
+            Entre na conspiração criminal de Leonida e desbloqueie o avatar temático exclusivo do
+            Loqui.
           </p>
-
-          <div class="hero-action-row">
-            <button
-              class="hero-buy-btn"
-              onclick={() => alert('Redirecionando para pré-venda oficial de Grand Theft Auto VI')}
-            >
-              Buy Now
-            </button>
-          </div>
+          <button class="hero-buy-btn" onclick={() => alert('Pré-venda oficial Rockstar Games')}>
+            Buy Now
+          </button>
         </div>
       </section>
-
-      <!-- CARDS DE RECOMPENSAS / QUESTS ABAIXO DO BANNER -->
-      <div class="quests-cards-grid">
-        <!-- CARD 1: Give Loqui a Vice City Makeover -->
-        <article class="quest-card theme-makeover-card">
-          <div class="card-left-info">
-            <h2 class="card-title">Give Loqui a Vice City Makeover</h2>
-            <p class="card-desc">
-              Make Loqui feel like Vice City. Active during the Grand Theft Auto VI event. Remove
-              anytime. Theme lasts until 12/13/2026 for non-Speed and Speed Basic members and until
-              2/20/2027 for Speed Pro members.
-            </p>
-
-            <ul class="perks-checklist">
-              <li class="perk-item">
-                <span class="perk-icon">🎨</span>
-                <span class="perk-name">Color Theme (Vice City Neon)</span>
-              </li>
-              <li class="perk-item">
-                <span class="perk-icon">Aa</span>
-                <span class="perk-name">Display Name Style</span>
-              </li>
-              <li class="perk-item">
-                <span class="perk-icon">🎮</span>
-                <span class="perk-name">App Icon</span>
-              </li>
-            </ul>
-
-            <div class="card-btn-wrap">
-              <button
-                class="preview-theme-btn"
-                class:active-theme={appState.isViceCityThemeActive}
-                onclick={handlePreviewTheme}
-              >
-                {appState.isViceCityThemeActive ? '✓ Revert to Normal Theme' : 'Preview Theme'}
-              </button>
-            </div>
-          </div>
-
-          <!-- Arte Gráfica de Preview do Tema -->
-          <div class="card-art-preview">
-            <div class="mini-app-mockup">
-              <div class="mockup-header">
-                <span class="mock-dot d1"></span>
-                <span class="mock-dot d2"></span>
-                <span class="mock-dot d3"></span>
-              </div>
-              <div class="mockup-body">
-                <div class="mock-sidebar"></div>
-                <div class="mock-chat">
-                  <div class="mock-bubble neon-pink">VICE CITY</div>
-                  <div class="mock-bubble neon-cyan">GTA VI ✦ LOQUI</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <!-- CARD 2: I HEART VICE CITY Avatar (Com Nossa Logo Central!) -->
-        <article class="quest-card avatar-decoration-card">
-          <div class="avatar-card-header">
-            <span class="badge-pill deco-pill">AVATAR DECORATION</span>
-            <span class="badge-pill timer-pill">⏱ 17D 6H</span>
-          </div>
-
-          <!-- Emblema Circular com nossa Logo Loqui e texto I ❤️ VICE CITY -->
-          <div class="avatar-emblem-container">
-            <div class="vice-city-outer-circle">
-              <div class="circular-text-top">I ❤️ VICE CITY</div>
-              <div class="center-loqui-logo">
-                <LoquiLogo size={46} glow={true} />
-              </div>
-              <div class="circular-text-bottom">★ LOQUI ★</div>
-            </div>
-          </div>
-
-          <div class="avatar-card-details">
-            <h3 class="reward-title">I HEART VICE CITY Avatar</h3>
-            <div class="sponsor-meta">
-              <span class="rockstar-check">✓</span>
-              <span class="sponsor-name">Rockstar Games</span>
-              <span class="bullet">•</span>
-              <span class="percent-val">{questProgress}%</span>
-            </div>
-
-            <!-- Barra de Progresso da Quest -->
-            <div class="quest-progress-track">
-              <div class="quest-progress-bar" style="width: {questProgress}%;"></div>
-            </div>
-
-            {#if showClaimSuccess}
-              <div class="quest-completed-badge">
-                🎉 Recompensa Resgatada! +500 Zip Adicionados!
-              </div>
-            {:else}
-              <button
-                class="start-quest-btn"
-                class:in-progress={isQuestStarted}
-                disabled={isQuestStarted}
-                onclick={handleStartQuest}
-              >
-                {isQuestStarted ? `Completando Quest... (${questProgress}%)` : 'Start Quest'}
-              </button>
-            {/if}
-          </div>
-        </article>
-
-        <!-- CARD 3: Voice Squad Streaming Quest -->
-        <article class="quest-card bonus-zip-card">
-          <div class="avatar-card-header">
-            <span class="badge-pill zip-pill">BONUS ZIP QUEST</span>
-            <span class="badge-pill timer-pill">⏱ 12D 4H</span>
-          </div>
-
-          <div class="zip-gem-hero-wrap">
-            <ZipGem size={62} glow={true} />
-          </div>
-
-          <div class="avatar-card-details">
-            <h3 class="reward-title">Voice Squad Streamer</h3>
-            <p class="quest-mini-desc">
-              Entre em uma sala de voz com amigos e transmita seu jogo por 15 minutos.
-            </p>
-            <div class="zip-reward-payout">
-              <span class="payout-label">Recompensa:</span>
-              <div class="payout-tag">
-                <ZipGem size={18} />
-                <span>+ 500 Zip</span>
-              </div>
-            </div>
-
-            <button
-              class="start-quest-btn"
-              onclick={() => alert('Iniciando rastreamento de voz e transmissão no canal!')}
-            >
-              Participar da Quest
-            </button>
-          </div>
-        </article>
-      </div>
     {:else}
       <!-- ABA CLAIMED QUESTS -->
       <div class="claimed-quests-empty">
         <div class="claimed-icon">🏆</div>
         <h3>Suas Quests Concluídas</h3>
         <p>
-          Você ainda não completou nenhuma missão recente neste mês. Inicie uma missão acima para
-          ganhar Zip e decorações exclusivas!
+          Missões concluídas aparecem aqui após você resgatar suas recompensas em Zip e cosméticos
+          exclusivos.
         </p>
         <button class="back-all-btn" onclick={() => (activeTab = 'all')}>
           Ver Quests Disponíveis
@@ -315,7 +470,7 @@
   .quests-settings-btn {
     background: transparent;
     border: none;
-    color: #9ca3af;
+    color: #949ba4;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -339,7 +494,7 @@
   .tab-btn {
     background: transparent;
     border: none;
-    color: #9ca3af;
+    color: #949ba4;
     font-size: 14px;
     font-weight: 600;
     padding: 6px 12px;
@@ -358,7 +513,7 @@
     background-color: rgba(255, 255, 255, 0.12);
   }
 
-  /* PILULA DE SALDO ZIP (ESMERALDA VERDE) */
+  /* SALDO ZIP */
   .zip-balance-pill {
     display: flex;
     align-items: center;
@@ -389,63 +544,298 @@
     font-weight: 600;
     color: #a7f3d0;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
   }
 
-  /* SCROLL AREA */
+  /* SCROLL */
   .quests-scroll-area {
     flex: 1;
     overflow-y: auto;
-    padding: 24px;
+    padding: 20px 24px;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 20px;
+  }
+
+  /* BANNER ROXO VICE CITY MAKEOVER */
+  .vice-city-top-banner {
+    background: linear-gradient(90deg, #6b21a8 0%, #a21caf 50%, #db2777 100%);
+    border-radius: 10px;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 16px rgba(107, 33, 168, 0.3);
+  }
+
+  .vc-banner-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .vc-icons-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .vc-icon-mock {
+    font-size: 18px;
+  }
+
+  .vc-banner-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .vc-preview-theme-btn {
+    background: #ffffff;
+    color: #09090b;
+    font-size: 12px;
+    font-weight: 700;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 16px;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+
+  .vc-preview-theme-btn:hover {
+    transform: scale(1.03);
+  }
+
+  .vc-preview-theme-btn.active-theme {
+    background: #fdf2f8;
+    color: #db2777;
+    box-shadow: 0 0 12px #ffffff;
+  }
+
+  /* GRADE PRINCIPAL DE CARDS DE QUESTS (Capturas 1 a 3) */
+  .quests-main-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+
+  @media (max-width: 1200px) {
+    .quests-main-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 800px) {
+    .quests-main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .quest-item-card {
+    background: #181920;
+    border: 1px solid #282a33;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    transition:
+      transform 0.2s ease,
+      border-color 0.2s ease;
+  }
+
+  .quest-item-card:hover {
+    transform: translateY(-2px);
+    border-color: #3f4454;
+  }
+
+  .card-hero-art {
+    position: relative;
+    height: 100px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .card-hero-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 2;
+  }
+
+  .card-game-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 0.5px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  }
+
+  .card-promoted-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+
+  .sponsor-check {
+    color: #10b981;
+    font-weight: 900;
+  }
+
+  .promoted-name {
+    font-weight: 600;
+  }
+
+  .ends-badge {
+    position: absolute;
+    bottom: 8px;
+    right: 12px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #949ba4;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .card-big-emoji {
+    position: absolute;
+    right: 16px;
+    top: 10px;
+    font-size: 38px;
+    opacity: 0.5;
+  }
+
+  /* CORPO */
+  .card-details-body {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .reward-claim-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .reward-gem-wrap {
+    flex-shrink: 0;
+  }
+
+  .reward-texts {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .quest-subtitle {
+    font-size: 10px;
+    font-weight: 800;
+    color: #818cf8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .claim-val-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .claim-val {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f3f4f6;
+  }
+
+  .boost-multiplier {
+    font-size: 10px;
+    font-weight: 800;
+    color: #c084fc;
+    background: rgba(192, 132, 252, 0.15);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+
+  .quest-instruction {
+    font-size: 12px;
+    color: #949ba4;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  /* BOTÕES DO CARD */
+  .card-actions-row {
+    padding: 0 16px 14px 16px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-secondary {
+    flex: 1;
+    background: #2b2d31;
+    color: #f3f4f6;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-secondary:hover {
+    background: #35373c;
+  }
+
+  .btn-primary {
+    flex: 1;
+    background: #5865f2;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #4752c4;
+  }
+
+  .btn-primary.claimed {
+    background: #064e3b;
+    color: #34d399;
+    cursor: default;
   }
 
   /* HERO BANNER GTA VI */
   .gta6-hero-banner {
     position: relative;
-    border-radius: 16px;
-    overflow: hidden;
-    padding: 36px 40px;
-    background: linear-gradient(135deg, #18092e 0%, #3b1156 40%, #831843 80%, #fb7185 100%);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-    border: 1px solid rgba(251, 113, 133, 0.25);
-  }
-
-  .hero-silhouette-art {
-    position: absolute;
-    right: 40px;
-    top: 50%;
-    transform: translateY(-50%);
-    pointer-events: none;
-    opacity: 0.4;
-    font-size: 84px;
-    filter: drop-shadow(0 0 20px rgba(236, 72, 153, 0.8));
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .sunset-circle {
-    width: 140px;
-    height: 140px;
-    border-radius: 50%;
-    background: linear-gradient(to top, #f43f5e, #fbbf24);
-    box-shadow: 0 0 50px #f43f5e;
-  }
-
-  .hero-content {
-    position: relative;
-    z-index: 2;
-    max-width: 620px;
+    border-radius: 14px;
+    padding: 30px;
+    background: linear-gradient(135deg, #18092e 0%, #4a044e 50%, #831843 100%);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(251, 113, 133, 0.3);
   }
 
   .hero-top-badges {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
   }
 
   .gta-logo-badge {
@@ -453,440 +843,60 @@
     align-items: center;
     gap: 6px;
     background: rgba(0, 0, 0, 0.5);
-    padding: 4px 10px;
+    padding: 4px 8px;
     border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
   }
 
   .gta-vi-roman {
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 900;
     color: #f43f5e;
-    letter-spacing: -1px;
-    text-shadow: 0 0 10px #f43f5e;
   }
 
   .gta-sub {
     display: flex;
     flex-direction: column;
-    font-size: 8px;
-    line-height: 1;
+    font-size: 7px;
     font-weight: 800;
-    text-transform: uppercase;
     color: #ffffff;
+    text-transform: uppercase;
   }
 
   .sponsored-tag {
     font-size: 11px;
-    font-weight: 600;
     color: #cbd5e1;
     background: rgba(0, 0, 0, 0.4);
-    padding: 4px 8px;
-    border-radius: 4px;
-  }
-
-  .hero-title {
-    font-size: 32px;
-    font-weight: 900;
-    color: #ffffff;
-    margin: 0 0 12px 0;
-    letter-spacing: 0.5px;
-    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
-  }
-
-  .hero-synopsis {
-    font-size: 14px;
-    line-height: 1.6;
-    color: rgba(255, 255, 255, 0.85);
-    margin: 0 0 20px 0;
-  }
-
-  .hero-buy-btn {
-    background-color: #ffffff;
-    color: #090a0d;
-    font-size: 14px;
-    font-weight: 700;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 24px;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    transition:
-      transform 0.15s ease,
-      background-color 0.15s ease;
-  }
-
-  .hero-buy-btn:hover {
-    background-color: #f1f5f9;
-    transform: translateY(-1px);
-  }
-
-  /* CARDS GRID */
-  .quests-cards-grid {
-    display: grid;
-    grid-template-columns: 1.5fr 1fr 1fr;
-    gap: 20px;
-  }
-
-  @media (max-width: 1180px) {
-    .quests-cards-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .quest-card {
-    background-color: #1a1726;
-    border: 1px solid #2d2442;
-    border-radius: 14px;
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-  }
-
-  /* CARD 1: THEME MAKEOVER */
-  .theme-makeover-card {
-    flex-direction: row;
-    gap: 20px;
-    align-items: center;
-  }
-
-  .card-left-info {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .card-title {
-    font-size: 18px;
-    font-weight: 700;
-    color: #f3f4f6;
-    margin: 0 0 10px 0;
-  }
-
-  .card-desc {
-    font-size: 13px;
-    color: #949ba4;
-    line-height: 1.5;
-    margin: 0 0 16px 0;
-  }
-
-  .perks-checklist {
-    list-style: none;
-    padding: 0;
-    margin: 0 0 20px 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .perk-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    color: #e2e8f0;
-  }
-
-  .perk-icon {
-    font-size: 15px;
-    width: 20px;
-    text-align: center;
-  }
-
-  .preview-theme-btn {
-    background: #5865f2;
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 600;
-    border: none;
-    padding: 10px 20px;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  .preview-theme-btn:hover {
-    background: #4752c4;
-    transform: translateY(-1px);
-  }
-
-  .preview-theme-btn.active-theme {
-    background: #ec4899;
-    box-shadow: 0 0 15px rgba(236, 72, 153, 0.6);
-  }
-
-  .card-art-preview {
-    width: 140px;
-    height: 140px;
-    background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%);
-    border-radius: 12px;
-    padding: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .mini-app-mockup {
-    width: 100%;
-    height: 100%;
-    background: #0f0b18;
-    border-radius: 8px;
-    padding: 6px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .mockup-header {
-    display: flex;
-    gap: 4px;
-  }
-
-  .mock-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-  }
-  .mock-dot.d1 {
-    background: #f43f5e;
-  }
-  .mock-dot.d2 {
-    background: #facc15;
-  }
-  .mock-dot.d3 {
-    background: #10b981;
-  }
-
-  .mockup-body {
-    flex: 1;
-    display: flex;
-    gap: 6px;
-  }
-
-  .mock-sidebar {
-    width: 24px;
-    background: #1b122c;
-    border-radius: 4px;
-  }
-
-  .mock-chat {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .mock-bubble {
-    font-size: 8px;
-    font-weight: 800;
-    padding: 4px 6px;
-    border-radius: 4px;
-    color: #ffffff;
-  }
-  .mock-bubble.neon-pink {
-    background: #ec4899;
-  }
-  .mock-bubble.neon-cyan {
-    background: #06b6d4;
-  }
-
-  /* CARD 2: AVATAR DECORATION WITH OUR LOGO */
-  .avatar-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
-  }
-
-  .badge-pill {
-    font-size: 11px;
-    font-weight: 700;
     padding: 3px 8px;
     border-radius: 4px;
   }
 
-  .deco-pill {
-    background: rgba(139, 92, 246, 0.2);
-    color: #a78bfa;
-    border: 1px solid rgba(139, 92, 246, 0.3);
-  }
-
-  .zip-pill {
-    background: rgba(16, 185, 129, 0.2);
-    color: #34d399;
-    border: 1px solid rgba(16, 185, 129, 0.3);
-  }
-
-  .timer-pill {
-    background: rgba(255, 255, 255, 0.08);
-    color: #949ba4;
-  }
-
-  .avatar-emblem-container {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 16px 0;
-  }
-
-  .vice-city-outer-circle {
-    position: relative;
-    width: 124px;
-    height: 124px;
-    border-radius: 50%;
-    background: radial-gradient(circle, #251838 0%, #120b1c 100%);
-    border: 3px solid #ec4899;
-    box-shadow:
-      0 0 20px rgba(236, 72, 153, 0.5),
-      inset 0 0 15px rgba(6, 182, 212, 0.3);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-  }
-
-  .circular-text-top {
-    position: absolute;
-    top: 6px;
-    font-size: 9px;
+  .hero-title {
+    font-size: 24px;
     font-weight: 900;
-    color: #f43f5e;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-  }
-
-  .circular-text-bottom {
-    position: absolute;
-    bottom: 6px;
-    font-size: 8px;
-    font-weight: 800;
-    color: #06b6d4;
-    letter-spacing: 1px;
-  }
-
-  .center-loqui-logo {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    filter: drop-shadow(0 0 8px #34d399);
-  }
-
-  .avatar-card-details {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .reward-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: #f3f4f6;
-    margin: 0;
-  }
-
-  .sponsor-meta {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: #949ba4;
-  }
-
-  .rockstar-check {
-    color: #10b981;
-    font-weight: 900;
-  }
-
-  .quest-progress-track {
-    height: 6px;
-    background: #252033;
-    border-radius: 3px;
-    overflow: hidden;
-    margin: 6px 0 12px 0;
-  }
-
-  .quest-progress-bar {
-    height: 100%;
-    background: linear-gradient(90deg, #ec4899, #06b6d4);
-    transition: width 0.3s ease;
-  }
-
-  .start-quest-btn {
-    width: 100%;
-    background: #5865f2;
     color: #ffffff;
+    margin: 0 0 8px 0;
+  }
+
+  .hero-synopsis {
     font-size: 13px;
-    font-weight: 600;
-    border: none;
-    padding: 10px;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.2s ease;
+    color: rgba(255, 255, 255, 0.85);
+    line-height: 1.5;
+    max-width: 580px;
+    margin: 0 0 16px 0;
   }
 
-  .start-quest-btn:hover:not(:disabled) {
-    background: #4752c4;
-  }
-
-  .start-quest-btn.in-progress {
-    background: #374151;
-    color: #9ca3af;
-    cursor: not-allowed;
-  }
-
-  .quest-completed-badge {
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid #10b981;
-    color: #34d399;
-    font-size: 12px;
-    font-weight: 600;
-    text-align: center;
-    padding: 8px;
-    border-radius: 6px;
-  }
-
-  /* CARD 3: BONUS ZIP */
-  .zip-gem-hero-wrap {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 14px 0;
-  }
-
-  .quest-mini-desc {
-    font-size: 12px;
-    color: #949ba4;
-    line-height: 1.4;
-    margin: 0;
-  }
-
-  .zip-reward-payout {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #141120;
-    padding: 6px 12px;
-    border-radius: 6px;
-    border: 1px solid #28213b;
-    margin: 6px 0 10px 0;
-  }
-
-  .payout-label {
-    font-size: 12px;
-    color: #949ba4;
-  }
-
-  .payout-tag {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+  .hero-buy-btn {
+    background: #ffffff;
+    color: #09090b;
     font-size: 13px;
     font-weight: 700;
-    color: #34d399;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 20px;
+    cursor: pointer;
   }
 
-  /* CLAIMED EMPTY STATE */
+  /* CLAIMED EMPTY */
   .claimed-quests-empty {
     display: flex;
     flex-direction: column;
