@@ -120,6 +120,68 @@
     }
   }
 
+  // Estados de Acessibilidade (Accessibility - Capturas de Tela)
+  type AccessibilitySubSection =
+    | 'text-readability'
+    | 'visual-density'
+    | 'color-contrast'
+    | 'reduced-motion'
+    | 'audio-screen-reader';
+
+  let activeAccessibilitySection = $state<AccessibilitySubSection>('text-readability');
+
+  // 1. Text Readability
+  let chatFontSize = $state<number>(16);
+  let alwaysUnderlineLinks = $state(false);
+  let displayNameStyles = $state(true);
+
+  // 2. Visual Density
+  let uiDensity = $state<'compact' | 'default' | 'spacious'>('default');
+  let chatMessageDisplay = $state<'default' | 'compact'>('compact');
+  let spaceBetweenMessageGroups = $state<number>(0);
+  let zoomLevel = $state<number>(100);
+
+  // 3. Color & Contrast
+  let saturationLevel = $state<number>(100);
+  let applySaturationToCustomColors = $state(false);
+  let highContrastMode = $state(false);
+  let roleColorsDisplay = $state<'names' | 'none'>('names');
+
+  // 4. Reduced Motion
+  let enableReducedMotion = $state(false);
+  let syncReducedMotionWithComputer = $state(true);
+  let minNotificationDuration = $state<number>(3);
+  let playGifsWhenFocused = $state(true);
+  let playAnimatedEmoji = $state(true);
+  let playStickerAnimations = $state<'always' | 'interaction' | 'never'>('never');
+
+  // 5. Audio & Screen Reader
+  let ttsRate = $state<number>(1.0);
+  let showImageDescriptions = $state(false);
+  let useLegacyChatInput = $state(false);
+
+  function playTtsPreview() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(
+        'Aqui está uma demonstração da velocidade de leitura em voz alta no Loqui.',
+      );
+      utterance.rate = ttsRate;
+      window.speechSynthesis.speak(utterance);
+    } else {
+      alert(`Velocidade de leitura TTS configurada para x${ttsRate.toFixed(1)}`);
+    }
+  }
+
+  function navigateToAccessibilitySection(section: AccessibilitySubSection) {
+    activeAccessibilitySection = section;
+    appState.setSettingsTab('accessibility');
+    const el = document.getElementById(section);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   function playAudioCue(sound: 'deafen' | 'undeafen' | 'mute' | 'unmute') {
     try {
       const ctx = new (
@@ -416,6 +478,79 @@
               </svg>
               <span>Aparência</span>
             </button>
+
+            <!-- Acessibilidade (Accessibility) -->
+            <button
+              class="nav-item"
+              class:active={appState.activeSettingsTab === 'accessibility'}
+              onclick={() => {
+                appState.setSettingsTab('accessibility');
+                activeAccessibilitySection = 'text-readability';
+              }}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="12" cy="4" r="2" />
+                <path d="m5 9 7 2 7-2" />
+                <path d="m9 15 3 6 3-6" />
+                <path d="M12 11v4" />
+              </svg>
+              <span>Accessibility</span>
+            </button>
+
+            <!-- Sub-itens quando Accessibility estiver ativa -->
+            {#if appState.activeSettingsTab === 'accessibility'}
+              <button
+                class="nav-item sub-item"
+                class:active={activeAccessibilitySection === 'text-readability'}
+                onclick={() => navigateToAccessibilitySection('text-readability')}
+              >
+                <span class="sub-line"></span>
+                <span>Text Readability</span>
+              </button>
+
+              <button
+                class="nav-item sub-item"
+                class:active={activeAccessibilitySection === 'visual-density'}
+                onclick={() => navigateToAccessibilitySection('visual-density')}
+              >
+                <span class="sub-line"></span>
+                <span>Visual Density</span>
+              </button>
+
+              <button
+                class="nav-item sub-item"
+                class:active={activeAccessibilitySection === 'color-contrast'}
+                onclick={() => navigateToAccessibilitySection('color-contrast')}
+              >
+                <span class="sub-line"></span>
+                <span>Color & Contrast</span>
+              </button>
+
+              <button
+                class="nav-item sub-item"
+                class:active={activeAccessibilitySection === 'reduced-motion'}
+                onclick={() => navigateToAccessibilitySection('reduced-motion')}
+              >
+                <span class="sub-line"></span>
+                <span>Reduced Motion</span>
+              </button>
+
+              <button
+                class="nav-item sub-item"
+                class:active={activeAccessibilitySection === 'audio-screen-reader'}
+                onclick={() => navigateToAccessibilitySection('audio-screen-reader')}
+              >
+                <span class="sub-line"></span>
+                <span>Audio & Screen Reader</span>
+              </button>
+            {/if}
 
             <button
               class="nav-item"
@@ -1810,6 +1945,838 @@
                     <path d="m9 18 6-6-6-6" />
                   </svg>
                 </button>
+              </div>
+            </div>
+          </section>
+        {:else if appState.activeSettingsTab === 'accessibility'}
+          <!-- ABA: ACCESSIBILITY (DISCORD REPLICATION COMPLETA) -->
+          <section class="tab-pane a11y-pane">
+            <!-- CHAT PREVIEW BOX (TOPO - IMAGEM 1) -->
+            <div class="a11y-preview-section">
+              <span class="preview-header-label">Preview</span>
+              <div
+                class="a11y-chat-preview-box"
+                class:compact-mode={chatMessageDisplay === 'compact'}
+                style="--preview-font-size: {chatFontSize}px; --preview-group-space: {spaceBetweenMessageGroups}px; filter: saturate({saturationLevel}%);"
+              >
+                <!-- Mensagem 1 -->
+                <div class="preview-msg-group">
+                  <div class="preview-msg-line">
+                    <span class="preview-timestamp">5:35 PM</span>
+                    <span class="preview-username" class:styled-name={displayNameStyles}>
+                      Moisés
+                      <span class="game-badge">CS2</span>
+                    </span>
+                    <span class="preview-text">what happened to all the beans</span>
+                    <div class="preview-avatars-corner">
+                      <div class="mini-avatar online"></div>
+                      <div class="mini-avatar idle"></div>
+                      <div class="mini-avatar dnd"></div>
+                    </div>
+                  </div>
+                  <!-- Reactions -->
+                  <div class="preview-reactions">
+                    <div class="preview-reaction active">
+                      <span>🪪</span>
+                      <span class="reaction-count">3</span>
+                    </div>
+                    <div class="preview-reaction">
+                      <span>📦</span>
+                      <span class="reaction-count">1</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Mensagem 2 -->
+                <div class="preview-msg-group">
+                  <div class="preview-msg-line">
+                    <span class="preview-timestamp">5:35 PM</span>
+                    <span class="preview-username" class:styled-name={displayNameStyles}>
+                      Moisés
+                      <span class="game-badge">CS2</span>
+                    </span>
+                    <span class="preview-text">
+                      here's a link
+                      <a
+                        href="#link"
+                        class="preview-link"
+                        class:always-underlined={alwaysUnderlineLinks}
+                        onclick={(e) => e.preventDefault()}
+                      >
+                        https://loqui.gg/accessibility
+                      </a>
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Example Button -->
+                <div class="preview-btn-row">
+                  <button class="preview-example-btn">Example Button</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 1. TEXT READABILITY -->
+            <div id="text-readability" class="a11y-sub-section">
+              <h2 class="sub-page-title">Text Readability</h2>
+
+              <div class="setting-box">
+                <span class="field-title">Text size in chat</span>
+                <p class="field-desc">Adjust the size of the chat font.</p>
+
+                <!-- Slider com ticks: 12px, 14px, 15px, 16px, 18px, 20px, 24px -->
+                <div class="scale-slider-wrap">
+                  <div class="scale-labels">
+                    <button
+                      class="scale-label"
+                      class:active={chatFontSize === 12}
+                      onclick={() => (chatFontSize = 12)}
+                    >
+                      12px
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={chatFontSize === 14}
+                      onclick={() => (chatFontSize = 14)}
+                    >
+                      14px
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={chatFontSize === 15}
+                      onclick={() => (chatFontSize = 15)}
+                    >
+                      15px
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={chatFontSize === 16}
+                      onclick={() => (chatFontSize = 16)}
+                    >
+                      16px
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={chatFontSize === 18}
+                      onclick={() => (chatFontSize = 18)}
+                    >
+                      18px
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={chatFontSize === 20}
+                      onclick={() => (chatFontSize = 20)}
+                    >
+                      20px
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={chatFontSize === 24}
+                      onclick={() => (chatFontSize = 24)}
+                    >
+                      24px
+                    </button>
+                  </div>
+                  <input
+                    type="range"
+                    min="12"
+                    max="24"
+                    step="1"
+                    class="discord-slider"
+                    bind:value={chatFontSize}
+                  />
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Always underline links</span>
+                    <span class="switch-desc">Make links stand out more.</span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={alwaysUnderlineLinks}
+                    role="switch"
+                    aria-label="Always underline links"
+                    aria-checked={alwaysUnderlineLinks}
+                    onclick={() => (alwaysUnderlineLinks = !alwaysUnderlineLinks)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Display Name Styles</span>
+                    <span class="switch-desc">
+                      Enable display name styles — including font, effect, and color — across Loqui.
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={displayNameStyles}
+                    role="switch"
+                    aria-label="Display Name Styles"
+                    aria-checked={displayNameStyles}
+                    onclick={() => (displayNameStyles = !displayNameStyles)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane-divider"></div>
+
+            <!-- 2. VISUAL DENSITY -->
+            <div id="visual-density" class="a11y-sub-section">
+              <h2 class="sub-page-title">Visual Density</h2>
+
+              <!-- UI Density -->
+              <div class="setting-box">
+                <span class="field-title">UI Density</span>
+                <p class="field-desc">
+                  Adjust the space between server, channel, and member lists.
+                </p>
+
+                <div class="radio-group-vertical">
+                  <label class="radio-option">
+                    <input
+                      type="radio"
+                      name="ui-density-group"
+                      value="compact"
+                      checked={uiDensity === 'compact'}
+                      onchange={() => (uiDensity = 'compact')}
+                    />
+                    <span class="radio-custom"></span>
+                    <span class="radio-label-text">Compact</span>
+                  </label>
+                  <label class="radio-option">
+                    <input
+                      type="radio"
+                      name="ui-density-group"
+                      value="default"
+                      checked={uiDensity === 'default'}
+                      onchange={() => (uiDensity = 'default')}
+                    />
+                    <span class="radio-custom"></span>
+                    <span class="radio-label-text">Default</span>
+                  </label>
+                  <label class="radio-option">
+                    <input
+                      type="radio"
+                      name="ui-density-group"
+                      value="spacious"
+                      checked={uiDensity === 'spacious'}
+                      onchange={() => (uiDensity = 'spacious')}
+                    />
+                    <span class="radio-custom"></span>
+                    <span class="radio-label-text">Spacious</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Chat Message Display -->
+              <div class="setting-box">
+                <span class="field-title">Chat Message Display</span>
+                <p class="field-desc">Change the appearance of chat messages.</p>
+
+                <div class="radio-group-vertical">
+                  <label class="radio-option">
+                    <input
+                      type="radio"
+                      name="chat-display-group"
+                      value="default"
+                      checked={chatMessageDisplay === 'default'}
+                      onchange={() => (chatMessageDisplay = 'default')}
+                    />
+                    <span class="radio-custom"></span>
+                    <span class="radio-label-text">Default</span>
+                  </label>
+                  <label class="radio-option">
+                    <input
+                      type="radio"
+                      name="chat-display-group"
+                      value="compact"
+                      checked={chatMessageDisplay === 'compact'}
+                      onchange={() => (chatMessageDisplay = 'compact')}
+                    />
+                    <span class="radio-custom"></span>
+                    <span class="radio-label-text">Compact</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Space Between Message Groups Slider -->
+              <div class="setting-box">
+                <span class="field-title">Space Between Message Groups</span>
+                <p class="field-desc">Adjust the spacing between message groups.</p>
+
+                <div class="scale-slider-wrap">
+                  <div class="scale-labels">
+                    <button
+                      class="scale-label"
+                      class:active={spaceBetweenMessageGroups === 0}
+                      onclick={() => (spaceBetweenMessageGroups = 0)}
+                    >
+                      0px
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={spaceBetweenMessageGroups === 4}
+                      onclick={() => (spaceBetweenMessageGroups = 4)}
+                    >
+                      4px
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={spaceBetweenMessageGroups === 8}
+                      onclick={() => (spaceBetweenMessageGroups = 8)}
+                    >
+                      8px
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={spaceBetweenMessageGroups === 16}
+                      onclick={() => (spaceBetweenMessageGroups = 16)}
+                    >
+                      16px
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={spaceBetweenMessageGroups === 24}
+                      onclick={() => (spaceBetweenMessageGroups = 24)}
+                    >
+                      24px
+                    </button>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="24"
+                    step="4"
+                    class="discord-slider"
+                    bind:value={spaceBetweenMessageGroups}
+                  />
+                </div>
+              </div>
+
+              <!-- Zoom Level Slider -->
+              <div class="setting-box">
+                <span class="field-title">Zoom level</span>
+                <p class="field-desc">
+                  Adjust the size of the interface. You can also change this with ctrl +/-.
+                </p>
+
+                <div class="scale-slider-wrap">
+                  <div class="scale-labels">
+                    <button
+                      class="scale-label"
+                      class:active={zoomLevel === 50}
+                      onclick={() => (zoomLevel = 50)}
+                    >
+                      50
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={zoomLevel === 67}
+                      onclick={() => (zoomLevel = 67)}
+                    >
+                      67
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={zoomLevel === 75}
+                      onclick={() => (zoomLevel = 75)}
+                    >
+                      75
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={zoomLevel === 80}
+                      onclick={() => (zoomLevel = 80)}
+                    >
+                      80
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={zoomLevel === 90}
+                      onclick={() => (zoomLevel = 90)}
+                    >
+                      90
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={zoomLevel === 100}
+                      onclick={() => (zoomLevel = 100)}
+                    >
+                      100
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={zoomLevel === 110}
+                      onclick={() => (zoomLevel = 110)}
+                    >
+                      110
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={zoomLevel === 125}
+                      onclick={() => (zoomLevel = 125)}
+                    >
+                      125
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={zoomLevel === 150}
+                      onclick={() => (zoomLevel = 150)}
+                    >
+                      150
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={zoomLevel === 175}
+                      onclick={() => (zoomLevel = 175)}
+                    >
+                      175
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={zoomLevel === 200}
+                      onclick={() => (zoomLevel = 200)}
+                    >
+                      200
+                    </button>
+                  </div>
+                  <input
+                    type="range"
+                    min="50"
+                    max="200"
+                    step="5"
+                    class="discord-slider"
+                    bind:value={zoomLevel}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div class="pane-divider"></div>
+
+            <!-- 3. COLOR & CONTRAST -->
+            <div id="color-contrast" class="a11y-sub-section">
+              <h2 class="sub-page-title">Color & Contrast</h2>
+
+              <div class="setting-box">
+                <span class="field-title">Saturation</span>
+                <p class="field-desc">
+                  Reduce the saturation of colors within the app, for those with color
+                  sensitivities. This does not affect the saturation of images, videos, role colors
+                  or other user content.
+                </p>
+
+                <div class="scale-slider-wrap">
+                  <div class="scale-labels">
+                    <button
+                      class="scale-label"
+                      class:active={saturationLevel === 0}
+                      onclick={() => (saturationLevel = 0)}
+                    >
+                      0%
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={saturationLevel === 10}
+                      onclick={() => (saturationLevel = 10)}
+                    >
+                      10%
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={saturationLevel === 20}
+                      onclick={() => (saturationLevel = 20)}
+                    >
+                      20%
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={saturationLevel === 30}
+                      onclick={() => (saturationLevel = 30)}
+                    >
+                      30%
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={saturationLevel === 40}
+                      onclick={() => (saturationLevel = 40)}
+                    >
+                      40%
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={saturationLevel === 50}
+                      onclick={() => (saturationLevel = 50)}
+                    >
+                      50%
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={saturationLevel === 60}
+                      onclick={() => (saturationLevel = 60)}
+                    >
+                      60%
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={saturationLevel === 70}
+                      onclick={() => (saturationLevel = 70)}
+                    >
+                      70%
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={saturationLevel === 80}
+                      onclick={() => (saturationLevel = 80)}
+                    >
+                      80%
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={saturationLevel === 90}
+                      onclick={() => (saturationLevel = 90)}
+                    >
+                      90%
+                    </button>
+                    <button
+                      class="scale-label"
+                      class:active={saturationLevel === 100}
+                      onclick={() => (saturationLevel = 100)}
+                    >
+                      100%
+                    </button>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="10"
+                    class="discord-slider"
+                    bind:value={saturationLevel}
+                  />
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Apply saturation setting to custom colors</span>
+                    <span class="switch-desc">
+                      Apply the above setting to custom color choices, like role colors.
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={applySaturationToCustomColors}
+                    role="switch"
+                    aria-label="Apply saturation setting to custom colors"
+                    aria-checked={applySaturationToCustomColors}
+                    onclick={() => (applySaturationToCustomColors = !applySaturationToCustomColors)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Enable High Contrast Mode</span>
+                    <span class="switch-desc">
+                      Enhance visibility with bold colors and sharp contrast.
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={highContrastMode}
+                    role="switch"
+                    aria-label="Enable High Contrast Mode"
+                    aria-checked={highContrastMode}
+                    onclick={() => (highContrastMode = !highContrastMode)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <!-- Dropdown Role Colors -->
+                <div class="dropdown-row">
+                  <div class="dropdown-info">
+                    <span class="dropdown-title">Role Colors</span>
+                    <span class="dropdown-desc">
+                      Choose how you would like role colors to be displayed.
+                    </span>
+                  </div>
+                  <select class="styled-select" bind:value={roleColorsDisplay}>
+                    <option value="names">In names</option>
+                    <option value="none">None</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane-divider"></div>
+
+            <!-- 4. REDUCED MOTION -->
+            <div id="reduced-motion" class="a11y-sub-section">
+              <h2 class="sub-page-title">Reduced Motion</h2>
+
+              <div class="setting-box">
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Enable Reduced Motion</span>
+                    <span class="switch-desc">
+                      Reduce the amount and intensity of animations, hover effects, and other moving
+                      effects.
+                      <a
+                        href="#reduced-motion-learn"
+                        class="inline-link"
+                        onclick={(e) => {
+                          e.preventDefault();
+                          alert('Modo de movimento reduzido');
+                        }}
+                      >
+                        Learn more
+                      </a>.
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={enableReducedMotion}
+                    role="switch"
+                    aria-label="Enable Reduced Motion"
+                    aria-checked={enableReducedMotion}
+                    onclick={() => (enableReducedMotion = !enableReducedMotion)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Sync with computer setting</span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={syncReducedMotionWithComputer}
+                    role="switch"
+                    aria-label="Sync with computer setting"
+                    aria-checked={syncReducedMotionWithComputer}
+                    onclick={() => (syncReducedMotionWithComputer = !syncReducedMotionWithComputer)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <!-- Minimum notification duration -->
+                <div class="slider-box-row">
+                  <span class="field-title">Minimum notification duration</span>
+                  <p class="field-desc">
+                    Keep pop-up notifications on screen for at least this long. Notifications that
+                    already stay longer are unaffected.
+                  </p>
+                  <div class="scale-slider-wrap">
+                    <div class="scale-labels">
+                      <button
+                        class="scale-label"
+                        class:active={minNotificationDuration === 3}
+                        onclick={() => (minNotificationDuration = 3)}
+                      >
+                        3s
+                      </button>
+                      <button
+                        class="scale-label"
+                        class:active={minNotificationDuration === 5}
+                        onclick={() => (minNotificationDuration = 5)}
+                      >
+                        5s
+                      </button>
+                      <button
+                        class="scale-label"
+                        class:active={minNotificationDuration === 10}
+                        onclick={() => (minNotificationDuration = 10)}
+                      >
+                        10s
+                      </button>
+                      <button
+                        class="scale-label"
+                        class:active={minNotificationDuration === 15}
+                        onclick={() => (minNotificationDuration = 15)}
+                      >
+                        15s
+                      </button>
+                      <button
+                        class="scale-label"
+                        class:active={minNotificationDuration === 20}
+                        onclick={() => (minNotificationDuration = 20)}
+                      >
+                        20s
+                      </button>
+                    </div>
+                    <input
+                      type="range"
+                      min="3"
+                      max="20"
+                      class="discord-slider"
+                      bind:value={minNotificationDuration}
+                    />
+                  </div>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Play GIFs when Loqui is focused</span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={playGifsWhenFocused}
+                    role="switch"
+                    aria-label="Play GIFs when Loqui is focused"
+                    aria-checked={playGifsWhenFocused}
+                    onclick={() => (playGifsWhenFocused = !playGifsWhenFocused)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Play animated emoji</span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={playAnimatedEmoji}
+                    role="switch"
+                    aria-label="Play animated emoji"
+                    aria-checked={playAnimatedEmoji}
+                    onclick={() => (playAnimatedEmoji = !playAnimatedEmoji)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <!-- Play sticker animations -->
+                <div class="radio-box-section">
+                  <span class="field-title">Play sticker animations</span>
+                  <div class="radio-group-vertical">
+                    <label class="radio-option">
+                      <input
+                        type="radio"
+                        name="sticker-animations-group"
+                        value="always"
+                        checked={playStickerAnimations === 'always'}
+                        onchange={() => (playStickerAnimations = 'always')}
+                      />
+                      <span class="radio-custom"></span>
+                      <span class="radio-label-text">Always animate</span>
+                    </label>
+
+                    <label class="radio-option">
+                      <input
+                        type="radio"
+                        name="sticker-animations-group"
+                        value="interaction"
+                        checked={playStickerAnimations === 'interaction'}
+                        onchange={() => (playStickerAnimations = 'interaction')}
+                      />
+                      <span class="radio-custom"></span>
+                      <div class="radio-label-block">
+                        <span class="radio-label-text">Animate on interaction</span>
+                        <span class="radio-subtext">
+                          On the desktop client, stickers will animate on hover or focus. On mobile
+                          clients, stickers will animate on long-press.
+                        </span>
+                      </div>
+                    </label>
+
+                    <label class="radio-option">
+                      <input
+                        type="radio"
+                        name="sticker-animations-group"
+                        value="never"
+                        checked={playStickerAnimations === 'never'}
+                        onchange={() => (playStickerAnimations = 'never')}
+                      />
+                      <span class="radio-custom"></span>
+                      <span class="radio-label-text">Never animate</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pane-divider"></div>
+
+            <!-- 5. AUDIO & SCREEN READER -->
+            <div id="audio-screen-reader" class="a11y-sub-section">
+              <h2 class="sub-page-title">Audio & Screen Reader</h2>
+
+              <div class="setting-box">
+                <span class="field-title">Text-to-Speech rate</span>
+                <p class="field-desc">
+                  Control the speed at which text is read aloud when using Speak Message or other
+                  text-to-speech features.
+                </p>
+
+                <div class="scale-slider-wrap">
+                  <div class="scale-labels">
+                    <span class="scale-label">Slower</span>
+                    <span class="scale-label active">x{ttsRate.toFixed(1)}</span>
+                    <span class="scale-label">Faster</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0.5"
+                    max="2.0"
+                    step="0.1"
+                    class="discord-slider"
+                    bind:value={ttsRate}
+                  />
+                </div>
+
+                <div class="tts-preview-btn-wrap">
+                  <button class="tts-preview-btn" onclick={playTtsPreview}> ▶ Preview </button>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Show image descriptions</span>
+                    <span class="switch-desc">
+                      Image descriptions are used to describe images for screen readers.
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={showImageDescriptions}
+                    role="switch"
+                    aria-label="Show image descriptions"
+                    aria-checked={showImageDescriptions}
+                    onclick={() => (showImageDescriptions = !showImageDescriptions)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
+
+                <div class="switch-row">
+                  <div class="switch-info">
+                    <span class="switch-title">Use the legacy chat input</span>
+                    <span class="switch-desc">
+                      Disables most chat features but may work better with screen readers.
+                    </span>
+                  </div>
+                  <button
+                    class="toggle-switch"
+                    class:active={useLegacyChatInput}
+                    role="switch"
+                    aria-label="Use the legacy chat input"
+                    aria-checked={useLegacyChatInput}
+                    onclick={() => (useLegacyChatInput = !useLegacyChatInput)}
+                  >
+                    <span class="toggle-knob"></span>
+                  </button>
+                </div>
               </div>
             </div>
           </section>
@@ -3690,5 +4657,313 @@
   .chevron-icon {
     margin-left: auto;
     color: #949ba4;
+  }
+
+  /* ACCESSIBILITY STYLES (DISCORD REPLICATION) */
+  .a11y-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .a11y-sub-section {
+    scroll-margin-top: 40px;
+  }
+
+  /* Chat Preview Box (Imagem 1) */
+  .a11y-preview-section {
+    margin-bottom: 24px;
+  }
+
+  .preview-header-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #949ba4;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .a11y-chat-preview-box {
+    background-color: #2b2d31;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--preview-group-space, 8px);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .preview-msg-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .preview-msg-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: var(--preview-font-size, 16px);
+  }
+
+  .preview-timestamp {
+    font-size: 11px;
+    color: #949ba4;
+  }
+
+  .preview-username {
+    font-weight: 600;
+    color: #f2f3f5;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .preview-username.styled-name {
+    color: #a855f7;
+    font-weight: 700;
+  }
+
+  .game-badge {
+    background: #eab308;
+    color: #000000;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 4px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+
+  .preview-text {
+    color: #dbdee1;
+  }
+
+  .preview-link {
+    color: #00a8fc;
+    text-decoration: none;
+  }
+
+  .preview-link:hover,
+  .preview-link.always-underlined {
+    text-decoration: underline;
+  }
+
+  .preview-avatars-corner {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mini-avatar {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    position: relative;
+  }
+
+  .mini-avatar.online {
+    background: #5865f2;
+    border: 2px solid #23a55a;
+  }
+
+  .mini-avatar.idle {
+    background: #5865f2;
+    border: 2px solid #f0b232;
+  }
+
+  .mini-avatar.dnd {
+    background: #5865f2;
+    border: 2px solid #f23f43;
+  }
+
+  .preview-reactions {
+    display: flex;
+    gap: 6px;
+    margin-left: 54px;
+  }
+
+  .preview-reaction {
+    background: #1e1f22;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    padding: 3px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #b5bac1;
+  }
+
+  .preview-reaction.active {
+    background: rgba(88, 101, 242, 0.15);
+    border-color: #5865f2;
+    color: #5865f2;
+  }
+
+  .reaction-count {
+    font-weight: 700;
+  }
+
+  .preview-btn-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
+
+  .preview-example-btn {
+    background: #5865f2;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: default;
+  }
+
+  /* Discord Sliders with Ticks */
+  .scale-slider-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 14px 0;
+  }
+
+  .scale-labels {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .scale-label {
+    background: transparent;
+    border: none;
+    font-size: 11px;
+    font-weight: 600;
+    color: #949ba4;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: color 0.15s ease;
+  }
+
+  .scale-label.active {
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  .discord-slider {
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    background: #4e5058;
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .discord-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    cursor: grab;
+    transition: transform 0.1s ease;
+  }
+
+  .discord-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+  }
+
+  /* Dropdown Row */
+  .dropdown-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0 4px 0;
+  }
+
+  .dropdown-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .dropdown-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #f2f3f5;
+  }
+
+  .dropdown-desc {
+    font-size: 13px;
+    color: #949ba4;
+  }
+
+  .styled-select {
+    background: #1e1f22;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f2f3f5;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+    min-width: 160px;
+  }
+
+  /* TTS Preview Button */
+  .tts-preview-btn-wrap {
+    margin: 10px 0 16px 0;
+  }
+
+  .tts-preview-btn {
+    background: #5865f2;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 7px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s ease;
+  }
+
+  .tts-preview-btn:hover {
+    background: #4752c4;
+  }
+
+  /* Sticker Animations Block */
+  .radio-box-section {
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    margin-top: 14px;
+  }
+
+  .radio-label-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .radio-subtext {
+    font-size: 12px;
+    color: #949ba4;
+    line-height: 1.4;
+  }
+
+  .slider-box-row {
+    padding: 12px 0;
   }
 </style>
