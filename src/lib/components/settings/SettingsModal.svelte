@@ -1,12 +1,67 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
-  import type { InputMode } from '../../domain/models/audio-settings';
+  import { DEFAULT_AUDIO_SETTINGS, type InputMode } from '../../domain/models/audio-settings';
 
   let searchQuery = $state('');
   let isRecordingKey = $state(false);
   let isTestingMic = $state(false);
   let micVolumeMeter = $state(0);
   let testIntervalId: number | null = null;
+
+  // Estados dos controles de áudio (das capturas de tela)
+  let selectedInputProfile = $state<'isolation' | 'studio' | 'custom'>('custom');
+  let autoAdjustSensitivity = $state(true);
+  let noiseSuppressionProvider = $state('krisp');
+  let showStreamPreviews = $state(true);
+  let openH264Enabled = $state(true);
+  let soundboardVolume = $state(75);
+  let entranceServer = $state('all');
+  let soundsState = $state({
+    deafen: true,
+    undeafen: true,
+    mute: true,
+    unmute: true,
+  });
+
+  // Estados dos accordions expansíveis
+  let showAdvancedVoice = $state(false);
+  let showAdvancedStream = $state(false);
+  let showMoreSounds = $state(false);
+  let showDiagnosticSettings = $state(false);
+
+  function playAudioCue(sound: 'deafen' | 'undeafen' | 'mute' | 'unmute') {
+    try {
+      const ctx = new (
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      )();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (sound === 'mute') {
+        osc.frequency.setValueAtTime(460, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(320, ctx.currentTime + 0.12);
+      } else if (sound === 'unmute') {
+        osc.frequency.setValueAtTime(320, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(480, ctx.currentTime + 0.12);
+      } else if (sound === 'deafen') {
+        osc.frequency.setValueAtTime(540, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(260, ctx.currentTime + 0.15);
+      } else {
+        osc.frequency.setValueAtTime(260, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(540, ctx.currentTime + 0.15);
+      }
+
+      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.15);
+    } catch {
+      // Fallback
+    }
+  }
 
   function handleKeyCapture(event: KeyboardEvent) {
     if (event.key === 'Escape') {
@@ -296,163 +351,649 @@
         </div>
 
         {#if appState.activeSettingsTab === 'voice'}
-          <!-- ABA: VOZ & VÍDEO -->
+          <!-- ABA: VOZ & VÍDEO (COMPLETO CONFORME AS 4 IMAGENS DO DISCORD) -->
           <section class="tab-pane">
-            <h1 class="page-title">Configurações de Voz</h1>
+            <h1 class="page-title">Voice</h1>
 
-            <!-- Seleção de Dispositivos e Volumes -->
+            <!-- Microphone & Speaker -->
             <div class="grid-2-cols">
               <div class="field-item">
-                <label for="input-device-select" class="field-title">Dispositivo de Entrada</label>
-                <select id="input-device-select" class="custom-select">
-                  <option>Microfone Padrão do Sistema</option>
-                  <option>Headset Gamer (USB Audio)</option>
-                  <option>Microfone Condensador Realtek</option>
-                </select>
+                <label for="mic-select" class="field-title">Microphone</label>
+                <div class="select-wrapper">
+                  <select id="mic-select" class="custom-select">
+                    <option>USB Audio Device Mono</option>
+                    <option>Realtek High Definition Audio</option>
+                    <option>Headset Microphone (Audio Core)</option>
+                  </select>
+                </div>
 
                 <div class="volume-slider-group">
-                  <span class="slider-label">Volume de Entrada</span>
-                  <input type="range" min="0" max="100" value="100" class="custom-range" />
+                  <span class="slider-label">Microphone Volume</span>
+                  <div class="slider-bar-track">
+                    <input type="range" min="0" max="100" value="85" class="custom-range" />
+                  </div>
                 </div>
               </div>
 
               <div class="field-item">
-                <label for="output-device-select" class="field-title">Dispositivo de Saída</label>
-                <select id="output-device-select" class="custom-select">
-                  <option>Alto-falantes / Fone de Ouvido Padrão</option>
-                  <option>Fones de Ouvido USB</option>
-                  <option>Áudio Digital HDMI</option>
-                </select>
+                <label for="speaker-select" class="field-title">Speaker</label>
+                <div class="select-wrapper">
+                  <select id="speaker-select" class="custom-select">
+                    <option>System Default: USB Audio Device Digital</option>
+                    <option>Headphones (Realtek Audio)</option>
+                    <option>High Definition Audio Device</option>
+                  </select>
+                </div>
 
                 <div class="volume-slider-group">
-                  <span class="slider-label">Volume de Saída</span>
-                  <input type="range" min="0" max="100" value="85" class="custom-range" />
+                  <span class="slider-label">Speaker Volume</span>
+                  <div class="slider-bar-track">
+                    <input type="range" min="0" max="100" value="70" class="custom-range" />
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- Teste de Microfone -->
-            <div class="setting-box test-mic-box">
-              <span class="field-title">Teste de Microfone</span>
-              <p class="box-desc">
-                Está tendo problemas? Faça um teste para ver se o seu microfone está captando com
-                clareza.
-              </p>
-              <div class="mic-test-row">
-                <button class="test-btn" class:testing={isTestingMic} onclick={toggleMicTest}>
-                  {isTestingMic ? 'Parar Teste' : 'Verificar Microfone'}
+            <!-- Mic Test (Equalizer de barrinhas verticais da Imagem 4) -->
+            <div class="mic-test-section">
+              <div class="mic-test-top">
+                <button
+                  class="discord-btn-primary"
+                  class:testing={isTestingMic}
+                  onclick={toggleMicTest}
+                >
+                  {isTestingMic ? 'Stop Testing' : 'Mic Test'}
                 </button>
-                <div class="meter-bar-track">
-                  <div
-                    class="meter-bar-fill"
-                    style={`width: ${isTestingMic ? micVolumeMeter : 0}%`}
-                  ></div>
+                <div class="bars-equalizer-track">
+                  {#each Array(50) as _, i}
+                    <div class="eq-bar" class:active={isTestingMic && i < micVolumeMeter / 2}></div>
+                  {/each}
                 </div>
+              </div>
+              <p class="help-text">
+                Need help? Check out our <a
+                  href="#guide"
+                  onclick={(e) => e.preventDefault()}
+                  class="blue-link"
+                >
+                  troubleshooting guide
+                </a>.
+              </p>
+            </div>
+
+            <div class="content-divider"></div>
+
+            <!-- Input Profile (Imagem 4 & 3) -->
+            <div class="setting-box">
+              <span class="field-title">Input Profile</span>
+              <div class="radio-options-list">
+                <label class="radio-item-row">
+                  <input
+                    type="radio"
+                    name="inputProfile"
+                    checked={selectedInputProfile === 'isolation'}
+                    onchange={() => (selectedInputProfile = 'isolation')}
+                  />
+                  <div class="radio-item-texts">
+                    <span class="radio-main-title">Voice Isolation</span>
+                    <span class="radio-sub-desc">
+                      Just your beautiful voice: let Discord cut through the noise
+                    </span>
+                  </div>
+                </label>
+
+                <label class="radio-item-row">
+                  <input
+                    type="radio"
+                    name="inputProfile"
+                    checked={selectedInputProfile === 'studio'}
+                    onchange={() => (selectedInputProfile = 'studio')}
+                  />
+                  <div class="radio-item-texts">
+                    <span class="radio-main-title">Studio</span>
+                    <span class="radio-sub-desc">Pure audio: open mic with no processing</span>
+                  </div>
+                </label>
+
+                <label class="radio-item-row">
+                  <input
+                    type="radio"
+                    name="inputProfile"
+                    checked={selectedInputProfile === 'custom'}
+                    onchange={() => (selectedInputProfile = 'custom')}
+                  />
+                  <div class="radio-item-texts">
+                    <span class="radio-main-title">Custom</span>
+                    <span class="radio-sub-desc">
+                      Advanced mode: give me all the buttons and dials!
+                    </span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Automatically Adjust Input Sensitivity (Imagem 3) -->
+            <div class="setting-box">
+              <div class="switch-row">
+                <div class="switch-info">
+                  <span class="switch-title">Automatically Adjust Input Sensitivity</span>
+                  <span class="switch-desc">
+                    Controls how much sound Discord transmits from your mic. Speak to test your mic
+                    — if the meter is filled, Discord is transmitting your beautiful voice.
+                  </span>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={autoAdjustSensitivity}
+                  onclick={() => (autoAdjustSensitivity = !autoAdjustSensitivity)}
+                  role="switch"
+                  aria-label="Ajustar sensibilidade automaticamente"
+                  aria-checked={autoAdjustSensitivity}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+              <div class="sensitivity-meter-track">
+                <div
+                  class="sensitivity-meter-fill"
+                  style={`width: ${isTestingMic ? Math.min(100, micVolumeMeter + 20) : 40}%`}
+                ></div>
+              </div>
+            </div>
+
+            <!-- Noise Suppression (Krisp / RNNoise) (Imagem 3) -->
+            <div class="setting-box">
+              <label for="noise-suppr-select" class="field-title">Noise Suppression</label>
+              <div class="noise-suppression-row">
+                <p class="box-desc">
+                  Reduces background noise from your mic. Powered by <strong>Krisp</strong>.
+                </p>
+                <select
+                  id="noise-suppr-select"
+                  class="custom-select narrow-select"
+                  bind:value={noiseSuppressionProvider}
+                >
+                  <option value="krisp">Krisp</option>
+                  <option value="rnnoise">RNNoise (Ultra-light)</option>
+                  <option value="standard">Standard</option>
+                  <option value="none">None</option>
+                </select>
+              </div>
+              <div class="krisp-badge">
+                <span class="krisp-logo">krisp</span>
+              </div>
+            </div>
+
+            <!-- Echo Cancellation (Imagem 3) -->
+            <div class="switch-row">
+              <div class="switch-info">
+                <span class="switch-title">Echo Cancellation</span>
+              </div>
+              <button
+                class="toggle-switch"
+                class:active={appState.audioSettings.echoCancellationEnabled}
+                onclick={toggleEchoCancellation}
+                role="switch"
+                aria-label="Cancelamento de eco"
+                aria-checked={appState.audioSettings.echoCancellationEnabled}
+              >
+                <span class="toggle-knob"></span>
+              </button>
+            </div>
+
+            <!-- Push to Talk (Imagem 3) -->
+            <div class="switch-row">
+              <div class="switch-info">
+                <span class="switch-title">Push to Talk</span>
+                {#if appState.audioSettings.inputMode === 'push-to-talk'}
+                  <div class="inline-keybind-config">
+                    <span class="key-badge">
+                      {isRecordingKey ? 'Press any key...' : appState.audioSettings.pushToTalkKey}
+                    </span>
+                    <button class="record-btn small" onclick={() => (isRecordingKey = true)}>
+                      {isRecordingKey ? 'Listening...' : 'Edit Keybind'}
+                    </button>
+                  </div>
+                {/if}
+              </div>
+              <button
+                class="toggle-switch"
+                class:active={appState.audioSettings.inputMode === 'push-to-talk'}
+                onclick={() =>
+                  handleModeChange(
+                    appState.audioSettings.inputMode === 'push-to-talk'
+                      ? 'voice-activity'
+                      : 'push-to-talk',
+                  )}
+                role="switch"
+                aria-label="Ativar Push to Talk"
+                aria-checked={appState.audioSettings.inputMode === 'push-to-talk'}
+              >
+                <span class="toggle-knob"></span>
+              </button>
+            </div>
+
+            <!-- Show Advanced Voice Settings Accordion (Imagem 3) -->
+            <div class="accordion-item">
+              <button
+                class="accordion-header-btn"
+                onclick={() => (showAdvancedVoice = !showAdvancedVoice)}
+              >
+                <div>
+                  <span class="accordion-title">Show Advanced Voice Settings</span>
+                  <span class="accordion-desc">
+                    Automatic Gain Control, Advanced Voice Activity, Audio Device Suggestions, and
+                    more
+                  </span>
+                </div>
+                <div class="chevron-icon" class:expanded={showAdvancedVoice}>
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </div>
+              </button>
+              {#if showAdvancedVoice}
+                <div class="accordion-body">
+                  <div class="switch-row">
+                    <span class="switch-title">Automatic Gain Control</span>
+                    <button class="toggle-switch active" aria-label="Automatic Gain Control">
+                      <span class="toggle-knob"></span>
+                    </button>
+                  </div>
+                  <div class="switch-row">
+                    <span class="switch-title">Quality of Service High Packet Priority</span>
+                    <button
+                      class="toggle-switch active"
+                      aria-label="Quality of Service High Packet Priority"
+                    >
+                      <span class="toggle-knob"></span>
+                    </button>
+                  </div>
+                </div>
+              {/if}
+            </div>
+
+            <div class="content-divider"></div>
+
+            <!-- Streaming (Imagem 3 & 2) -->
+            <div class="setting-box">
+              <h2 class="sub-section-title">Streaming</h2>
+              <div class="switch-row">
+                <div class="switch-info">
+                  <span class="switch-title">Show Stream Previews</span>
+                  <span class="switch-desc">
+                    Allows others to see a preview of your stream before they join.
+                  </span>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={showStreamPreviews}
+                  onclick={() => (showStreamPreviews = !showStreamPreviews)}
+                  role="switch"
+                  aria-label="Show Stream Previews"
+                  aria-checked={showStreamPreviews}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <!-- Show Advanced Stream Settings Accordion (Imagem 2) -->
+              <div class="accordion-item">
+                <button
+                  class="accordion-header-btn"
+                  onclick={() => (showAdvancedStream = !showAdvancedStream)}
+                >
+                  <div>
+                    <span class="accordion-title">Show Advanced Stream Settings</span>
+                    <span class="accordion-desc">
+                      Stream Attenuation and Stream Attenuation Strength
+                    </span>
+                  </div>
+                  <div class="chevron-icon" class:expanded={showAdvancedStream}>
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </div>
+                </button>
               </div>
             </div>
 
             <div class="content-divider"></div>
 
-            <!-- Modo de Entrada: Push-to-Talk vs Detecção de Voz -->
+            <!-- Sounds (Imagem 2) -->
             <div class="setting-box">
-              <span class="field-title">Modo de Entrada</span>
-              <div class="radio-cards-row">
-                <button
-                  class="radio-card"
-                  class:selected={appState.audioSettings.inputMode === 'push-to-talk'}
-                  onclick={() => handleModeChange('push-to-talk')}
-                >
-                  <div class="radio-circle"></div>
-                  <div class="card-texts">
-                    <span class="card-main">Push-to-Talk (Recomendado para Jogadores)</span>
-                    <span class="card-sub">
-                      Transmite áudio exclusivamente ao segurar a tecla configurada.
-                    </span>
-                  </div>
-                </button>
+              <h2 class="sub-section-title">Sounds</h2>
 
-                <button
-                  class="radio-card"
-                  class:selected={appState.audioSettings.inputMode === 'voice-activity'}
-                  onclick={() => handleModeChange('voice-activity')}
-                >
-                  <div class="radio-circle"></div>
-                  <div class="card-texts">
-                    <span class="card-main">Detecção de Voz (Automático)</span>
-                    <span class="card-sub">
-                      Abre o microfone automaticamente sempre que você falar.
-                    </span>
-                  </div>
-                </button>
-              </div>
-            </div>
-
-            <!-- Configuração de Tecla de Push-to-Talk -->
-            {#if appState.audioSettings.inputMode === 'push-to-talk'}
-              <div class="setting-box keybind-section">
-                <span class="field-title">Atalho de Teclado (Push-to-Talk)</span>
-                <div class="keybind-row">
-                  <div class="key-badge">
-                    {isRecordingKey ? 'Pressione a tecla...' : appState.audioSettings.pushToTalkKey}
-                  </div>
-                  <button
-                    class="record-btn"
-                    class:recording={isRecordingKey}
-                    onclick={() => (isRecordingKey = true)}
-                  >
-                    {isRecordingKey ? 'Aguardando...' : 'Gravar Atalho'}
+              <!-- Deafen -->
+              <div class="switch-row">
+                <div class="switch-info">
+                  <span class="switch-title">Deafen</span>
+                  <button class="preview-sound-link" onclick={() => playAudioCue('deafen')}>
+                    Preview Sound
                   </button>
                 </div>
-                <span class="box-desc">
-                  Este atalho funciona globalmente mesmo com CS2, Valorant, LoL ou qualquer jogo em
-                  tela cheia.
-                </span>
-              </div>
-            {/if}
-
-            <div class="content-divider"></div>
-
-            <!-- Cancelamento e Processamento de Áudio -->
-            <div class="setting-box">
-              <span class="field-title">Processamento de Voz Avançado</span>
-
-              <div class="switch-row">
-                <div class="switch-info">
-                  <span class="switch-title">Supressão de Ruído de Fundo (Ultra-leve)</span>
-                  <span class="switch-desc">
-                    Elimina ruídos de cliques de teclado mecânico e ventoinha com menos de 0.2% de
-                    CPU.
-                  </span>
-                </div>
                 <button
                   class="toggle-switch"
-                  class:active={appState.audioSettings.noiseSuppressionEnabled}
-                  onclick={toggleNoiseSuppression}
+                  class:active={soundsState.deafen}
+                  onclick={() => (soundsState.deafen = !soundsState.deafen)}
                   role="switch"
-                  aria-label="Ativar supressão de ruído"
-                  aria-checked={appState.audioSettings.noiseSuppressionEnabled}
+                  aria-label="Som de Ensurdecer"
+                  aria-checked={soundsState.deafen}
                 >
                   <span class="toggle-knob"></span>
                 </button>
               </div>
 
+              <!-- Undeafen -->
               <div class="switch-row">
                 <div class="switch-info">
-                  <span class="switch-title">Cancelamento de Eco</span>
+                  <span class="switch-title">Undeafen</span>
+                  <button class="preview-sound-link" onclick={() => playAudioCue('undeafen')}>
+                    Preview Sound
+                  </button>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={soundsState.undeafen}
+                  onclick={() => (soundsState.undeafen = !soundsState.undeafen)}
+                  role="switch"
+                  aria-label="Som de Desativar Ensurdecer"
+                  aria-checked={soundsState.undeafen}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <!-- Mute -->
+              <div class="switch-row">
+                <div class="switch-info">
+                  <span class="switch-title">Mute</span>
+                  <button class="preview-sound-link" onclick={() => playAudioCue('mute')}>
+                    Preview Sound
+                  </button>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={soundsState.mute}
+                  onclick={() => (soundsState.mute = !soundsState.mute)}
+                  role="switch"
+                  aria-label="Som de Mutar"
+                  aria-checked={soundsState.mute}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <!-- Unmute -->
+              <div class="switch-row">
+                <div class="switch-info">
+                  <span class="switch-title">Unmute</span>
+                  <button class="preview-sound-link" onclick={() => playAudioCue('unmute')}>
+                    Preview Sound
+                  </button>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={soundsState.unmute}
+                  onclick={() => (soundsState.unmute = !soundsState.unmute)}
+                  role="switch"
+                  aria-label="Som de Desmutar"
+                  aria-checked={soundsState.unmute}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <!-- Show 18 more sounds Accordion (Imagem 2) -->
+              <div class="accordion-item">
+                <button
+                  class="accordion-header-btn"
+                  onclick={() => (showMoreSounds = !showMoreSounds)}
+                >
+                  <div>
+                    <span class="accordion-title">Show 18 more sounds</span>
+                    <span class="accordion-desc">
+                      Camera On, Camera Off, Voice Disconnected, and more
+                    </span>
+                  </div>
+                  <div class="chevron-icon" class:expanded={showMoreSounds}>
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </div>
+                </button>
+              </div>
+
+              <!-- Related Settings: Notifications (Imagem 2) -->
+              <div
+                class="related-settings-card"
+                onclick={() => appState.setSettingsTab('notifications')}
+                role="button"
+                tabindex="0"
+                onkeydown={(e) => e.key === 'Enter' && appState.setSettingsTab('notifications')}
+              >
+                <div class="related-icon-box">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                </div>
+                <div class="related-texts">
+                  <span class="related-title">Notifications</span>
+                  <span class="related-desc">
+                    Enable/disable sounds for new messages and incoming calls.
+                  </span>
+                </div>
+                <div class="related-arrow">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div class="content-divider"></div>
+
+            <!-- Soundboard (Imagem 1 & 2) -->
+            <div class="setting-box">
+              <h2 class="sub-section-title">Soundboard</h2>
+              <div class="soundboard-section">
+                <span class="field-title">Soundboard Volume</span>
+                <p class="box-desc">
+                  Control how loud sounds are for you personally. <a
+                    href="#learn"
+                    class="blue-link"
+                    onclick={(e) => e.preventDefault()}
+                  >
+                    Learn more about Soundboard volume.
+                  </a>
+                </p>
+                <div class="slider-bar-track">
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    bind:value={soundboardVolume}
+                    class="custom-range"
+                  />
+                </div>
+              </div>
+
+              <!-- Entrance Sounds (Imagem 1) -->
+              <div class="entrance-sounds-box">
+                <span class="field-title">Entrance Sounds</span>
+                <p class="box-desc">
+                  Choose a Soundboard sound to automatically play whenever you join a voice channel.
+                  Right-click on a voice channel to join without playing your entrance sound. <a
+                    href="#learn"
+                    class="blue-link"
+                    onclick={(e) => e.preventDefault()}
+                  >
+                    Learn More
+                  </a>.
+                </p>
+
+                <div class="entrance-fields-grid">
+                  <div class="entrance-field">
+                    <label for="choose-server-select" class="mini-field-label">
+                      Choose a Server
+                    </label>
+                    <select
+                      id="choose-server-select"
+                      class="custom-select"
+                      bind:value={entranceServer}
+                    >
+                      <option value="all">All Servers</option>
+                      {#each appState.servers as server (server.id)}
+                        <option value={server.id}>{server.name}</option>
+                      {/each}
+                    </select>
+                  </div>
+
+                  <div class="entrance-field">
+                    <span class="mini-field-label">Choose a sound 🚀</span>
+                    <div class="sound-select-box">
+                      <div class="sound-select-left">
+                        <span>None</span>
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                        </svg>
+                      </div>
+                      <button class="edit-sound-icon-btn" aria-label="Editar som">
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="content-divider"></div>
+
+            <!-- Advanced (Imagem 1) -->
+            <div class="setting-box">
+              <h2 class="sub-section-title">Advanced</h2>
+
+              <!-- OpenH264 Video Codec -->
+              <div class="switch-row">
+                <div class="switch-info">
+                  <span class="switch-title">
+                    OpenH264 Video Codec provided by Cisco Systems, Inc.
+                  </span>
                   <span class="switch-desc">
-                    Evita retorno de áudio para seus amigos caso você use caixas de som ou volume
-                    alto.
+                    Turning this off will disable use of OpenH264 for video calls and media
+                    playback. This may result in some media being unplayable.
                   </span>
                 </div>
                 <button
                   class="toggle-switch"
-                  class:active={appState.audioSettings.echoCancellationEnabled}
-                  onclick={toggleEchoCancellation}
+                  class:active={openH264Enabled}
+                  onclick={() => (openH264Enabled = !openH264Enabled)}
                   role="switch"
-                  aria-label="Ativar cancelamento de eco"
-                  aria-checked={appState.audioSettings.echoCancellationEnabled}
+                  aria-label="OpenH264 Video Codec"
+                  aria-checked={openH264Enabled}
                 >
                   <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <!-- Show Diagnostic Settings Accordion -->
+              <div class="accordion-item">
+                <button
+                  class="accordion-header-btn"
+                  onclick={() => (showDiagnosticSettings = !showDiagnosticSettings)}
+                >
+                  <div>
+                    <span class="accordion-title">Show Diagnostic Settings</span>
+                    <span class="accordion-desc">
+                      Settings that collect technical data for Discord Support to analyze, such as
+                      debug logging and audio recording
+                    </span>
+                  </div>
+                  <div class="chevron-icon" class:expanded={showDiagnosticSettings}>
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </div>
+                </button>
+              </div>
+
+              <!-- Reset all Voice & Video settings (Imagem 1) -->
+              <div class="reset-settings-row">
+                <div>
+                  <span class="switch-title">Reset all Voice & Video settings</span>
+                  <span class="switch-desc">
+                    Return to the default set of Voice & Video settings.
+                  </span>
+                </div>
+                <button
+                  class="reset-btn"
+                  onclick={() => {
+                    appState.updateAudioSettings(DEFAULT_AUDIO_SETTINGS);
+                    autoAdjustSensitivity = true;
+                    selectedInputProfile = 'custom';
+                  }}
+                >
+                  Reset
                 </button>
               </div>
             </div>
@@ -1045,127 +1586,10 @@
     margin: 4px 0 12px 0;
   }
 
-  /* TESTE DE MIC */
-  .test-mic-box {
-    background-color: #2b2d31;
-    border: 1px solid #232428;
-    border-radius: 8px;
-    padding: 16px;
-  }
-
-  .mic-test-row {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    margin-top: 10px;
-  }
-
-  .test-btn {
-    background-color: #10b981;
-    color: #ffffff;
-    border: none;
-    border-radius: 4px;
-    padding: 8px 16px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background-color 0.15s;
-    white-space: nowrap;
-  }
-
-  .test-btn.testing {
-    background-color: #ef4444;
-  }
-
-  .meter-bar-track {
-    flex: 1;
-    height: 12px;
-    background-color: #1e1f22;
-    border-radius: 6px;
-    overflow: hidden;
-  }
-
-  .meter-bar-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
-    border-radius: 6px;
-    transition: width 0.1s ease;
-  }
-
   .content-divider {
     height: 1px;
     background-color: #3f4147;
     margin: 24px 0;
-  }
-
-  /* RADIO CARDS */
-  .radio-cards-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-
-  .radio-card {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
-    background-color: #2b2d31;
-    border: 2px solid #2b2d31;
-    border-radius: 6px;
-    padding: 14px;
-    cursor: pointer;
-    text-align: left;
-    transition: all 0.15s ease;
-  }
-
-  .radio-card:hover {
-    background-color: #35373c;
-  }
-
-  .radio-card.selected {
-    border-color: #10b981;
-    background-color: rgba(16, 185, 129, 0.08);
-  }
-
-  .radio-circle {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    border: 2px solid #949ba4;
-    margin-top: 2px;
-    flex-shrink: 0;
-  }
-
-  .radio-card.selected .radio-circle {
-    border-color: #10b981;
-    background-color: #10b981;
-    box-shadow: inset 0 0 0 3px #2b2d31;
-  }
-
-  .card-texts {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .card-main {
-    font-size: 14px;
-    font-weight: 600;
-    color: #f2f3f5;
-  }
-
-  .card-sub {
-    font-size: 12px;
-    color: #949ba4;
-    line-height: 1.35;
-  }
-
-  /* KEYBIND SECTION */
-  .keybind-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 8px;
   }
 
   .key-badge {
@@ -1188,10 +1612,6 @@
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-  }
-
-  .record-btn.recording {
-    background-color: #ef4444;
   }
 
   /* SWITCH ROWS */
@@ -1515,5 +1935,377 @@
   .swatch-container:hover .swatch-tooltip {
     opacity: 1;
     transform: translateY(0);
+  }
+
+  /* ESTILOS FIÉIS ÀS 4 IMAGENS DE VOZ & VÍDEO DO DISCORD */
+  .sub-section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f2f3f5;
+    margin: 0 0 16px 0;
+  }
+
+  .discord-btn-primary {
+    background-color: #5865f2;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 9px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .discord-btn-primary:hover {
+    background-color: #4752c4;
+  }
+
+  .discord-btn-primary.testing {
+    background-color: #da373c;
+  }
+
+  /* Equalizer de barrinhas da Imagem 4 */
+  .mic-test-section {
+    margin-top: 8px;
+    margin-bottom: 24px;
+  }
+
+  .mic-test-top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+
+  .bars-equalizer-track {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    overflow: hidden;
+  }
+
+  .eq-bar {
+    flex: 1;
+    height: 18px;
+    background-color: #4e5058;
+    border-radius: 2px;
+    transition:
+      background-color 0.08s ease,
+      height 0.08s ease;
+  }
+
+  .eq-bar.active {
+    background-color: #5865f2;
+    height: 24px;
+  }
+
+  .help-text {
+    font-size: 13px;
+    color: #949ba4;
+    margin: 0;
+  }
+
+  .blue-link {
+    color: #00a8fc;
+    text-decoration: none;
+  }
+
+  .blue-link:hover {
+    text-decoration: underline;
+  }
+
+  /* Input Profile Options (Imagem 4 & 3) */
+  .radio-options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .radio-item-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .radio-item-row input[type='radio'] {
+    margin-top: 3px;
+    accent-color: #5865f2;
+    cursor: pointer;
+    width: 18px;
+    height: 18px;
+  }
+
+  .radio-item-texts {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .radio-main-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #f2f3f5;
+  }
+
+  .radio-sub-desc {
+    font-size: 13px;
+    color: #949ba4;
+    line-height: 1.35;
+  }
+
+  /* Sensitivity Meter */
+  .sensitivity-meter-track {
+    width: 100%;
+    height: 8px;
+    background-color: #4e5058;
+    border-radius: 4px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+
+  .sensitivity-meter-fill {
+    height: 100%;
+    background-color: #10b981;
+    border-radius: 4px;
+    transition: width 0.1s ease;
+  }
+
+  /* Noise Suppression */
+  .noise-suppression-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .narrow-select {
+    width: 220px;
+  }
+
+  .krisp-badge {
+    margin-top: 6px;
+  }
+
+  .krisp-logo {
+    font-weight: 800;
+    font-size: 16px;
+    color: #f2f3f5;
+    letter-spacing: -0.05em;
+  }
+
+  .inline-keybind-config {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .record-btn.small {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  /* Accordions (Show Advanced Voice, Show Advanced Stream, Show 18 More Sounds, Show Diagnostics) */
+  .accordion-item {
+    border-top: 1px solid #3f4147;
+    padding: 14px 0;
+  }
+
+  .accordion-header-btn {
+    width: 100%;
+    background: transparent;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+    padding: 0;
+  }
+
+  .accordion-title {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #f2f3f5;
+  }
+
+  .accordion-desc {
+    display: block;
+    font-size: 12px;
+    color: #949ba4;
+    margin-top: 2px;
+  }
+
+  .chevron-icon {
+    color: #b5bac1;
+    transition: transform 0.2s ease;
+  }
+
+  .chevron-icon.expanded {
+    transform: rotate(180deg);
+  }
+
+  .accordion-body {
+    padding-top: 12px;
+  }
+
+  /* Sounds (Imagem 2) */
+  .preview-sound-link {
+    background: transparent;
+    border: none;
+    color: #00a8fc;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 0;
+    text-align: left;
+  }
+
+  .preview-sound-link:hover {
+    text-decoration: underline;
+  }
+
+  /* Related Settings: Notifications Card (Imagem 2) */
+  .related-settings-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background-color: #2b2d31;
+    border: 1px solid #1e1f22;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 16px;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .related-settings-card:hover {
+    background-color: #35373c;
+  }
+
+  .related-icon-box {
+    width: 36px;
+    height: 36px;
+    background-color: #1e1f22;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #f2f3f5;
+    flex-shrink: 0;
+  }
+
+  .related-texts {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .related-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #f2f3f5;
+  }
+
+  .related-desc {
+    font-size: 12px;
+    color: #949ba4;
+  }
+
+  .related-arrow {
+    color: #b5bac1;
+  }
+
+  /* Entrance Sounds (Imagem 1) */
+  .entrance-sounds-box {
+    margin-top: 20px;
+  }
+
+  .entrance-fields-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 12px;
+  }
+
+  .entrance-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mini-field-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #b5bac1;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .sound-select-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #1e1f22;
+    border: 1px solid #1e1f22;
+    border-radius: 4px;
+    padding: 10px 12px;
+    color: #dbdee1;
+    font-size: 14px;
+  }
+
+  .sound-select-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .edit-sound-icon-btn {
+    background: transparent;
+    border: none;
+    color: #b5bac1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .edit-sound-icon-btn:hover {
+    color: #ffffff;
+  }
+
+  /* Reset all Voice & Video settings (Imagem 1) */
+  .reset-settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    border-top: 1px solid #3f4147;
+    margin-top: 16px;
+  }
+
+  .reset-btn {
+    background-color: #e3e5e8;
+    color: #da373c;
+    border: none;
+    border-radius: 4px;
+    padding: 8px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .reset-btn:hover {
+    background-color: #d1d5db;
   }
 </style>
