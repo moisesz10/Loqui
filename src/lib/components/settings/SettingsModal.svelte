@@ -282,6 +282,313 @@
     isLanguageDropdownOpen = false;
   }
 
+  // Estados de Jogos Registrados (Registered Games - Captura de Tela)
+  interface RegisteredGame {
+    id: string;
+    name: string;
+    lastPlayed: string;
+    enabled: boolean;
+  }
+
+  let addedGames = $state<RegisteredGame[]>([
+    {
+      id: 'rg_1',
+      name: 'TaskBarHero',
+      lastPlayed: '3 months ago',
+      enabled: true,
+    },
+  ]);
+  let isAddGameDialogOpen = $state(false);
+  let newGameNameInput = $state('');
+
+  function handleAddGame() {
+    if (!newGameNameInput.trim()) return;
+    addedGames.push({
+      id: `rg_${Date.now()}`,
+      name: newGameNameInput.trim(),
+      lastPlayed: 'Just now',
+      enabled: true,
+    });
+    newGameNameInput = '';
+    isAddGameDialogOpen = false;
+  }
+
+  function handleToggleGame(id: string) {
+    const game = addedGames.find((g) => g.id === id);
+    if (game) {
+      game.enabled = !game.enabled;
+    }
+  }
+
+  function handleRemoveGame(id: string) {
+    addedGames = addedGames.filter((g) => g.id !== id);
+  }
+
+  // Estados de Privacidade de Atividade (Activity Privacy - Capturas de Tela)
+  let shareMyActivity = $state(true);
+  let shareWhenComeOnline = $state(true);
+  let shareWhenStartStreaming = $state(true);
+
+  type ShareModeOption = 'all' | 'small' | 'none';
+  let shareMode = $state<ShareModeOption>('all');
+  let serverSearchQuery = $state('');
+
+  interface ActivityServer {
+    id: string;
+    name: string;
+    members: string;
+    enabled: boolean;
+    initials: string;
+    bg?: string;
+  }
+
+  let activityServers = $state<ActivityServer[]>([
+    {
+      id: 'as_1',
+      name: 'Stardew Valley',
+      members: '316,795 members',
+      enabled: true,
+      initials: 'SDV',
+      bg: '#c9783e',
+    },
+    {
+      id: 'as_2',
+      name: 'Kc AI Labs',
+      members: '1,282 members',
+      enabled: false,
+      initials: 'KC',
+      bg: '#3a3a3c',
+    },
+    {
+      id: 'as_3',
+      name: 'KICK Streaming',
+      members: '138,720 members',
+      enabled: false,
+      initials: 'K',
+      bg: '#53fc18',
+    },
+    {
+      id: 'as_4',
+      name: 'MACABRO_PRO',
+      members: '9 members',
+      enabled: false,
+      initials: 'MP',
+      bg: '#2f3136',
+    },
+    {
+      id: 'as_5',
+      name: 'The Hunter Live.',
+      members: '5 members',
+      enabled: true,
+      initials: 'TH',
+      bg: '#4a6741',
+    },
+    {
+      id: 'as_6',
+      name: 'Square Cloud #100k',
+      members: '103,704 members',
+      enabled: false,
+      initials: 'SC',
+      bg: '#1e1e24',
+    },
+    {
+      id: 'as_7',
+      name: 'Counter-Strike Discord | CSGO & CS2',
+      members: '471,894 members',
+      enabled: true,
+      initials: 'CS',
+      bg: '#de9b35',
+    },
+    {
+      id: 'as_8',
+      name: 'Hora de Codar',
+      members: '16,980 members',
+      enabled: true,
+      initials: 'HC',
+      bg: '#0070f3',
+    },
+    {
+      id: 'as_9',
+      name: 'Call of Duty Brasil: WARZONE',
+      members: '72,293 members',
+      enabled: true,
+      initials: 'WZ',
+      bg: '#101010',
+    },
+    {
+      id: 'as_10',
+      name: 'English',
+      members: '84,102 members',
+      enabled: true,
+      initials: 'EN',
+      bg: '#cf142b',
+    },
+    {
+      id: 'as_11',
+      name: 'Rocketseat',
+      members: '241,500 members',
+      enabled: false,
+      initials: 'RS',
+      bg: '#8257e5',
+    },
+    {
+      id: 'as_12',
+      name: 'Autodidatas em Inglês',
+      members: '34,120 members',
+      enabled: false,
+      initials: 'AI',
+      bg: '#3498db',
+    },
+  ]);
+
+  let showAllActivityServers = $state(false);
+
+  let filteredActivityServers = $derived(
+    activityServers.filter((s) => s.name.toLowerCase().includes(serverSearchQuery.toLowerCase())),
+  );
+
+  let visibleActivityServers = $derived(
+    showAllActivityServers ? filteredActivityServers : filteredActivityServers.slice(0, 9),
+  );
+
+  function handleToggleAllActivityServers() {
+    const allOn = activityServers.every((s) => s.enabled);
+    activityServers.forEach((s) => {
+      s.enabled = !allOn;
+    });
+  }
+
+  let allowFriendsJoinGame = $state(true);
+  let allowVoiceChannelParticipantsJoinGame = $state(true);
+
+  // Estados de Conexões e Aplicativos Autorizados (Connections & Authorized Apps - Capturas)
+  interface SocialConnectionPlatform {
+    id: string;
+    name: string;
+    color: string;
+    icon: string;
+  }
+
+  const CONNECTION_PLATFORMS: SocialConnectionPlatform[] = [
+    { id: 'riot', name: 'Riot Games', color: '#d13639', icon: '🎮' },
+    { id: 'battlenet', name: 'Battle.net', color: '#00aeff', icon: '❄️' },
+    { id: 'bluesky', name: 'Bluesky', color: '#1185fe', icon: '🦋' },
+    { id: 'domain', name: 'Domain', color: '#5865f2', icon: '🌐' },
+    { id: 'paypal', name: 'PayPal', color: '#003087', icon: '🅿️' },
+    { id: 'reddit', name: 'Reddit', color: '#ff4500', icon: '🤖' },
+    { id: 'twitter', name: 'X', color: '#000000', icon: '𝕏' },
+    { id: 'ebay', name: 'eBay', color: '#e53238', icon: '🛍️' },
+    { id: 'crunchyroll', name: 'Crunchyroll', color: '#f47521', icon: '🍥' },
+    { id: 'playstation', name: 'PlayStation Network', color: '#003791', icon: '🎮' },
+    { id: 'spotify', name: 'Spotify', color: '#1ed760', icon: '🟢' },
+    { id: 'xbox', name: 'Xbox', color: '#107c10', icon: '🎮' },
+    { id: 'amazonmusic', name: 'Amazon Music', color: '#00a8e1', icon: '🎵' },
+    { id: 'faceit', name: 'Faceit', color: '#ff5500', icon: '🎯' },
+    { id: 'epicgames', name: 'Epic Games', color: '#313131', icon: '⚡' },
+    { id: 'facebook', name: 'Facebook', color: '#1877f2', icon: '👥' },
+    { id: 'github', name: 'GitHub', color: '#24292e', icon: '🐙' },
+    { id: 'roblox', name: 'Roblox', color: '#000000', icon: '🟥' },
+    { id: 'twitch', name: 'Twitch', color: '#9146ff', icon: '🟣' },
+    { id: 'youtube', name: 'YouTube', color: '#ff0000', icon: '🔴' },
+    { id: 'steam', name: 'Steam', color: '#171a21', icon: '🎮' },
+  ];
+
+  interface ConnectedAccount {
+    id: string;
+    platform: string;
+    username: string;
+    subtext: string;
+    detailsBadge: string;
+    displayOnProfile: boolean;
+    displayDetailsOnProfile: boolean;
+  }
+
+  let connectedAccounts = $state<ConnectedAccount[]>([
+    {
+      id: 'ca_steam',
+      platform: 'Steam',
+      username: 'honey dick',
+      subtext: 'Steam',
+      detailsBadge: '11 items • 9 items • Member since Oct 17, 2021',
+      displayOnProfile: true,
+      displayDetailsOnProfile: true,
+    },
+  ]);
+
+  let connectionNotification = $state<string | null>(null);
+
+  function handleConnectPlatform(p: SocialConnectionPlatform) {
+    if (connectedAccounts.some((c) => c.platform.toLowerCase() === p.name.toLowerCase())) {
+      connectionNotification = `Você já possui uma conta de ${p.name} conectada!`;
+    } else {
+      connectedAccounts.push({
+        id: `ca_${p.id}_${Date.now()}`,
+        platform: p.name,
+        username: `${appState.currentUser.username}_${p.id}`,
+        subtext: p.name,
+        detailsBadge: 'Conectado agora • Conta verificada',
+        displayOnProfile: true,
+        displayDetailsOnProfile: true,
+      });
+      connectionNotification = `Conta de ${p.name} vinculada com sucesso!`;
+    }
+    setTimeout(() => {
+      connectionNotification = null;
+    }, 3500);
+  }
+
+  function handleDisconnectAccount(id: string) {
+    connectedAccounts = connectedAccounts.filter((c) => c.id !== id);
+  }
+
+  interface AuthorizedApp {
+    id: string;
+    name: string;
+    description: string;
+    icon: string;
+    permissions: string[];
+  }
+
+  let authorizedAppsSearch = $state('');
+  let authorizedApps = $state<AuthorizedApp[]>([
+    {
+      id: 'app_1',
+      name: 'monza',
+      description: 'A bot for fast racing stats, leaderboards, and car setups.',
+      icon: '🏎️',
+      permissions: ['Access your username and avatar', 'Know what servers you are in'],
+    },
+    {
+      id: 'app_2',
+      name: 'Wordle',
+      description: 'Daily word puzzle game companion for voice channels and DMs.',
+      icon: '🟩',
+      permissions: ['Access your basic profile', 'Create activities in voice channels'],
+    },
+  ]);
+
+  let filteredAuthorizedApps = $derived(
+    authorizedApps.filter((a) => a.name.toLowerCase().includes(authorizedAppsSearch.toLowerCase())),
+  );
+
+  function handleDeauthorizeApp(id: string) {
+    authorizedApps = authorizedApps.filter((a) => a.id !== id);
+  }
+
+  // Estados de Desenvolvedor (Developer Mode - Captura de Tela)
+  let developerMode = $state(true);
+  let applicationTestMode = $state(false);
+  let developerAppId = $state('');
+  let devFeedback = $state<string | null>(null);
+
+  function handleSaveAppTestMode() {
+    if (!developerAppId.trim()) return;
+    devFeedback = `Modo de teste ativado para a aplicação ID: ${developerAppId}`;
+    setTimeout(() => {
+      devFeedback = null;
+    }, 3500);
+  }
+
   function playAudioCue(sound: 'deafen' | 'undeafen' | 'mute' | 'unmute') {
     try {
       const ctx = new (
@@ -514,6 +821,26 @@
               </button>
             {/if}
 
+            <!-- Conexões / Connections & Authorized Apps -->
+            <button
+              class="nav-item"
+              class:active={appState.activeSettingsTab === 'connections'}
+              onclick={() => appState.setSettingsTab('connections')}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              <span>Connections</span>
+            </button>
+
             <button
               class="nav-item"
               class:active={appState.activeSettingsTab === 'notifications'}
@@ -712,6 +1039,82 @@
                 />
               </svg>
               <span>Language & Time</span>
+            </button>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <!-- Grupo: Configurações de Atividade -->
+          <div class="nav-section">
+            <span class="section-title">Configurações de Atividade</span>
+
+            <!-- Activity Privacy -->
+            <button
+              class="nav-item"
+              class:active={appState.activeSettingsTab === 'activity-privacy'}
+              onclick={() => appState.setSettingsTab('activity-privacy')}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="M12 8v4" />
+                <path d="M12 16h.01" />
+              </svg>
+              <span>Activity Privacy</span>
+            </button>
+
+            <!-- Registered Games -->
+            <button
+              class="nav-item"
+              class:active={appState.activeSettingsTab === 'registered-games'}
+              onclick={() => appState.setSettingsTab('registered-games')}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="2" y="6" width="20" height="12" rx="2" />
+                <path d="M6 12h4m-2-2v4" />
+                <line x1="15" y1="11" x2="15" y2="11.01" />
+                <line x1="18" y1="13" x2="18" y2="13.01" />
+              </svg>
+              <span>Registered Games</span>
+            </button>
+          </div>
+
+          <div class="section-divider"></div>
+
+          <!-- Grupo: Desenvolvedor -->
+          <div class="nav-section">
+            <span class="section-title">Desenvolvedor</span>
+
+            <button
+              class="nav-item"
+              class:active={appState.activeSettingsTab === 'developer'}
+              onclick={() => appState.setSettingsTab('developer')}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polyline points="16 18 22 12 16 6" />
+                <polyline points="8 6 2 12 8 18" />
+              </svg>
+              <span>Developer</span>
             </button>
           </div>
 
@@ -3916,6 +4319,705 @@
               </div>
             </div>
           </section>
+        {:else if appState.activeSettingsTab === 'registered-games'}
+          <!-- ABA: REGISTERED GAMES (CONFORME CAPTURA DE TELA) -->
+          <section class="tab-pane registered-games-pane">
+            <h1 class="page-title">Registered Games</h1>
+
+            <!-- Seção: Current Game -->
+            <div class="settings-group">
+              <span class="group-title">Current Game</span>
+              <div class="no-game-box">
+                <span class="no-game-title">No game detected</span>
+                <span class="no-game-desc">
+                  Not seeing your game?
+                  <button
+                    class="inline-link-btn"
+                    onclick={() => (isAddGameDialogOpen = !isAddGameDialogOpen)}
+                  >
+                    Add it!
+                  </button>
+                </span>
+
+                {#if isAddGameDialogOpen}
+                  <div class="add-game-inline-form">
+                    <input
+                      type="text"
+                      class="clean-input"
+                      placeholder="Nome do jogo (ex: CS2, Valorant, GTA V)..."
+                      bind:value={newGameNameInput}
+                      onkeydown={(e) => e.key === 'Enter' && handleAddGame()}
+                    />
+                    <div class="add-game-actions">
+                      <button class="primary-btn" onclick={handleAddGame}>Adicionar Jogo</button>
+                      <button
+                        class="cancel-btn"
+                        onclick={() => {
+                          isAddGameDialogOpen = false;
+                          newGameNameInput = '';
+                        }}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                {/if}
+              </div>
+            </div>
+
+            <!-- Seção: Added Games -->
+            <div class="settings-group">
+              <div class="group-header-with-sub">
+                <span class="group-title">Added Games</span>
+                <span class="group-subtext">
+                  Some information about games (such as genre or cover art) is provided by IGDB.
+                </span>
+              </div>
+
+              <div class="added-games-list">
+                {#each addedGames as game (game.id)}
+                  <div class="added-game-row">
+                    <div class="game-info">
+                      <div class="game-icon-badge">🎮</div>
+                      <div class="game-meta">
+                        <span class="game-name">{game.name}</span>
+                        <span class="game-last-played">Last played {game.lastPlayed}</span>
+                      </div>
+                    </div>
+                    <div class="game-row-actions">
+                      <button
+                        class="toggle-switch"
+                        class:active={game.enabled}
+                        onclick={() => handleToggleGame(game.id)}
+                        role="switch"
+                        aria-label={`Alternar transmissão de atividade para ${game.name}`}
+                        aria-checked={game.enabled}
+                      >
+                        <span class="toggle-knob"></span>
+                      </button>
+                      <button
+                        class="icon-delete-btn"
+                        title="Remover jogo"
+                        onclick={() => handleRemoveGame(game.id)}
+                        aria-label="Remover jogo da lista"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                {/each}
+              </div>
+            </div>
+
+            <!-- Seção: Related Settings -->
+            <div class="settings-group">
+              <span class="group-title">Related Settings</span>
+              <button
+                class="related-setting-card"
+                onclick={() => appState.setSettingsTab('activity-privacy')}
+              >
+                <div class="card-icon-wrap">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </div>
+                <div class="card-text">
+                  <span class="card-title">Activity Privacy</span>
+                  <span class="card-desc">
+                    Control who sees activity information from games and connected apps I use.
+                  </span>
+                </div>
+                <div class="card-arrow">›</div>
+              </button>
+            </div>
+          </section>
+        {:else if appState.activeSettingsTab === 'activity-privacy'}
+          <!-- ABA: ACTIVITY PRIVACY (CONFORME CAPTURAS DE TELA 2, 3, 4) -->
+          <section class="tab-pane activity-privacy-pane">
+            <h1 class="page-title">Activity Privacy</h1>
+
+            <!-- Seção 1: What Activity I Share -->
+            <div class="settings-group">
+              <span class="group-title">What Activity I Share</span>
+
+              <div class="activity-toggle-item">
+                <div class="activity-text">
+                  <span class="activity-label">Share my activity</span>
+                  <span class="activity-sub">
+                    Share activity information from games and connected apps I use, including when
+                    and how I engage.
+                  </span>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={shareMyActivity}
+                  onclick={() => (shareMyActivity = !shareMyActivity)}
+                  role="switch"
+                  aria-label="Compartilhar minha atividade"
+                  aria-checked={shareMyActivity}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <div class="activity-toggle-item">
+                <div class="activity-text">
+                  <span class="activity-label">Share when I come online</span>
+                  <span class="activity-sub">
+                    Allow friends to receive a push notification when you come online.
+                  </span>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={shareWhenComeOnline}
+                  onclick={() => (shareWhenComeOnline = !shareWhenComeOnline)}
+                  role="switch"
+                  aria-label="Compartilhar quando entrar online"
+                  aria-checked={shareWhenComeOnline}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <div class="activity-toggle-item">
+                <div class="activity-text">
+                  <span class="activity-label">Share when I start streaming</span>
+                  <span class="activity-sub">
+                    Allow members that you interact with the most to get a notification when you
+                    start streaming in small servers.
+                  </span>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={shareWhenStartStreaming}
+                  onclick={() => (shareWhenStartStreaming = !shareWhenStartStreaming)}
+                  role="switch"
+                  aria-label="Compartilhar quando iniciar transmissão"
+                  aria-checked={shareWhenStartStreaming}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <!-- Related Settings: Registered Games -->
+              <div class="sub-related-section">
+                <span class="small-header">Related Settings</span>
+                <button
+                  class="related-setting-card"
+                  onclick={() => appState.setSettingsTab('registered-games')}
+                >
+                  <div class="card-icon-wrap">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <rect x="2" y="6" width="20" height="12" rx="2" />
+                      <path d="M6 12h4m-2-2v4" />
+                      <line x1="15" y1="11" x2="15" y2="11.01" />
+                      <line x1="18" y1="13" x2="18" y2="13.01" />
+                    </svg>
+                  </div>
+                  <div class="card-text">
+                    <span class="card-title">Registered Games</span>
+                    <span class="card-desc">
+                      You may also be sharing activity from 1 game you play. Restrict sharing on a
+                      game-by-game basis.
+                    </span>
+                  </div>
+                  <div class="card-arrow">›</div>
+                </button>
+              </div>
+            </div>
+
+            <div class="content-divider"></div>
+
+            <!-- Seção 2: Where I Share Activity -->
+            <div class="settings-group">
+              <span class="group-title">Where I Share Activity</span>
+
+              <div class="radio-settings-block">
+                <span class="radio-block-title">
+                  Automatically share my activity when joining a server
+                </span>
+                <span class="radio-block-sub">
+                  Your activity is always shared with your friends.
+                </span>
+
+                <div class="custom-radio-group">
+                  <label class="custom-radio-option" class:selected={shareMode === 'all'}>
+                    <input
+                      type="radio"
+                      name="shareMode"
+                      value="all"
+                      checked={shareMode === 'all'}
+                      onchange={() => (shareMode = 'all')}
+                    />
+                    <span class="radio-circle"></span>
+                    <span class="radio-label-text">Share in all servers</span>
+                  </label>
+
+                  <label class="custom-radio-option" class:selected={shareMode === 'small'}>
+                    <input
+                      type="radio"
+                      name="shareMode"
+                      value="small"
+                      checked={shareMode === 'small'}
+                      onchange={() => (shareMode = 'small')}
+                    />
+                    <span class="radio-circle"></span>
+                    <span class="radio-label-text">Share in servers with 200 or fewer members</span>
+                  </label>
+
+                  <label class="custom-radio-option" class:selected={shareMode === 'none'}>
+                    <input
+                      type="radio"
+                      name="shareMode"
+                      value="none"
+                      checked={shareMode === 'none'}
+                      onchange={() => (shareMode = 'none')}
+                    />
+                    <span class="radio-circle"></span>
+                    <span class="radio-label-text">Do not share in any servers</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Search Servers Input -->
+              <div class="server-search-wrap">
+                <svg
+                  class="search-icon-svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input
+                  type="text"
+                  class="clean-search-input"
+                  placeholder="Search my servers"
+                  bind:value={serverSearchQuery}
+                />
+              </div>
+
+              <!-- Servers Table Header -->
+              <div class="servers-table-header">
+                <div class="sort-selector">Server Order ▾</div>
+                <button class="toggle-all-btn" onclick={handleToggleAllActivityServers}>
+                  Toggle All On
+                </button>
+              </div>
+
+              <!-- Servers List -->
+              <div class="activity-servers-list">
+                {#each visibleActivityServers as server (server.id)}
+                  <div class="server-activity-row">
+                    <div class="server-left-info">
+                      <div class="server-avatar-chip" style={`background-color: ${server.bg};`}>
+                        {server.initials}
+                      </div>
+                      <div class="server-titles">
+                        <span class="server-name">{server.name}</span>
+                        <span class="server-members-count">{server.members}</span>
+                      </div>
+                    </div>
+                    <button
+                      class="toggle-switch"
+                      class:active={server.enabled}
+                      onclick={() => (server.enabled = !server.enabled)}
+                      role="switch"
+                      aria-label={`Alternar atividade em ${server.name}`}
+                      aria-checked={server.enabled}
+                    >
+                      <span class="toggle-knob"></span>
+                    </button>
+                  </div>
+                {/each}
+
+                {#if !showAllActivityServers && filteredActivityServers.length > 9}
+                  <button
+                    class="show-more-servers-btn"
+                    onclick={() => (showAllActivityServers = true)}
+                  >
+                    <div class="more-left">
+                      <span class="flag-icon">🇬🇧</span>
+                      <div class="more-text-wrap">
+                        <span class="more-title">Show 5 more servers</span>
+                        <span class="more-sub">
+                          English, Rocketseat, Autodidatas em Inglês, and +2 more servers
+                        </span>
+                      </div>
+                    </div>
+                    <span class="more-chevron">▾</span>
+                  </button>
+                {:else if showAllActivityServers}
+                  <button
+                    class="show-more-servers-btn"
+                    onclick={() => (showAllActivityServers = false)}
+                  >
+                    <div class="more-left">
+                      <div class="more-text-wrap">
+                        <span class="more-title">Show fewer servers</span>
+                      </div>
+                    </div>
+                    <span class="more-chevron">▴</span>
+                  </button>
+                {/if}
+              </div>
+
+              <!-- Related Settings: Data & Privacy -->
+              <div class="sub-related-section">
+                <span class="small-header">Related Settings</span>
+                <button
+                  class="related-setting-card"
+                  onclick={() => appState.setSettingsTab('account')}
+                >
+                  <div class="card-icon-wrap">
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    </svg>
+                  </div>
+                  <div class="card-text">
+                    <span class="card-title">Data & Privacy</span>
+                    <span class="card-desc">
+                      Control who can see your profile info — like your bio and connected accounts.
+                    </span>
+                  </div>
+                  <div class="card-arrow">›</div>
+                </button>
+              </div>
+            </div>
+
+            <div class="content-divider"></div>
+
+            <!-- Seção 3: Activity Joining -->
+            <div class="settings-group">
+              <span class="group-title">Activity Joining</span>
+              <p class="group-subtext">
+                Some games allow users to join the game you're playing when viewing your activity.
+              </p>
+
+              <div class="activity-toggle-item">
+                <div class="activity-text">
+                  <span class="activity-label">Allow friends to join my game</span>
+                  <span class="activity-sub">
+                    Allows friends to join without sending a request.
+                  </span>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={allowFriendsJoinGame}
+                  onclick={() => (allowFriendsJoinGame = !allowFriendsJoinGame)}
+                  role="switch"
+                  aria-label="Permitir amigos entrarem no jogo"
+                  aria-checked={allowFriendsJoinGame}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <div class="activity-toggle-item">
+                <div class="activity-text">
+                  <span class="activity-label">
+                    Allow voice channel participants to join my game
+                  </span>
+                  <span class="activity-sub">
+                    Allow anyone in a shared voice channel to join my game without sending a
+                    request. This feature only works in non-Community enabled servers.
+                  </span>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={allowVoiceChannelParticipantsJoinGame}
+                  onclick={() =>
+                    (allowVoiceChannelParticipantsJoinGame =
+                      !allowVoiceChannelParticipantsJoinGame)}
+                  role="switch"
+                  aria-label="Permitir membros da sala de voz entrarem no jogo"
+                  aria-checked={allowVoiceChannelParticipantsJoinGame}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <div class="info-help-footer">
+                Looking for per-server controls? Navigate to the server, select the dropdown menu
+                next to the server name, then select Privacy Settings. From there, you can toggle on
+                or off Activity Joining for just that server.
+              </div>
+            </div>
+          </section>
+        {:else if appState.activeSettingsTab === 'connections'}
+          <!-- ABA: CONNECTIONS & AUTHORIZED APPS (CONFORME CAPTURAS DE TELA 5, 6) -->
+          <section class="tab-pane connections-pane">
+            <h1 class="page-title">Connections</h1>
+            <p class="box-desc">
+              These are accounts from other platforms. Connecting them here can unlock new features
+              on Loqui, like the ability to share what you're currently listening to, get paid
+              safely and securely, and more.
+            </p>
+
+            {#if connectionNotification}
+              <div class="conn-feedback-banner">
+                {connectionNotification}
+              </div>
+            {/if}
+
+            <!-- Grade de Plataformas: Add a new connection -->
+            <div class="settings-group">
+              <span class="group-title">Add a new connection</span>
+
+              <div class="connections-platforms-grid">
+                {#each CONNECTION_PLATFORMS as platform}
+                  <button
+                    class="platform-badge-btn"
+                    title={`Conectar ${platform.name}`}
+                    onclick={() => handleConnectPlatform(platform)}
+                    aria-label={`Conectar conta ${platform.name}`}
+                  >
+                    <span class="platform-badge-icon">{platform.icon}</span>
+                  </button>
+                {/each}
+              </div>
+            </div>
+
+            <!-- Contas Vinculadas -->
+            <div class="settings-group">
+              <span class="group-title">
+                {connectedAccounts.length} connection{connectedAccounts.length > 1 ? 's' : ''}
+              </span>
+
+              <div class="connected-cards-list">
+                {#each connectedAccounts as account (account.id)}
+                  <div class="connected-account-card">
+                    <div class="card-top-header">
+                      <div class="account-profile-summary">
+                        <div class="platform-account-avatar">
+                          <svg
+                            width="28"
+                            height="28"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                            stroke="none"
+                          >
+                            <path
+                              d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39l2.76-4.04c-.34-.46-.54-1.03-.54-1.65 0-1.55 1.25-2.8 2.8-2.8.44 0 .86.11 1.23.29l3.35-2.42C17.44 12.35 17 11.72 17 11c0-1.66 1.34-3 3-3s3 1.34 3 3-1.34 3-3 3c-.31 0-.61-.06-.88-.16l-3.37 2.44c.05.23.08.47.08.72 0 2.21-1.79 4-4 4-.98 0-1.87-.36-2.57-.96L5.6 21.08C7.54 22.28 9.68 23 12 23c6.63 0 12-5.37 12-12S18.63 0 12 0z"
+                            />
+                          </svg>
+                        </div>
+                        <div class="account-names">
+                          <span class="account-user-name">{account.username}</span>
+                          <span class="account-platform-name">{account.platform}</span>
+                        </div>
+                      </div>
+                      <button
+                        class="card-close-btn"
+                        title="Desconectar conta"
+                        onclick={() => handleDisconnectAccount(account.id)}
+                        aria-label="Desconectar conta"
+                      >
+                        ✕
+                      </button>
+                    </div>
+
+                    <div class="card-details-banner">
+                      <div class="details-chips">
+                        <span class="chip-badge">🛡️ 11 items</span>
+                        <span class="chip-badge">🎮 9 items</span>
+                        <span class="chip-date">Member since Oct 17, 2021</span>
+                      </div>
+                      <button
+                        class="refresh-conn-btn"
+                        onclick={() => alert('Dados atualizados com a Steam!')}
+                      >
+                        Refresh
+                      </button>
+                    </div>
+
+                    <div class="card-toggle-options">
+                      <div class="card-opt-row">
+                        <span class="opt-label">Display on profile</span>
+                        <button
+                          class="toggle-switch"
+                          class:active={account.displayOnProfile}
+                          onclick={() => (account.displayOnProfile = !account.displayOnProfile)}
+                          role="switch"
+                          aria-label="Exibir no perfil"
+                          aria-checked={account.displayOnProfile}
+                        >
+                          <span class="toggle-knob"></span>
+                        </button>
+                      </div>
+
+                      <div class="card-opt-row">
+                        <span class="opt-label">Display details on profile</span>
+                        <button
+                          class="toggle-switch"
+                          class:active={account.displayDetailsOnProfile}
+                          onclick={() =>
+                            (account.displayDetailsOnProfile = !account.displayDetailsOnProfile)}
+                          role="switch"
+                          aria-label="Exibir detalhes no perfil"
+                          aria-checked={account.displayDetailsOnProfile}
+                        >
+                          <span class="toggle-knob"></span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                {/each}
+              </div>
+            </div>
+
+            <div class="content-divider"></div>
+
+            <!-- Seção: Authorized Apps -->
+            <div class="settings-group">
+              <span class="group-title">Authorized Apps</span>
+              <p class="group-subtext">
+                These include third-party services you've given permission to access your Loqui
+                account. You can review what each app can do and revoke access anytime.
+              </p>
+
+              <div class="server-search-wrap">
+                <svg
+                  class="search-icon-svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+                <input
+                  type="text"
+                  class="clean-search-input"
+                  placeholder="Search installed apps"
+                  bind:value={authorizedAppsSearch}
+                />
+              </div>
+
+              <div class="authorized-apps-list">
+                {#each filteredAuthorizedApps as app (app.id)}
+                  <div class="auth-app-card">
+                    <div class="app-card-top">
+                      <div class="app-icon-wrap">{app.icon}</div>
+                      <div class="app-info-wrap">
+                        <span class="app-name">{app.name}</span>
+                        <span class="app-desc">{app.description}</span>
+                        <div class="permissions-chips">
+                          {#each app.permissions as perm}
+                            <span class="perm-pill">{perm}</span>
+                          {/each}
+                        </div>
+                      </div>
+                      <button
+                        class="deauthorize-btn"
+                        onclick={() => handleDeauthorizeApp(app.id)}
+                        aria-label={`Desautorizar ${app.name}`}
+                      >
+                        Deauthorize
+                      </button>
+                    </div>
+                  </div>
+                {/each}
+              </div>
+            </div>
+          </section>
+        {:else if appState.activeSettingsTab === 'developer'}
+          <!-- ABA: DEVELOPER SETTINGS (CONFORME CAPTURA DE TELA 7) -->
+          <section class="tab-pane developer-pane">
+            <h1 class="page-title">Developer Settings</h1>
+
+            <div class="settings-group">
+              <!-- Developer Mode Toggle -->
+              <div class="activity-toggle-item">
+                <div class="activity-text">
+                  <span class="activity-label">Developer Mode</span>
+                  <span class="activity-sub">
+                    Developer Mode exposes context menu items helpful for people writing apps using
+                    the Loqui API.
+                  </span>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={developerMode}
+                  onclick={() => (developerMode = !developerMode)}
+                  role="switch"
+                  aria-label="Ativar Developer Mode"
+                  aria-checked={developerMode}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              <!-- Application Test Mode Toggle -->
+              <div class="activity-toggle-item">
+                <div class="activity-text">
+                  <span class="activity-label">Application Test Mode</span>
+                  <span class="activity-sub">
+                    Enter your Loqui application ID to enable test mode for that application.
+                  </span>
+                </div>
+                <button
+                  class="toggle-switch"
+                  class:active={applicationTestMode}
+                  onclick={() => (applicationTestMode = !applicationTestMode)}
+                  role="switch"
+                  aria-label="Ativar Application Test Mode"
+                  aria-checked={applicationTestMode}
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+
+              {#if applicationTestMode}
+                <div class="dev-test-mode-box">
+                  <span class="small-header">Application ID</span>
+                  <div class="dev-input-row">
+                    <input
+                      type="text"
+                      class="clean-input"
+                      placeholder="e.g. 109283749281734912"
+                      bind:value={developerAppId}
+                    />
+                    <button class="primary-btn" onclick={handleSaveAppTestMode}>
+                      Activate Test Mode
+                    </button>
+                  </div>
+                  {#if devFeedback}
+                    <span class="dev-success-msg">{devFeedback}</span>
+                  {/if}
+                </div>
+              {/if}
+            </div>
+          </section>
         {:else}
           <!-- OUTRAS ABAS -->
           <section class="tab-pane">
@@ -6187,5 +7289,713 @@
   .time-format-section {
     padding-top: 18px;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  /* --- NOVOS ESTILOS: REGISTERED GAMES, ACTIVITY PRIVACY, CONNECTIONS & DEVELOPER --- */
+  .no-game-box {
+    background: #2b2d31;
+    border-radius: 8px;
+    padding: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .no-game-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #f2f3f5;
+  }
+
+  .no-game-desc {
+    font-size: 14px;
+    color: #949ba4;
+  }
+
+  .inline-link-btn {
+    background: none;
+    border: none;
+    color: #00a8fc;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    margin-left: 4px;
+    text-decoration: underline;
+  }
+
+  .add-game-inline-form {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .add-game-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .added-games-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .added-game-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: #2b2d31;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+  }
+
+  .game-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .game-icon-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+
+  .game-meta {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .game-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #f2f3f5;
+  }
+
+  .game-last-played {
+    font-size: 12px;
+    color: #949ba4;
+  }
+
+  .game-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .icon-delete-btn {
+    background: none;
+    border: none;
+    color: #949ba4;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px 8px;
+    transition: color 0.15s ease;
+  }
+
+  .icon-delete-btn:hover {
+    color: #f23f43;
+  }
+
+  .related-setting-card {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    background: #2b2d31;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s ease;
+    margin-top: 8px;
+  }
+
+  .related-setting-card:hover {
+    background: #313338;
+  }
+
+  .card-icon-wrap {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #f2f3f5;
+    flex-shrink: 0;
+  }
+
+  .card-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #f2f3f5;
+  }
+
+  .card-desc {
+    font-size: 12px;
+    color: #949ba4;
+    line-height: 1.4;
+  }
+
+  .card-arrow {
+    font-size: 22px;
+    color: #949ba4;
+    font-weight: 300;
+  }
+
+  .activity-toggle-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  }
+
+  .activity-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 20px;
+  }
+
+  .activity-label {
+    font-size: 15px;
+    font-weight: 600;
+    color: #f2f3f5;
+  }
+
+  .activity-sub {
+    font-size: 13px;
+    color: #949ba4;
+    line-height: 1.4;
+  }
+
+  .sub-related-section {
+    margin-top: 20px;
+  }
+
+  .radio-settings-block {
+    margin-top: 10px;
+  }
+
+  .radio-block-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #f2f3f5;
+    display: block;
+  }
+
+  .radio-block-sub {
+    font-size: 13px;
+    color: #949ba4;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .custom-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .custom-radio-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 6px;
+    background: #2b2d31;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    border: 1px solid transparent;
+  }
+
+  .custom-radio-option:hover {
+    background: #35373c;
+  }
+
+  .custom-radio-option.selected {
+    background: rgba(88, 101, 242, 0.12);
+    border-color: rgba(88, 101, 242, 0.4);
+  }
+
+  .custom-radio-option input[type='radio'] {
+    display: none;
+  }
+
+  .radio-circle {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid #b5bac1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+  }
+
+  .custom-radio-option.selected .radio-circle {
+    border-color: #5865f2;
+    background: #5865f2;
+    box-shadow: inset 0 0 0 3px #1e1f22;
+  }
+
+  .radio-label-text {
+    font-size: 14px;
+    color: #dbdee1;
+    font-weight: 500;
+  }
+
+  .server-search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #1e1f22;
+    border-radius: 4px;
+    padding: 8px 12px;
+    margin-top: 16px;
+  }
+
+  .search-icon-svg {
+    color: #949ba4;
+    flex-shrink: 0;
+  }
+
+  .clean-search-input {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #f2f3f5;
+    font-size: 14px;
+    width: 100%;
+  }
+
+  .servers-table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #949ba4;
+    text-transform: uppercase;
+  }
+
+  .sort-selector {
+    cursor: pointer;
+  }
+
+  .toggle-all-btn {
+    background: none;
+    border: none;
+    color: #00a8fc;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .activity-servers-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .server-activity-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: #2b2d31;
+  }
+
+  .server-left-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .server-avatar-chip {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: white;
+    flex-shrink: 0;
+  }
+
+  .server-titles {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .server-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #f2f3f5;
+  }
+
+  .server-members-count {
+    font-size: 12px;
+    color: #949ba4;
+  }
+
+  .show-more-servers-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-radius: 6px;
+    background: #2b2d31;
+    border: none;
+    cursor: pointer;
+    width: 100%;
+    text-align: left;
+    margin-top: 6px;
+    transition: background 0.15s ease;
+  }
+
+  .show-more-servers-btn:hover {
+    background: #35373c;
+  }
+
+  .more-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .flag-icon {
+    font-size: 20px;
+  }
+
+  .more-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #f2f3f5;
+    display: block;
+  }
+
+  .more-sub {
+    font-size: 12px;
+    color: #949ba4;
+    display: block;
+  }
+
+  .more-chevron {
+    font-size: 16px;
+    color: #949ba4;
+  }
+
+  .info-help-footer {
+    margin-top: 16px;
+    font-size: 12px;
+    color: #949ba4;
+    line-height: 1.5;
+  }
+
+  .conn-feedback-banner {
+    background: rgba(35, 165, 90, 0.15);
+    border: 1px solid #23a55a;
+    color: #23a55a;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+
+  .connections-platforms-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+    margin-bottom: 20px;
+  }
+
+  .platform-badge-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    background: #2b2d31;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .platform-badge-btn:hover {
+    background: #35373c;
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .connected-cards-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .connected-account-card {
+    background: #2b2d31;
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .card-top-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .account-profile-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .platform-account-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #171a21;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+  }
+
+  .account-names {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .account-user-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #f2f3f5;
+  }
+
+  .account-platform-name {
+    font-size: 12px;
+    color: #949ba4;
+  }
+
+  .card-close-btn {
+    background: none;
+    border: none;
+    color: #949ba4;
+    font-size: 16px;
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+
+  .card-close-btn:hover {
+    color: #f23f43;
+  }
+
+  .card-details-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #1e1f22;
+    padding: 8px 12px;
+    border-radius: 6px;
+  }
+
+  .details-chips {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .chip-badge {
+    font-size: 12px;
+    font-weight: 600;
+    color: #f2f3f5;
+    background: rgba(255, 255, 255, 0.08);
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  .chip-date {
+    font-size: 12px;
+    color: #949ba4;
+  }
+
+  .refresh-conn-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    border-radius: 4px;
+    color: #f2f3f5;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .refresh-conn-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .card-toggle-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.04);
+    padding-top: 12px;
+  }
+
+  .card-opt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .opt-label {
+    font-size: 14px;
+    color: #dbdee1;
+  }
+
+  .authorized-apps-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .auth-app-card {
+    background: #2b2d31;
+    border-radius: 8px;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .app-card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .app-icon-wrap {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+
+  .app-info-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .app-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #f2f3f5;
+  }
+
+  .app-desc {
+    font-size: 13px;
+    color: #949ba4;
+    line-height: 1.4;
+  }
+
+  .permissions-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .perm-pill {
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.06);
+    color: #dbdee1;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+
+  .deauthorize-btn {
+    background: rgba(242, 63, 67, 0.1);
+    border: 1px solid rgba(242, 63, 67, 0.3);
+    color: #f23f43;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .deauthorize-btn:hover {
+    background: #f23f43;
+    color: white;
+  }
+
+  .dev-test-mode-box {
+    margin-top: 16px;
+    background: #2b2d31;
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .dev-input-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .dev-success-msg {
+    font-size: 13px;
+    color: #23a55a;
+    font-weight: 500;
+    margin-top: 4px;
   }
 </style>

@@ -143,6 +143,10 @@ class AppStateManager {
     | 'notifications'
     | 'messaging'
     | 'language'
+    | 'registered-games'
+    | 'activity-privacy'
+    | 'connections'
+    | 'developer'
   >('voice');
   isCreateChannelOpen = $state<boolean>(false);
   createChannelType = $state<'text' | 'voice'>('text');
@@ -299,7 +303,11 @@ class AppStateManager {
       | 'performance'
       | 'notifications'
       | 'messaging'
-      | 'language' = 'voice',
+      | 'language'
+      | 'registered-games'
+      | 'activity-privacy'
+      | 'connections'
+      | 'developer' = 'voice',
   ): void {
     this.activeSettingsTab = tab;
     this.isSettingsOpen = true;
@@ -315,7 +323,11 @@ class AppStateManager {
       | 'performance'
       | 'notifications'
       | 'messaging'
-      | 'language',
+      | 'language'
+      | 'registered-games'
+      | 'activity-privacy'
+      | 'connections'
+      | 'developer',
   ): void {
     this.activeSettingsTab = tab;
   }
