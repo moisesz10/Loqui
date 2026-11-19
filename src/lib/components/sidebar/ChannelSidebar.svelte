@@ -54,7 +54,11 @@
           </div>
           <span class="pro-label">Loqui Speed</span>
           <span class="boost-badge" class:subscribed={appState.currentUser.isSpeedSubscriber}>
-            {appState.currentUser.isSpeedSubscriber ? 'ATIVO' : '⚡ SPEED'}
+            {appState.currentUser.speedTier === 'speed_pro'
+              ? '⚡ PRO'
+              : appState.currentUser.speedTier === 'speed'
+                ? '⚡ SPEED'
+                : '⚡ SPEED'}
           </span>
         </button>
 

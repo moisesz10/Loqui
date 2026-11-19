@@ -14,6 +14,7 @@ const INITIAL_USER: User = {
   isDeafened: false,
   isSpeaking: false,
   isSpeedSubscriber: false,
+  speedTier: 'none',
   profileLinks: [
     {
       id: 'lnk_1',
@@ -191,24 +192,33 @@ class AppStateManager {
     this.homeTab = tab;
   }
 
-  toggleSpeedSubscription(): void {
-    const isNowSpeed = !this.currentUser.isSpeedSubscriber;
+  setSpeedTier(tier: 'none' | 'speed' | 'speed_pro'): void {
     this.currentUser = {
       ...this.currentUser,
-      isSpeedSubscriber: isNowSpeed,
+      speedTier: tier,
+      isSpeedSubscriber: tier !== 'none',
     };
+  }
+
+  toggleSpeedSubscription(tier: 'speed' | 'speed_pro' = 'speed_pro'): void {
+    if (this.currentUser.speedTier === tier) {
+      this.setSpeedTier('none');
+    } else {
+      this.setSpeedTier(tier);
+    }
   }
 
   addProfileLink(link: Omit<ProfileLink, 'id'>): { success: boolean; reason?: string } {
     const currentLinks = this.currentUser.profileLinks || [];
-    const maxAllowed = this.currentUser.isSpeedSubscriber ? 6 : 3;
+    const maxAllowed = this.currentUser.speedTier === 'speed_pro' ? 6 : 3;
 
     if (currentLinks.length >= maxAllowed) {
       return {
         success: false,
-        reason: this.currentUser.isSpeedSubscriber
-          ? 'Você atingiu o limite máximo de 6 links do Loqui Speed.'
-          : 'Você atingiu o limite de 3 links do plano gratuito. Assine o Loqui Speed para liberar até 6 links!',
+        reason:
+          this.currentUser.speedTier === 'speed_pro'
+            ? 'Você atingiu o limite máximo de 6 links do Loqui Speed Pro.'
+            : 'Você atingiu o limite de 3 links. Assine o Loqui Speed Pro para liberar até 6 links no seu perfil!',
       };
     }
 

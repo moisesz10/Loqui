@@ -10,6 +10,8 @@ export interface ProfileLink {
   readonly url: string;
 }
 
+export type SpeedTier = 'none' | 'speed' | 'speed_pro';
+
 export interface User {
   readonly id: string;
   readonly username: string;
@@ -20,5 +22,6 @@ export interface User {
   readonly isDeafened: boolean;
   readonly isSpeaking: boolean;
   readonly isSpeedSubscriber?: boolean;
+  readonly speedTier?: SpeedTier;
   readonly profileLinks?: ProfileLink[];
 }

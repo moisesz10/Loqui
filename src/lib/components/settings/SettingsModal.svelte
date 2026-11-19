@@ -1870,18 +1870,18 @@
                 </div>
                 <div
                   class="links-counter-badge"
-                  class:speed={appState.currentUser.isSpeedSubscriber}
+                  class:speed={appState.currentUser.speedTier === 'speed_pro'}
                 >
                   <span class="counter-text">
                     {(appState.currentUser.profileLinks || []).length} / {appState.currentUser
-                      .isSpeedSubscriber
+                      .speedTier === 'speed_pro'
                       ? 6
                       : 3} Links
                   </span>
                   <span class="plan-tag">
-                    {appState.currentUser.isSpeedSubscriber
-                      ? '⚡ Loqui Speed (6 Max)'
-                      : 'Normal (3 Max)'}
+                    {appState.currentUser.speedTier === 'speed_pro'
+                      ? '⚡ Speed Pro (6 Max)'
+                      : 'Speed / Normal (3 Max)'}
                   </span>
                 </div>
               </div>
@@ -1931,7 +1931,7 @@
               </div>
 
               <!-- Formulário para adicionar link OU Banner de Limite/Upgrade -->
-              {#if (appState.currentUser.profileLinks || []).length < (appState.currentUser.isSpeedSubscriber ? 6 : 3)}
+              {#if (appState.currentUser.profileLinks || []).length < (appState.currentUser.speedTier === 'speed_pro' ? 6 : 3)}
                 <div class="add-link-form">
                   <span class="form-title">Adicionar Novo Link</span>
                   <div class="form-grid">
@@ -1978,16 +1978,18 @@
                     </button>
                   </div>
                 </div>
-              {:else if !appState.currentUser.isSpeedSubscriber}
+              {:else if appState.currentUser.speedTier !== 'speed_pro'}
                 <div class="speed-upgrade-callout">
                   <div class="callout-content">
                     <div class="callout-icon">⚡</div>
                     <div>
                       <h4 class="callout-title">Limite de 3 Links Atingido!</h4>
                       <p class="callout-text">
-                        No plano normal o limite é de 3 links. Assine o <strong>Loqui Speed</strong>
+                        No plano normal o limite é de 3 links. Assine o <strong>
+                          Loqui Speed Pro ($50/mês)
+                        </strong>
                         para desbloquear até <strong>6 links sociais</strong>, badge VIP iluminado
-                        no perfil e conexões gamers ilimitadas!
+                        no perfil e transmissões em 4K 60fps!
                       </p>
                     </div>
                   </div>
@@ -1995,15 +1997,15 @@
                     class="callout-cta-btn"
                     onclick={() => {
                       appState.closeSettings();
-                      appState.selectHome('speed');
+                      appState.setHomeTab('speed');
                     }}
                   >
-                    Desbloquear 6 Links com Loqui Speed ⚡
+                    🚀 Obter Speed Pro ($50)
                   </button>
                 </div>
               {:else}
                 <div class="speed-max-notice">
-                  ✓ Você atingiu a capacidade máxima de 6 links sociais do Loqui Speed!
+                  ✓ Você atingiu a capacidade máxima de 6 links sociais do Loqui Speed Pro!
                 </div>
               {/if}
 
