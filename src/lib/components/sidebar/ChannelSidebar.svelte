@@ -3,7 +3,6 @@
   import VoiceStatusBanner from '../voice/VoiceStatusBanner.svelte';
   import UserBar from './UserBar.svelte';
 
-  let clickedVoiceChannelId = $state<string | null>(null);
 </script>
 
 <nav class="channel-sidebar" aria-label="Canais do Servidor">
@@ -199,11 +198,6 @@
                 class="channel-btn voice"
                 class:in-call={channel.id === appState.activeVoiceChannelId}
                 onclick={() => {
-                  if (channel.id === appState.activeVoiceChannelId) {
-                    clickedVoiceChannelId = clickedVoiceChannelId === channel.id ? null : channel.id;
-                  } else {
-                    clickedVoiceChannelId = channel.id;
-                  }
                   appState.selectChannel(channel);
                   appState.toggleVoiceChat(true);
                 }}
@@ -227,26 +221,6 @@
                 {/if}
               </button>
 
-              <!-- Botão Vermelho de Sair ao Clicar / Conectar no Canal de Voz -->
-              {#if channel.id === appState.activeVoiceChannelId}
-                <button
-                  type="button"
-                  class="chan-disconnect-pill-btn"
-                  onclick={(e) => {
-                    e.stopPropagation();
-                    appState.leaveVoiceChannel();
-                    clickedVoiceChannelId = null;
-                  }}
-                  title="Desconectar do canal de voz {channel.name}"
-                >
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                    <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" />
-                    <line x1="2" y1="2" x2="22" y2="22" />
-                  </svg>
-                  <span>Sair</span>
-                </button>
-              {/if}
-
               <!-- Ações no Hover do Canal de Voz -->
               <div class="channel-actions-hover voice-actions">
                 {#if channel.id === appState.activeVoiceChannelId}
@@ -258,7 +232,6 @@
                     onclick={(e) => {
                       e.stopPropagation();
                       appState.leaveVoiceChannel();
-                      clickedVoiceChannelId = null;
                     }}
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -530,47 +503,6 @@
   .leave-red-action:hover {
     background: rgba(239, 68, 68, 0.25) !important;
     color: #ef4444 !important;
-  }
-
-  .chan-disconnect-pill-btn {
-    position: absolute;
-    right: 8px;
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    background: rgba(239, 68, 68, 0.2);
-    border: 1px solid rgba(239, 68, 68, 0.55);
-    color: #f87171;
-    font-size: 11px;
-    font-weight: 800;
-    padding: 3px 8px;
-    border-radius: 6px;
-    cursor: pointer;
-    box-shadow: 0 0 10px rgba(239, 68, 68, 0.25);
-    transition: all 0.15s ease;
-    z-index: 2;
-    animation: chanLeavePop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  @keyframes chanLeavePop {
-    from {
-      opacity: 0;
-      transform: translateY(-50%) scale(0.9);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(-50%) scale(1);
-    }
-  }
-
-  .chan-disconnect-pill-btn:hover {
-    background: #ef4444;
-    border-color: #ef4444;
-    color: #ffffff;
-    box-shadow: 0 0 16px rgba(239, 68, 68, 0.6);
-    transform: translateY(-50%) scale(1.05);
   }
 
   .voice-channel-time {
