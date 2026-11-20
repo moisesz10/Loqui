@@ -4,6 +4,70 @@
   let textMessageInput = $state('');
   let showLeaveButton = $state(false);
 
+  // Estados da Barra Inferior Flutuante (Gaming Voice Bottom Dock - Imagens 1 a 5)
+  let activeMenu = $state<'none' | 'audio' | 'activities' | 'soundboard' | 'more'>('none');
+  let isCameraActive = $state(false);
+  let isFullscreen = $state(false);
+  let isGridView = $state(true);
+  let showMyCamera = $state(true);
+  let showNonVideo = $state(true);
+  let showNewMsgPreviews = $state(true);
+
+  let inputVolume = $state(85);
+  let outputVolume = $state(100);
+  let lastPlayedSound = $state<string | null>(null);
+
+  const SUGGESTED_ACTIVITIES = [
+    { id: 'bloxd', name: 'bloxd.io', bg: 'linear-gradient(135deg, #10b981, #065f46)', tag: 'Game', icon: '🎮' },
+    { id: 'odysse', name: 'HE ODYSSE', bg: 'linear-gradient(135deg, #f59e0b, #78350f)', tag: 'RPG', icon: '⚔️' },
+    { id: 'dragonwilds', name: 'RUNESCAPE', bg: 'linear-gradient(135deg, #3b82f6, #1e3a8a)', tag: 'MMO', icon: '🐉' },
+    { id: 'resident', name: 'RESIDENT EVIL', bg: 'linear-gradient(135deg, #ef4444, #7f1d1d)', tag: 'Horror', icon: '🧟' },
+    { id: 'street', name: 'STREET FIGHTER', bg: 'linear-gradient(135deg, #f97316, #9a3412)', tag: 'Fight', icon: '🥋' },
+  ];
+
+  const SUGGESTED_SOUNDS = [
+    { id: 'droga', icon: '🚬', label: 'droga' },
+    { id: 'brasil', icon: '🇧🇷', label: 'brasil' },
+    { id: 'comecou', icon: '🤠', label: 'começoouu' },
+    { id: 'ruim', icon: '🤪', label: 'Ruim do jeito que eu sou' },
+    { id: 'nao_mato', icon: '😎', label: 'nao mato porra nenhuma' },
+    { id: 'tomar_no_cu', icon: '😂', label: 'Tem que tomar no cu' },
+  ];
+
+  function toggleMenu(menu: 'audio' | 'activities' | 'soundboard' | 'more') {
+    activeMenu = activeMenu === menu ? 'none' : menu;
+  }
+
+  function closeMenus() {
+    activeMenu = 'none';
+  }
+
+  function playSoundboard(soundId: string) {
+    lastPlayedSound = soundId;
+    setTimeout(() => {
+      if (lastPlayedSound === soundId) lastPlayedSound = null;
+    }, 1200);
+
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(320, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(640, ctx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.35);
+    } catch {
+      // Audio fallback
+    }
+  }
+
   function handleSendVoiceMessage() {
     const text = textMessageInput.trim();
     if (!text) return;
@@ -201,6 +265,416 @@
         <div class="participant-bottom-tag">
           <span class="user-display">{appState.currentUser.displayName}</span>
           <span class="user-role-badge cs-badge">CS2</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. BARRA DE CONTROLE INFERIOR FLUTUANTE GAMING DOCK (EXATAMENTE COMO NAS 5 IMAGENS DO USUÁRIO) -->
+    <div class="voice-bottom-dock-container">
+      {#if activeMenu !== 'none'}
+        <div class="dock-backdrop" onclick={closeMenus} role="presentation"></div>
+      {/if}
+
+      <!-- Popovers que abrem para cima ao clicar nos botões -->
+      {#if activeMenu === 'audio'}
+        <!-- Popover 1: Áudio e Dispositivos (Imagem 2) -->
+        <div class="dock-popover audio-settings-popover" role="menu">
+          <div class="popover-menu-item with-sub">
+            <div class="item-text-col">
+              <span class="item-title">Input Device</span>
+              <span class="item-sub">USB Audio Device Mono</span>
+            </div>
+            <span class="item-chevron">›</span>
+          </div>
+
+          <div class="popover-menu-item with-sub">
+            <div class="item-text-col">
+              <span class="item-title">Input Profile</span>
+              <span class="item-sub">Custom</span>
+            </div>
+            <span class="item-chevron">›</span>
+          </div>
+
+          <div class="popover-menu-item with-sub">
+            <div class="item-text-col">
+              <span class="item-title">Output Device</span>
+              <span class="item-sub">System Default: USB Audio Device Digital Stereo (IEC958)</span>
+            </div>
+            <span class="item-chevron">›</span>
+          </div>
+
+          <div class="popover-divider"></div>
+
+          <!-- Slider Volume de Entrada -->
+          <div class="popover-slider-row">
+            <div class="slider-header-label">
+              <span>Input Volume</span>
+              <span class="slider-val">{inputVolume}%</span>
+            </div>
+            <input type="range" min="0" max="100" bind:value={inputVolume} class="hud-range-slider" />
+          </div>
+
+          <!-- Input Level Meter -->
+          <div class="popover-meter-row">
+            <span class="meter-title">Input Level</span>
+            <div class="audio-level-meter-bar">
+              {#each Array(24) as _, i}
+                <span class="meter-pip" class:lit={i < 15}></span>
+              {/each}
+            </div>
+          </div>
+
+          <!-- Slider Volume de Saída -->
+          <div class="popover-slider-row">
+            <div class="slider-header-label">
+              <span>Output Volume</span>
+              <span class="slider-val">{outputVolume}%</span>
+            </div>
+            <input type="range" min="0" max="100" bind:value={outputVolume} class="hud-range-slider" />
+          </div>
+
+          <div class="popover-divider"></div>
+
+          <!-- Deafen Checkbox -->
+          <label class="popover-checkbox-row">
+            <span>Deafen</span>
+            <input
+              type="checkbox"
+              checked={appState.currentUser.isDeafened}
+              onchange={() => appState.toggleDeafen()}
+              class="hud-checkbox"
+            />
+          </label>
+
+          <button
+            type="button"
+            class="popover-footer-btn"
+            onclick={() => {
+              closeMenus();
+              appState.openSettings('voice');
+            }}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            <span>Voice Settings</span>
+          </button>
+        </div>
+      {:else if activeMenu === 'activities'}
+        <!-- Popover 2: Atividades Sugeridas (Imagem 3) -->
+        <div class="dock-popover activities-popover" role="menu">
+          <div class="popover-header-row">
+            <div class="header-title-wrap">
+              <span class="popover-icon">🎛️</span>
+              <span class="popover-heading">Suggested Activities</span>
+            </div>
+            <button type="button" class="popover-see-all-link">See All &rsaquo;</button>
+          </div>
+
+          <div class="activities-cards-grid">
+            {#each SUGGESTED_ACTIVITIES as act (act.id)}
+              <button
+                type="button"
+                class="activity-card-item"
+                style="background: {act.bg}"
+                onclick={() => {
+                  alert(`Iniciando atividade ${act.name}!`);
+                  closeMenus();
+                }}
+              >
+                <span class="act-icon">{act.icon}</span>
+                <span class="act-name">{act.name}</span>
+                <span class="act-tag">{act.tag}</span>
+              </button>
+            {/each}
+          </div>
+        </div>
+      {:else if activeMenu === 'soundboard'}
+        <!-- Popover 3: Soundboard com Sons (Imagem 4) -->
+        <div class="dock-popover soundboard-popover" role="menu">
+          <div class="popover-header-row">
+            <div class="header-title-wrap">
+              <span class="popover-icon">💎</span>
+              <span class="popover-heading">Suggested Sounds</span>
+            </div>
+            <button type="button" class="popover-see-all-link">See All</button>
+          </div>
+
+          <div class="sounds-grid">
+            {#each SUGGESTED_SOUNDS as snd (snd.id)}
+              <button
+                type="button"
+                class="sound-pill-btn"
+                class:playing={lastPlayedSound === snd.id}
+                onclick={() => playSoundboard(snd.id)}
+                title="Tocar som na sala de voz"
+              >
+                <span class="sound-emoji">{snd.icon}</span>
+                <span class="sound-title">{snd.label}</span>
+              </button>
+            {/each}
+          </div>
+        </div>
+      {:else if activeMenu === 'more'}
+        <!-- Popover 4: Mais Opções de Exibição (Imagem 5) -->
+        <div class="dock-popover more-options-popover" role="menu">
+          <button
+            type="button"
+            class="popover-action-item"
+            onclick={() => {
+              closeMenus();
+              appState.openInviteModal(appState.activeVoiceChannelId || 'ch_voice_jogos');
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="8.5" cy="7" r="4" />
+              <line x1="20" y1="8" x2="20" y2="14" />
+              <line x1="23" y1="11" x2="17" y2="11" />
+            </svg>
+            <span>Invite to Voice</span>
+          </button>
+
+          <div class="popover-divider"></div>
+
+          <label class="popover-checkbox-row">
+            <span>Grid View</span>
+            <input type="checkbox" bind:checked={isGridView} class="hud-checkbox" />
+          </label>
+
+          <label class="popover-checkbox-row">
+            <span>Show My Own Camera</span>
+            <input type="checkbox" bind:checked={showMyCamera} class="hud-checkbox" />
+          </label>
+
+          <label class="popover-checkbox-row">
+            <span>Show Non-Video Participants</span>
+            <input type="checkbox" bind:checked={showNonVideo} class="hud-checkbox" />
+          </label>
+
+          <label class="popover-checkbox-row">
+            <span>Show New Message Previews</span>
+            <input type="checkbox" bind:checked={showNewMsgPreviews} class="hud-checkbox" />
+          </label>
+
+          <div class="popover-divider"></div>
+
+          <button
+            type="button"
+            class="popover-footer-btn"
+            onclick={() => {
+              closeMenus();
+              appState.openSettings('voice');
+            }}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            <span>Voice & Video Settings</span>
+          </button>
+        </div>
+      {/if}
+
+      <!-- Pílulas Superiores (Invite to Voice e Choose Activity - Imagem 1) -->
+      <div class="dock-upper-pills">
+        <button
+          type="button"
+          class="dock-pill-btn"
+          onclick={() => appState.openInviteModal(appState.activeVoiceChannelId || 'ch_voice_jogos')}
+          title="Convidar amigos para a sala de voz"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="8.5" cy="7" r="4" />
+            <line x1="20" y1="8" x2="20" y2="14" />
+            <line x1="23" y1="11" x2="17" y2="11" />
+          </svg>
+          <span>Invite to Voice</span>
+        </button>
+
+        <button
+          type="button"
+          class="dock-pill-btn"
+          onclick={() => toggleMenu('activities')}
+          title="Escolher uma atividade ou jogo para jogar juntos"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+          </svg>
+          <span>Choose Activity</span>
+        </button>
+      </div>
+
+      <!-- Barra Inferior Flutuante Principal (Imagem 1) -->
+      <div class="voice-bottom-dock-bar">
+        <!-- Esquerda: Convidar Ícone -->
+        <div class="dock-side-cluster left">
+          <button
+            type="button"
+            class="dock-icon-circle-btn"
+            onclick={() => appState.openInviteModal(appState.activeVoiceChannelId || 'ch_voice_jogos')}
+            title="Convidar Pessoas para Voz"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="8.5" cy="7" r="4" />
+              <line x1="20" y1="8" x2="20" y2="14" />
+              <line x1="23" y1="11" x2="17" y2="11" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Centro: Pods de Controles -->
+        <div class="dock-center-cluster">
+          <!-- Pod 1: Microfone + Câmera -->
+          <div class="dock-pod">
+            <!-- Microfone Split com Dropdown -->
+            <div class="dock-split-mic-btn" class:muted={appState.currentUser.isMuted}>
+              <button
+                type="button"
+                class="dock-pod-btn mic-main-part"
+                onclick={() => appState.toggleMute()}
+                title={appState.currentUser.isMuted ? 'Desmutar Microfone' : 'Mutar Microfone'}
+              >
+                {#if appState.currentUser.isMuted}
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.2">
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                    <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
+                    <path d="M5 10v2a7 7 0 0 0 12 5" />
+                    <line x1="12" y1="19" x2="12" y2="22" />
+                    <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
+                  </svg>
+                {:else}
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" y1="19" x2="12" y2="22" />
+                  </svg>
+                {/if}
+              </button>
+              <button
+                type="button"
+                class="dock-pod-btn mic-arrow-part"
+                class:active={activeMenu === 'audio'}
+                onclick={() => toggleMenu('audio')}
+                title="Configurações de Áudio e Dispositivos"
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+            </div>
+
+            <!-- Câmera com Tooltip Camera Unavailable -->
+            <button
+              type="button"
+              class="dock-pod-btn camera-btn"
+              class:active={isCameraActive}
+              onclick={() => (isCameraActive = !isCameraActive)}
+              title="Camera Unavailable"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
+                <rect x="2" y="6" width="14" height="12" rx="2" />
+                <line x1="2" y1="2" x2="22" y2="22" />
+              </svg>
+              <span class="dock-tooltip">Camera Unavailable</span>
+            </button>
+          </div>
+
+          <!-- Pod 2: Atividades + Soundboard + Mais Opções -->
+          <div class="dock-pod">
+            <!-- Activities Button -->
+            <button
+              type="button"
+              class="dock-pod-btn"
+              class:active={activeMenu === 'activities'}
+              onclick={() => toggleMenu('activities')}
+              title="Atividades e Jogos"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            </button>
+
+            <!-- Soundboard Button -->
+            <button
+              type="button"
+              class="dock-pod-btn soundboard-btn"
+              class:active={activeMenu === 'soundboard'}
+              onclick={() => toggleMenu('soundboard')}
+              title="Open Soundboard"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="6 3 18 3 22 9 12 22 2 9" />
+              </svg>
+              <span class="dock-tooltip">Open Soundboard</span>
+            </button>
+
+            <!-- Mais Opções ••• -->
+            <button
+              type="button"
+              class="dock-pod-btn"
+              class:active={activeMenu === 'more'}
+              onclick={() => toggleMenu('more')}
+              title="Mais Opções"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="5" cy="12" r="2" />
+                <circle cx="12" cy="12" r="2" />
+                <circle cx="19" cy="12" r="2" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Pod 3: BOTÃO VERMELHO DE DESCONECTAR (DISCORD CALL HANGUP - EXATAMENTE COMO NA IMAGEM!) -->
+          <div class="dock-pod red-hangup-pod">
+            <button
+              type="button"
+              class="dock-red-disconnect-btn"
+              onclick={() => appState.leaveVoiceChannel()}
+              title="Desconectar da chamada de voz"
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08a.99.99 0 0 1 0-1.41C3.28 8.7 7.42 7 12 7s8.72 1.7 11.71 4.67c.39.39.39 1.02 0 1.41l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.1-.7-.28-.79-.74-1.69-1.36-2.67-1.85-.33-.16-.56-.5-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Direita: Janela Popout e Tela Cheia -->
+        <div class="dock-side-cluster right">
+          <button
+            type="button"
+            class="dock-icon-circle-btn"
+            title="Abrir em Janela Flutuante (Popout)"
+            onclick={() => alert('Janela Popout aberta!')}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+              <polyline points="15 3 21 3 21 9" />
+              <line x1="10" y1="14" x2="21" y2="3" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="dock-icon-circle-btn"
+            title="Tela Inteira (Fullscreen)"
+            onclick={() => (isFullscreen = !isFullscreen)}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+            </svg>
+          </button>
         </div>
       </div>
     </div>
@@ -1187,5 +1661,601 @@
     border: 1px solid #b5bac1;
     border-radius: 3px;
     padding: 1px 3px;
+  }
+
+  /* ========================================================
+     BARRA INFERIOR FLUTUANTE GAMING DOCK (IMAGENS 1 A 5)
+     ======================================================== */
+  .voice-bottom-dock-container {
+    position: absolute;
+    bottom: 24px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    z-index: 100;
+    pointer-events: none;
+  }
+
+  .dock-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    pointer-events: auto;
+  }
+
+  /* Pílulas Superiores (Invite to Voice e Choose Activity - Imagem 1) */
+  .dock-upper-pills {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: auto;
+  }
+
+  .dock-pill-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(30, 31, 34, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(16px);
+    color: #f2f3f5;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    transition: all 0.15s ease;
+  }
+
+  .dock-pill-btn:hover {
+    background: #2b2d31;
+    border-color: rgba(255, 255, 255, 0.15);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+  }
+
+  /* Barra Principal Inferior */
+  .voice-bottom-dock-bar {
+    width: 100%;
+    max-width: 96%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    pointer-events: none;
+  }
+
+  .dock-side-cluster {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: auto;
+  }
+
+  .dock-icon-circle-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(43, 45, 49, 0.92);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    color: #dbdee1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    transition: all 0.15s ease;
+  }
+
+  .dock-icon-circle-btn:hover {
+    background: #35373c;
+    color: #ffffff;
+    transform: scale(1.06);
+  }
+
+  /* Cluster Central de Pods */
+  .dock-center-cluster {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: auto;
+  }
+
+  .dock-pod {
+    display: flex;
+    align-items: center;
+    background: #1e1f22;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 4px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.65);
+    position: relative;
+  }
+
+  .dock-pod-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    color: #dbdee1;
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.15s ease;
+  }
+
+  .dock-pod-btn:hover {
+    background: #35373c;
+    color: #ffffff;
+  }
+
+  .dock-pod-btn.active {
+    background: #35373c;
+    color: #00f59b;
+  }
+
+  /* Split Mic Button */
+  .dock-split-mic-btn {
+    display: flex;
+    align-items: center;
+    border-radius: 8px;
+    transition: background-color 0.15s;
+  }
+
+  .dock-split-mic-btn.muted {
+    background: rgba(239, 68, 68, 0.15);
+  }
+
+  .mic-main-part {
+    width: 42px;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  .mic-arrow-part {
+    width: 22px;
+    padding: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    color: #949ba4;
+  }
+
+  .mic-arrow-part:hover,
+  .mic-arrow-part.active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  /* Tooltip no Hover (Camera Unavailable / Open Soundboard - Imagem 1 e 4) */
+  .dock-tooltip {
+    position: absolute;
+    bottom: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #111214;
+    color: #dbdee1;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    padding: 6px 12px;
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.15s ease;
+  }
+
+  .camera-btn:hover .dock-tooltip,
+  .soundboard-btn:hover .dock-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(-2px);
+  }
+
+  /* BOTÃO VERMELHO DE DESCONECTAR (DISCORD CALL HANGUP - O BOTÃO PRINCIPAL!) */
+  .red-hangup-pod {
+    background: transparent;
+    border: none;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .dock-red-disconnect-btn {
+    width: 64px;
+    height: 52px;
+    background: #da373c;
+    color: #ffffff;
+    border: none;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(218, 55, 60, 0.45);
+    transition: all 0.15s ease;
+  }
+
+  .dock-red-disconnect-btn:hover {
+    background: #a1282c;
+    box-shadow: 0 8px 24px rgba(218, 55, 60, 0.65);
+    transform: translateY(-2px) scale(1.02);
+  }
+
+  .dock-red-disconnect-btn:active {
+    transform: translateY(1px) scale(0.98);
+  }
+
+  /* ========================================================
+     POPOVERS FLUTUANTES SUPERIORES (IMAGENS 2, 3, 4 E 5)
+     ======================================================== */
+  .dock-popover {
+    position: absolute;
+    bottom: 84px;
+    background: #18191c;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85);
+    z-index: 100;
+    pointer-events: auto;
+    animation: popoverSlideUp 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes popoverSlideUp {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .popover-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    margin: 8px 0;
+  }
+
+  /* 1. Popover de Áudio (Imagem 2) */
+  .audio-settings-popover {
+    width: 330px;
+    padding: 12px;
+    left: 50%;
+    transform: translateX(-65%);
+  }
+
+  .popover-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+  }
+
+  .popover-menu-item:hover {
+    background: #2b2d31;
+  }
+
+  .item-text-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .item-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f2f3f5;
+  }
+
+  .item-sub {
+    font-size: 11px;
+    color: #949ba4;
+    max-width: 260px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .item-chevron {
+    color: #949ba4;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .popover-slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+
+  .slider-header-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: #dbdee1;
+  }
+
+  .slider-val {
+    color: #949ba4;
+    font-family: monospace;
+  }
+
+  .hud-range-slider {
+    width: 100%;
+    accent-color: #5865f2;
+    cursor: pointer;
+  }
+
+  .popover-meter-row {
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .meter-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #dbdee1;
+  }
+
+  .audio-level-meter-bar {
+    display: flex;
+    gap: 3px;
+    height: 10px;
+    background: #111214;
+    border-radius: 4px;
+    padding: 2px;
+  }
+
+  .meter-pip {
+    flex: 1;
+    border-radius: 2px;
+    background: #2b2d31;
+    transition: background-color 0.1s;
+  }
+
+  .meter-pip.lit {
+    background: #23a55a;
+  }
+
+  .popover-checkbox-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #dbdee1;
+    cursor: pointer;
+  }
+
+  .popover-checkbox-row:hover {
+    background: #2b2d31;
+  }
+
+  .hud-checkbox {
+    width: 18px;
+    height: 18px;
+    accent-color: #5865f2;
+    cursor: pointer;
+  }
+
+  .popover-footer-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #dbdee1;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.12s;
+    margin-top: 4px;
+  }
+
+  .popover-footer-btn:hover {
+    background: #2b2d31;
+    color: #ffffff;
+  }
+
+  /* 2. Popover de Atividades (Imagem 3) */
+  .activities-popover {
+    width: 420px;
+    padding: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .popover-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .header-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .popover-heading {
+    font-size: 14px;
+    font-weight: 800;
+    color: #f2f3f5;
+  }
+
+  .popover-see-all-link {
+    background: transparent;
+    border: none;
+    color: #949ba4;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 0.12s;
+  }
+
+  .popover-see-all-link:hover {
+    color: #ffffff;
+  }
+
+  .activities-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  .activity-card-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 90px;
+    border-radius: 8px;
+    border: none;
+    color: #ffffff;
+    cursor: pointer;
+    padding: 6px;
+    text-align: center;
+    transition: all 0.15s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  .activity-card-item:hover {
+    transform: translateY(-3px) scale(1.04);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.6);
+  }
+
+  .act-icon {
+    font-size: 22px;
+  }
+
+  .act-name {
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.1;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .act-tag {
+    font-size: 8px;
+    font-weight: 900;
+    background: rgba(0, 0, 0, 0.35);
+    padding: 1px 4px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+
+  /* 3. Popover Soundboard (Imagem 4) */
+  .soundboard-popover {
+    width: 380px;
+    padding: 16px;
+    left: 50%;
+    transform: translateX(-40%);
+  }
+
+  .sounds-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .sound-pill-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #2b2d31;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: #dbdee1;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sound-pill-btn:hover {
+    background: #35373c;
+    color: #ffffff;
+    transform: translateY(-1px);
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+
+  .sound-pill-btn.playing {
+    background: rgba(0, 245, 155, 0.2);
+    border-color: #00f59b;
+    color: #00f59b;
+    box-shadow: 0 0 12px rgba(0, 245, 155, 0.3);
+  }
+
+  .sound-emoji {
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .sound-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 4. Popover Mais Opções (Imagem 5) */
+  .more-options-popover {
+    width: 270px;
+    padding: 10px;
+    left: 50%;
+    transform: translateX(-20%);
+  }
+
+  .popover-action-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #dbdee1;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .popover-action-item:hover {
+    background: #2b2d31;
+    color: #ffffff;
   }
 </style>
