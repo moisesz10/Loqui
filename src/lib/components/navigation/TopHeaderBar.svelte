@@ -42,7 +42,7 @@
           },
         });
       }
-      for (const channel of server.channels) {
+      for (const channel of server.channels || []) {
         if (!q || channel.name.toLowerCase().includes(q)) {
           list.push({
             id: `ch_${channel.id}`,

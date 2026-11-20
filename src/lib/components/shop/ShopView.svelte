@@ -12,14 +12,14 @@
     MONKEY_MONEY_PACKS,
   } from '../../domain/data/shop-catalog';
 
-  let activeShopTab = <'featured' | 'zip' | 'games'>('featured');
-  let searchQuery = ('');
-  let selectedCategory = ('all');
-  let selectedGame = ('Bloons TD 6');
-  let sortBy = <'popular' | 'price-asc' | 'newest'>('popular');
+  let activeShopTab = $state<'featured' | 'zip' | 'games'>('featured');
+  let searchQuery = $state('');
+  let selectedCategory = $state('all');
+  let selectedGame = $state('Bloons TD 6');
+  let sortBy = $state<'popular' | 'price-asc' | 'newest'>('popular');
 
-  let previewItem = <ShopItem | null>(null);
-  let purchaseSuccess = (false);
+  let previewItem = $state<ShopItem | null>(null);
+  let purchaseSuccess = $state(false);
 
   function openPreview(item: ShopItem) {
     previewItem = item;
