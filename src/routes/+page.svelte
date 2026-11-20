@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import ServerSidebar from '$lib/components/sidebar/ServerSidebar.svelte';
   import ChannelSidebar from '$lib/components/sidebar/ChannelSidebar.svelte';
   import ChatArea from '$lib/components/chat/ChatArea.svelte';
   import MemberList from '$lib/components/chat/MemberList.svelte';
@@ -38,7 +37,6 @@
 
   <!-- Espaço Principal de Trabalho (Abaixo da Top Bar) -->
   <div class="loqui-main-workspace">
-    <ServerSidebar />
     <ChannelSidebar />
     {#if appState.activeServerId === 'home' && appState.homeTab === 'speed'}
       <SubscriptionView />

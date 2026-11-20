@@ -4,30 +4,116 @@
   import ZipGem from '../common/ZipGem.svelte';
   import { APP_ICONS } from '../../domain/models/app-icons';
 
+  let isServerDropdownOpen = $state(false);
+
   let currentAppIcon = $derived(
     APP_ICONS.find((i) => i.id === appState.selectedAppIconId) || APP_ICONS[0]
   );
 </script>
 
 <header class="loqui-top-header" aria-label="Loqui Gaming HUD Topbar">
-  <!-- CANTO ESQUERDO: ÍCONE LOQUI + BUSCA RÁPIDA (Exatamente como na Imagem 2) -->
+  <!-- CANTO ESQUERDO: ÍCONE LOQUI + SELETOR DE ESPAÇOS + BUSCA RÁPIDA (Exatamente como na Imagem 2) -->
   <div class="top-left-section">
-    <!-- Botão de Marca Loqui (Ícone com fone verde) -->
-    <button
-      type="button"
-      class="top-brand-icon-btn"
-      class:active={appState.activeServerId === 'home'}
-      onclick={() => appState.selectHome('quests')}
-      title="Ir para o Início / Quests ({currentAppIcon.name})"
-    >
-      <div class="brand-squircle {currentAppIcon.extraClass || ''}" style={currentAppIcon.bgStyle}>
-        <LoquiLogo
-          size={24}
-          color={currentAppIcon.logoColor || '#ffffff'}
-          glow={currentAppIcon.glow ?? true}
-        />
-      </div>
-    </button>
+    <div class="brand-cluster-wrap">
+      <!-- Botão de Marca Loqui (Ícone com fone verde) -->
+      <button
+        type="button"
+        class="top-brand-icon-btn"
+        class:active={appState.activeServerId === 'home'}
+        onclick={() => {
+          if (appState.activeServerId !== 'home') {
+            appState.selectHome('quests');
+          } else {
+            isServerDropdownOpen = !isServerDropdownOpen;
+          }
+        }}
+        title="Loqui Home / Alternar Servidores ({currentAppIcon.name})"
+      >
+        <div class="brand-squircle {currentAppIcon.extraClass || ''}" style={currentAppIcon.bgStyle}>
+          <LoquiLogo
+            size={24}
+            color={currentAppIcon.logoColor || '#ffffff'}
+            glow={currentAppIcon.glow ?? true}
+          />
+        </div>
+      </button>
+
+      <!-- Botão chevron para ver servidores -->
+      <button
+        type="button"
+        class="server-selector-chevron-btn"
+        onclick={() => (isServerDropdownOpen = !isServerDropdownOpen)}
+        title="Alternar entre Home e Servidores"
+        aria-label="Alternar Servidores"
+      >
+        <span class="chevron-arrow">{isServerDropdownOpen ? '▲' : '▼'}</span>
+      </button>
+
+      {#if isServerDropdownOpen}
+        <!-- Backdrop para fechar -->
+        <div
+          class="dropdown-backdrop"
+          onclick={() => (isServerDropdownOpen = false)}
+          role="presentation"
+        ></div>
+
+        <!-- Menu Flutuante de Servidores & Início -->
+        <div class="servers-flyout-menu" role="menu">
+          <div class="flyout-header">// SELECIONAR ESPAÇO</div>
+
+          <button
+            type="button"
+            class="flyout-item"
+            class:active={appState.activeServerId === 'home'}
+            onclick={() => {
+              appState.selectHome('quests');
+              isServerDropdownOpen = false;
+            }}
+          >
+            <div class="flyout-item-icon home-icon">🏠</div>
+            <div class="flyout-item-info">
+              <span class="flyout-item-name">Início / Quests</span>
+              <span class="flyout-item-sub">Amigos, DMs e Vault</span>
+            </div>
+          </button>
+
+          <div class="flyout-divider"></div>
+          <div class="flyout-header">// SEUS SERVIDORES</div>
+
+          {#each appState.servers as server (server.id)}
+            <button
+              type="button"
+              class="flyout-item"
+              class:active={server.id === appState.activeServerId}
+              onclick={() => {
+                appState.selectServer(server.id);
+                isServerDropdownOpen = false;
+              }}
+            >
+              <div class="flyout-item-icon server-icon">{server.iconInitials}</div>
+              <div class="flyout-item-info">
+                <span class="flyout-item-name">{server.name}</span>
+                <span class="flyout-item-sub">{server.channels.length} canais</span>
+              </div>
+            </button>
+          {/each}
+
+          <div class="flyout-divider"></div>
+
+          <button
+            type="button"
+            class="flyout-add-server-btn"
+            onclick={() => {
+              isServerDropdownOpen = false;
+              appState.openCreateServer();
+            }}
+          >
+            <span class="plus-icon">+</span>
+            <span>Adicionar Novo Servidor</span>
+          </button>
+        </div>
+      {/if}
+    </div>
 
     <!-- Campo de Busca Global "Find or start a conversation" -->
     <div class="top-search-container">
@@ -160,6 +246,13 @@
     min-width: 320px;
   }
 
+  .brand-cluster-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
   .top-brand-icon-btn {
     background: transparent;
     border: none;
@@ -168,6 +261,157 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .server-selector-chevron-btn {
+    background: transparent;
+    border: none;
+    color: #64748b;
+    cursor: pointer;
+    padding: 2px 4px;
+    font-size: 9px;
+    border-radius: 4px;
+    transition: all 0.15s;
+  }
+
+  .server-selector-chevron-btn:hover {
+    color: #00f59b;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .dropdown-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 998;
+  }
+
+  .servers-flyout-menu {
+    position: absolute;
+    top: 48px;
+    left: 0;
+    z-index: 999;
+    width: 260px;
+    background: #0b0d13;
+    border: 1px solid rgba(0, 245, 155, 0.3);
+    border-radius: 12px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 245, 155, 0.15);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    animation: menuFadeIn 0.15s ease-out;
+  }
+
+  @keyframes menuFadeIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .flyout-header {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.4);
+    letter-spacing: 0.08em;
+    padding: 4px 8px;
+  }
+
+  .flyout-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    margin: 4px 0;
+  }
+
+  .flyout-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: transparent;
+    border: none;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+
+  .flyout-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .flyout-item.active {
+    background: rgba(0, 245, 155, 0.12);
+    border: 1px solid rgba(0, 245, 155, 0.3);
+  }
+
+  .flyout-item-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .home-icon {
+    background: rgba(0, 245, 155, 0.15);
+    color: #00f59b;
+    border: 1px solid rgba(0, 245, 155, 0.3);
+  }
+
+  .server-icon {
+    background: #161a22;
+    color: #cbd5e1;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .flyout-item-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .flyout-item-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f1f5f9;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .flyout-item-sub {
+    font-size: 10px;
+    color: #64748b;
+  }
+
+  .flyout-add-server-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: 1px dashed rgba(0, 245, 155, 0.3);
+    color: #00f59b;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 4px;
+    transition: all 0.15s ease;
+  }
+
+  .flyout-add-server-btn:hover {
+    background: rgba(0, 245, 155, 0.1);
+    border-color: #00f59b;
+  }
+
+  .plus-icon {
+    font-size: 16px;
+    font-weight: 800;
   }
 
   .brand-squircle {
