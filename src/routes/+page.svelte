@@ -17,6 +17,7 @@
   import EditChannelModal from '$lib/components/modals/EditChannelModal.svelte';
   import InviteFriendsModal from '$lib/components/modals/InviteFriendsModal.svelte';
   import VoiceRoomStage from '$lib/components/voice/VoiceRoomStage.svelte';
+  import AchievementToast from '$lib/components/achievements/AchievementToast.svelte';
   import { audioManager } from '$lib/services/audio-manager';
   import { appState } from '$lib/services/app-state.svelte';
 
@@ -54,6 +55,7 @@
   <AppIconsDrawer />
   <EditChannelModal />
   <InviteFriendsModal />
+  <AchievementToast />
 </div>
 
 <style>

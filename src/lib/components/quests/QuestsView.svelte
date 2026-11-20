@@ -2,8 +2,9 @@
   import { appState } from '../../services/app-state.svelte';
   import ZipGem from '../common/ZipGem.svelte';
   import LoquiLogo from '../common/LoquiLogo.svelte';
+  import AchievementsPanel from '../achievements/AchievementsPanel.svelte';
 
-  let activeTab = $state<'all' | 'claimed'>('all');
+  let activeTab = $state<'all' | 'claimed' | 'achievements'>('all');
 
   interface QuestItem {
     id: string;
@@ -293,6 +294,13 @@
         >
           Claimed Quests
         </button>
+        <button
+          class="tab-btn"
+          class:active={activeTab === 'achievements'}
+          onclick={() => (activeTab = 'achievements')}
+        >
+          🏆 Conquistas
+        </button>
       </div>
     </div>
 
@@ -310,7 +318,9 @@
 
   <!-- ÁREA DE SCROLL COM O BANNER DE VICE CITY E A GRADE COMPLETA DE QUESTS -->
   <div class="quests-scroll-area">
-    {#if activeTab === 'all'}
+    {#if activeTab === 'achievements'}
+      <AchievementsPanel />
+    {:else if activeTab === 'all'}
       <!-- BANNER SUPERIOR: GIVE LOQUI A VICE CITY MAKEOVER (Captura 1) -->
       <section class="vice-city-top-banner">
         <div class="vc-banner-left">

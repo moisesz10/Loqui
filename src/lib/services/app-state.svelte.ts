@@ -3,6 +3,7 @@ import type { Channel } from '../domain/models/channel';
 import type { ProfileLink, User, UserStatus } from '../domain/models/user';
 import type { ChatMessage } from '../domain/models/message';
 import { type AudioSettings, DEFAULT_AUDIO_SETTINGS } from '../domain/models/audio-settings';
+import { achievementService } from './achievement-service.svelte';
 
 const INITIAL_USER: User = {
   id: 'usr_me',
@@ -480,6 +481,7 @@ class AppStateManager {
       this.messages[this.activeChannelId] = [];
     }
     this.messages[this.activeChannelId] = [...this.messages[this.activeChannelId], newMessage];
+    achievementService.trackMessageSent();
   }
 
   openSettings(
@@ -575,6 +577,9 @@ class AppStateManager {
   }
 
   updateProfile(updates: Partial<User>): void {
+    if (updates.gamesLiked && updates.gamesLiked.length > (this.currentUser.gamesLiked?.length || 0)) {
+      achievementService.trackGameAdded(updates.gamesLiked.length - (this.currentUser.gamesLiked?.length || 0));
+    }
     this.currentUser = {
       ...this.currentUser,
       ...updates,
@@ -663,6 +668,7 @@ class AppStateManager {
     this.servers = [...this.servers, newServer];
     this.selectServer(newServer.id);
     this.closeCreateServer();
+    achievementService.trackServerJoined();
   }
 
   updateAudioSettings(settings: Partial<AudioSettings>): void {
