@@ -24,9 +24,9 @@ export interface User {
   readonly displayNameStyle?: string;
   readonly orbs?: number;
   readonly zip?: number;
-  readonly isMuted: boolean;
-  readonly isDeafened: boolean;
-  readonly isSpeaking: boolean;
+  readonly isMuted?: boolean;
+  readonly isDeafened?: boolean;
+  readonly isSpeaking?: boolean;
   readonly isSpeedSubscriber?: boolean;
   readonly speedTier?: SpeedTier;
   readonly profileLinks?: ProfileLink[];

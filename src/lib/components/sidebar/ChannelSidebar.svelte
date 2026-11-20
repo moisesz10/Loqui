@@ -211,14 +211,53 @@
         </div>
         <div class="channel-group">
           {#each appState.activeServer?.channels.filter((c) => c.type === 'text') || [] as channel (channel.id)}
-            <button
-              class="channel-btn"
-              class:active={channel.id === appState.activeChannelId}
-              onclick={() => appState.selectChannel(channel)}
-            >
-              <span class="channel-icon">#</span>
-              <span class="channel-name">{channel.name}</span>
-            </button>
+            <div class="channel-item-wrap" class:active={channel.id === appState.activeChannelId}>
+              <button
+                type="button"
+                class="channel-btn"
+                class:active={channel.id === appState.activeChannelId}
+                onclick={() => appState.selectChannel(channel)}
+              >
+                <span class="channel-icon">#</span>
+                <span class="channel-name">{channel.name}</span>
+              </button>
+
+              <div class="channel-actions-hover">
+                <!-- Convidar Amigos -->
+                <button
+                  type="button"
+                  class="chan-action-btn"
+                  title="Criar Convite"
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    appState.openInviteModal(channel.id);
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="8.5" cy="7" r="4" />
+                    <line x1="20" y1="8" x2="20" y2="14" />
+                    <line x1="23" y1="11" x2="17" y2="11" />
+                  </svg>
+                </button>
+
+                <!-- Editar Canal (Gear) -->
+                <button
+                  type="button"
+                  class="chan-action-btn"
+                  title="Editar Canal"
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    appState.openEditChannel(channel.id);
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
           {/each}
         </div>
       </div>
@@ -248,50 +287,125 @@
         </div>
         <div class="channel-group">
           {#each appState.activeServer?.channels.filter((c) => c.type === 'voice') || [] as channel (channel.id)}
-            <button
-              class="channel-btn voice"
-              class:in-call={channel.id === appState.activeVoiceChannelId}
-              onclick={() => appState.selectChannel(channel)}
-            >
-              <svg
-                class="channel-icon-svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
+            <div class="channel-item-wrap voice-item-wrap" class:in-call={channel.id === appState.activeVoiceChannelId}>
+              <button
+                type="button"
+                class="channel-btn voice"
+                class:in-call={channel.id === appState.activeVoiceChannelId}
+                onclick={() => {
+                  appState.selectChannel(channel);
+                  appState.toggleVoiceChat(true);
+                }}
               >
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              </svg>
-              <span class="channel-name">{channel.name}</span>
-            </button>
-
-            <!-- Se o usuário atual estiver neste canal de voz, mostra ele aqui -->
-            {#if channel.id === appState.activeVoiceChannelId}
-              <div class="connected-user-row">
-                <div class="avatar-ring" class:speaking={appState.currentUser.isSpeaking}>
-                  <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar" />
-                </div>
-                <span class="user-name">{appState.currentUser.displayName}</span>
-                {#if appState.currentUser.isMuted}
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#ef4444"
-                    stroke-width="2"
-                  >
-                    <line x1="2" y1="2" x2="22" y2="22" />
-                    <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
-                    <path d="M5 10v2a7 7 0 0 0 12 5" />
-                    <line x1="12" y1="19" x2="12" y2="22" />
-                    <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
-                  </svg>
+                <svg
+                  class="channel-icon-svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                </svg>
+                <span class="channel-name">{channel.name}</span>
+                {#if channel.name === 'Jogos'}
+                  <span class="voice-channel-time">18:38</span>
                 {/if}
+              </button>
+
+              <!-- Três Ações no Hover do Canal de Voz (EXATAMENTE COMO NA IMAGEM 1) -->
+              <div class="channel-actions-hover voice-actions">
+                <!-- 1. Ícone de Chat de Texto (Imagem 1) -->
+                <button
+                  type="button"
+                  class="chan-action-btn"
+                  title="Abrir Chat de Texto"
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    appState.selectChannel(channel);
+                    appState.toggleVoiceChat(true);
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
+                  </svg>
+                </button>
+
+                <!-- 2. Ícone de Convidar Amigos 👤+ (Imagem 1) -->
+                <button
+                  type="button"
+                  class="chan-action-btn"
+                  title="Convidar para o Canal"
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    appState.openInviteModal(channel.id);
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="8.5" cy="7" r="4" />
+                    <line x1="20" y1="8" x2="20" y2="14" />
+                    <line x1="23" y1="11" x2="17" y2="11" />
+                  </svg>
+                </button>
+
+                <!-- 3. Ícone de Configurações ⚙️ (Editar Canal - Imagem 1) -->
+                <button
+                  type="button"
+                  class="chan-action-btn"
+                  title="Editar Canal"
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    appState.openEditChannel(channel.id);
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Usuários Conectados neste Canal de Voz (Imagem 6) -->
+            {#if channel.name === 'Jogos' || channel.id === appState.activeVoiceChannelId}
+              <div class="connected-users-sublist">
+                <!-- MACABRO com badge SKIN -->
+                <div class="connected-user-row">
+                  <div class="avatar-ring speaking">
+                    <img src="https://api.dicebear.com/7.x/bottts/svg?seed=macabro" alt="MACABRO" class="mini-avatar" />
+                  </div>
+                  <span class="user-name">MACABRO</span>
+                  <span class="user-tag-skin">SKIN</span>
+                </div>
+
+                <!-- Moisés com badge CS2 -->
+                <div class="connected-user-row">
+                  <div class="avatar-ring">
+                    <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar" />
+                  </div>
+                  <span class="user-name">{appState.currentUser.displayName}</span>
+                  <span class="user-tag-cs">CS2</span>
+                  {#if appState.currentUser.isMuted}
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#ef4444"
+                      stroke-width="2"
+                    >
+                      <line x1="2" y1="2" x2="22" y2="22" />
+                      <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
+                      <path d="M5 10v2a7 7 0 0 0 12 5" />
+                      <line x1="12" y1="19" x2="12" y2="22" />
+                      <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
+                    </svg>
+                  {/if}
+                </div>
               </div>
             {/if}
           {/each}
@@ -390,6 +504,95 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
+  }
+
+  .channel-item-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border-radius: 6px;
+    transition: background 0.15s ease;
+  }
+
+  .channel-item-wrap:hover {
+    background-color: #262934;
+  }
+
+  .channel-item-wrap.active {
+    background-color: #2e3340;
+  }
+
+  .channel-actions-hover {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: none;
+    align-items: center;
+    gap: 3px;
+    background: #262934;
+    padding-left: 4px;
+    border-radius: 4px;
+  }
+
+  .channel-item-wrap.active .channel-actions-hover {
+    background: #2e3340;
+  }
+
+  .channel-item-wrap:hover .channel-actions-hover {
+    display: flex;
+  }
+
+  .chan-action-btn {
+    background: transparent;
+    border: none;
+    color: #949ba4;
+    cursor: pointer;
+    padding: 3px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.12s;
+  }
+
+  .chan-action-btn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .voice-channel-time {
+    font-size: 11px;
+    color: #949ba4;
+    margin-left: auto;
+    font-weight: 600;
+  }
+
+  .connected-users-sublist {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 4px;
+  }
+
+  .user-tag-skin {
+    background: linear-gradient(135deg, #06b6d4, #3b82f6);
+    color: #ffffff;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-left: 2px;
+  }
+
+  .user-tag-cs {
+    background: #f59e0b;
+    color: #000000;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-left: 2px;
   }
 
   .channel-btn {

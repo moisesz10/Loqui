@@ -41,35 +41,79 @@ const INITIAL_USER: User = {
 const INITIAL_SERVERS: Server[] = [
   {
     id: 'srv_1',
-    name: 'CS2 & Valorant Squad',
-    iconInitials: 'CS',
+    name: '🔥 INIMIGOS DO CS 2 🔥',
+    iconInitials: '🔥',
     channels: [
-      { id: 'ch_1', name: 'geral', type: 'text', topic: 'Conversas gerais e memes' },
-      { id: 'ch_2', name: 'táticas-ranked', type: 'text', topic: 'Lineups e estratégias' },
-      { id: 'ch_3', name: '🔊 Sala 1 - Competitivo', type: 'voice', connectedUsers: [] },
-      { id: 'ch_4', name: '🔊 Sala 2 - Casual / Duo', type: 'voice', connectedUsers: [] },
+      { id: 'ch_1', name: 'geral', type: 'text', topic: 'Let everyone know how to use this channel!' },
+      { id: 'ch_2', name: 'music-play', type: 'text', topic: 'Comandos de música e bots' },
+      { id: 'ch_3', name: 'monza', type: 'text', topic: 'Canal do monza' },
+      {
+        id: 'ch_voice_jogos',
+        name: 'Jogos',
+        type: 'voice',
+        connectedUsers: [
+          {
+            id: 'usr_macabro',
+            username: 'macabro',
+            displayName: 'MACABRO',
+            avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=macabro',
+            status: 'online',
+            isMuted: false,
+            isDeafened: false,
+            isSpeaking: true,
+          },
+          INITIAL_USER,
+        ],
+      },
+      { id: 'ch_voice_gta', name: 'gta', type: 'voice', connectedUsers: [] },
+      { id: 'ch_voice_thehunter', name: 'TheHunter', type: 'voice', connectedUsers: [] },
     ],
     members: [
       INITIAL_USER,
       {
-        id: 'usr_2',
-        username: 'fallen_fan',
-        displayName: 'FallenFan',
-        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=fallen',
+        id: 'usr_macabro',
+        username: 'macabro',
+        displayName: 'MACABRO',
+        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=macabro',
         status: 'online',
         isMuted: false,
         isDeafened: false,
-        isSpeaking: false,
+        isSpeaking: true,
       },
       {
-        id: 'usr_3',
-        username: 'shadow_ninja',
-        displayName: 'ShadowNinja',
-        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=ninja',
+        id: 'usr_anderson',
+        username: 'anderson85ps',
+        displayName: 'Anderson Silva',
+        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=anderson',
+        status: 'online',
+      },
+      {
+        id: 'usr_nunes',
+        username: 'dev_nunes',
+        displayName: 'Nunes',
+        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=nunes',
+        status: 'online',
+      },
+      {
+        id: 'usr_depax',
+        username: 'iae_depax',
+        displayName: 'DEPAX',
+        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=depax',
+        status: 'online',
+      },
+      {
+        id: 'usr_eobrad',
+        username: 'cobrad6823',
+        displayName: 'EoBrad',
+        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=eobrad',
         status: 'idle',
-        isMuted: true,
-        isDeafened: false,
-        isSpeaking: false,
+      },
+      {
+        id: 'usr_monza',
+        username: 'monza#4138',
+        displayName: 'monza',
+        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=monza',
+        status: 'offline',
       },
     ],
   },
@@ -109,10 +153,10 @@ class AppStateManager {
         id: 'msg_1',
         channelId: 'ch_1',
         author: {
-          id: 'usr_2',
-          username: 'fallen_fan',
-          displayName: 'FallenFan',
-          avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=fallen',
+          id: 'usr_anderson',
+          username: 'anderson85ps',
+          displayName: 'Anderson Silva',
+          avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=anderson',
           status: 'online',
           isMuted: false,
           isDeafened: false,
@@ -129,6 +173,48 @@ class AppStateManager {
         content:
           'Exatamente! Ele usa Rust + Svelte com Tauri. Menos de 50MB de RAM e 0% de uso de CPU.',
         createdAt: new Date(Date.now() - 1000 * 60 * 5),
+      },
+    ],
+    ch_voice_jogos: [
+      {
+        id: 'msg_v1',
+        channelId: 'ch_voice_jogos',
+        author: {
+          id: 'usr_anderson',
+          username: 'anderson85ps',
+          displayName: 'Anderson Silva',
+          avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=anderson',
+          status: 'online',
+        },
+        content:
+          'https://www.threads.com/@yasmin_cu_3/post/DV2GHwTKeLv?xmt=AQF0Bmbc2yLBJs0kUqxurPdpb1Z5TsvtL4ATat rH1lJ1EbRBMp7qbcsm3kYKiB3QZhAuvbo&slof=1',
+        createdAt: new Date(Date.now() - 1000 * 60 * 120),
+      },
+      {
+        id: 'msg_v2',
+        channelId: 'ch_voice_jogos',
+        author: {
+          id: 'usr_anderson',
+          username: 'anderson85ps',
+          displayName: 'Anderson Silva',
+          avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=anderson',
+          status: 'online',
+        },
+        content: '🎬 Vídeo do TikTok compartilhado',
+        createdAt: new Date(Date.now() - 1000 * 60 * 60),
+      },
+      {
+        id: 'msg_v3',
+        channelId: 'ch_voice_jogos',
+        author: {
+          id: 'usr_macabro',
+          username: 'macabro',
+          displayName: 'MACABRO',
+          avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=macabro',
+          status: 'online',
+        },
+        content: '@Moisés Stream Request: Counter-Strike 2',
+        createdAt: new Date(Date.now() - 1000 * 60 * 10),
       },
     ],
   });
@@ -165,6 +251,18 @@ class AppStateManager {
   selectedBadgeId = $state<string>('game-time');
   isViceCityThemeActive = $state<boolean>(false);
 
+  // Estados de Edição de Canal (Edit Channel Modal - Imagens 2, 3, 4)
+  isEditChannelOpen = $state<boolean>(false);
+  editingChannelId = $state<string | null>(null);
+  editingChannelTab = $state<'overview' | 'invites' | 'integrations'>('overview');
+
+  // Modal de Convite de Amigos (Invite Friends Modal - Imagem 5)
+  isInviteModalOpen = $state<boolean>(false);
+  inviteTargetChannelId = $state<string | null>(null);
+
+  // Chat de Texto no Canal de Voz ("E UM TEXTO DO LADO" - Imagem 6)
+  isVoiceChatOpen = $state<boolean>(true);
+
   get activeServer(): Server | undefined {
     return this.servers.find((s) => s.id === this.activeServerId);
   }
@@ -181,6 +279,15 @@ class AppStateManager {
     if (!this.activeVoiceChannelId) return undefined;
     for (const server of this.servers) {
       const found = server.channels.find((c) => c.id === this.activeVoiceChannelId);
+      if (found) return found;
+    }
+    return undefined;
+  }
+
+  get editingChannel(): Channel | undefined {
+    if (!this.editingChannelId) return undefined;
+    for (const server of this.servers) {
+      const found = server.channels.find((c) => c.id === this.editingChannelId);
       if (found) return found;
     }
     return undefined;
@@ -227,6 +334,59 @@ class AppStateManager {
     this.isAppIconDrawerOpen = open !== undefined ? open : !this.isAppIconDrawerOpen;
   }
 
+  openEditChannel(channelId: string, tab: 'overview' | 'invites' | 'integrations' = 'overview'): void {
+    this.editingChannelId = channelId;
+    this.editingChannelTab = tab;
+    this.isEditChannelOpen = true;
+  }
+
+  closeEditChannel(): void {
+    this.isEditChannelOpen = false;
+    this.editingChannelId = null;
+  }
+
+  setEditingChannelTab(tab: 'overview' | 'invites' | 'integrations'): void {
+    this.editingChannelTab = tab;
+  }
+
+  updateChannel(channelId: string, updates: Partial<Channel>): void {
+    this.servers = this.servers.map((srv) => ({
+      ...srv,
+      channels: srv.channels.map((ch) => (ch.id === channelId ? { ...ch, ...updates } : ch)),
+    }));
+  }
+
+  deleteChannel(channelId: string): void {
+    this.servers = this.servers.map((srv) => ({
+      ...srv,
+      channels: srv.channels.filter((ch) => ch.id !== channelId),
+    }));
+    if (this.activeChannelId === channelId) {
+      const activeSrv = this.activeServer;
+      if (activeSrv && activeSrv.channels.length > 0) {
+        this.activeChannelId = activeSrv.channels[0].id;
+      }
+    }
+    if (this.activeVoiceChannelId === channelId) {
+      this.activeVoiceChannelId = null;
+    }
+    this.closeEditChannel();
+  }
+
+  openInviteModal(channelId?: string): void {
+    this.inviteTargetChannelId = channelId || this.activeChannelId;
+    this.isInviteModalOpen = true;
+  }
+
+  closeInviteModal(): void {
+    this.isInviteModalOpen = false;
+    this.inviteTargetChannelId = null;
+  }
+
+  toggleVoiceChat(open?: boolean): void {
+    this.isVoiceChatOpen = open !== undefined ? open : !this.isVoiceChatOpen;
+  }
+
   addProfileLink(link: Omit<ProfileLink, 'id'>): { success: boolean; reason?: string } {
     const currentLinks = this.currentUser.profileLinks || [];
     const maxAllowed = this.currentUser.speedTier === 'speed_pro' ? 6 : 3;
@@ -262,10 +422,10 @@ class AppStateManager {
   }
 
   selectChannel(channel: Channel): void {
-    if (channel.type === 'text') {
-      this.activeChannelId = channel.id;
-    } else if (channel.type === 'voice') {
+    this.activeChannelId = channel.id;
+    if (channel.type === 'voice') {
       this.joinVoiceChannel(channel.id);
+      this.isVoiceChatOpen = true;
     }
   }
 
