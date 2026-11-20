@@ -442,6 +442,18 @@ class AppStateManager {
 
   leaveVoiceChannel(): void {
     this.activeVoiceChannelId = null;
+    this.isVoiceChatOpen = false;
+
+    // Se estiver visualizando o canal de voz, volta para o canal de texto do servidor (ex: geral)
+    if (this.activeChannel?.type === 'voice') {
+      const currentServer =
+        this.activeServer ||
+        this.servers.find((s) => s.channels.some((c) => c.id === this.activeChannelId));
+      const textChannel = currentServer?.channels.find((c) => c.type === 'text');
+      if (textChannel) {
+        this.activeChannelId = textChannel.id;
+      }
+    }
   }
 
   toggleMute(): void {

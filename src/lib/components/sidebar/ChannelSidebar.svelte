@@ -198,8 +198,12 @@
                 class="channel-btn voice"
                 class:in-call={channel.id === appState.activeVoiceChannelId}
                 onclick={() => {
-                  appState.selectChannel(channel);
-                  appState.toggleVoiceChat(true);
+                  if (channel.id === appState.activeVoiceChannelId) {
+                    appState.leaveVoiceChannel();
+                  } else {
+                    appState.selectChannel(channel);
+                    appState.toggleVoiceChat(true);
+                  }
                 }}
               >
                 <svg
@@ -304,30 +308,32 @@
                   <span class="user-tag-skin">SKIN</span>
                 </div>
 
-                <!-- Moisés com badge CS2 -->
-                <div class="connected-user-row">
-                  <div class="avatar-ring">
-                    <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar" />
+                <!-- Moisés com badge CS2 (Apenas enquanto estiver conectado na chamada) -->
+                {#if channel.id === appState.activeVoiceChannelId}
+                  <div class="connected-user-row">
+                    <div class="avatar-ring">
+                      <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar" />
+                    </div>
+                    <span class="user-name">{appState.currentUser.displayName}</span>
+                    <span class="user-tag-cs">CS2</span>
+                    {#if appState.currentUser.isMuted}
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#ef4444"
+                        stroke-width="2"
+                      >
+                        <line x1="2" y1="2" x2="22" y2="22" />
+                        <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
+                        <path d="M5 10v2a7 7 0 0 0 12 5" />
+                        <line x1="12" y1="19" x2="12" y2="22" />
+                        <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
+                      </svg>
+                    {/if}
                   </div>
-                  <span class="user-name">{appState.currentUser.displayName}</span>
-                  <span class="user-tag-cs">CS2</span>
-                  {#if appState.currentUser.isMuted}
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="#ef4444"
-                      stroke-width="2"
-                    >
-                      <line x1="2" y1="2" x2="22" y2="22" />
-                      <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
-                      <path d="M5 10v2a7 7 0 0 0 12 5" />
-                      <line x1="12" y1="19" x2="12" y2="22" />
-                      <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
-                    </svg>
-                  {/if}
-                </div>
+                {/if}
               </div>
             {/if}
           {/each}
@@ -469,11 +475,8 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   }
 
-  .channel-item-wrap.active .channel-actions-hover {
-    background: #11141c;
-    border-color: rgba(0, 245, 155, 0.2);
-  }
-
+  .channel-item-wrap.active .channel-actions-hover,
+  .channel-item-wrap.in-call .channel-actions-hover,
   .channel-item-wrap:hover .channel-actions-hover {
     display: flex;
   }
