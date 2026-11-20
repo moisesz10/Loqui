@@ -12,7 +12,7 @@
 </script>
 
 <header class="loqui-top-header" aria-label="Loqui Gaming HUD Topbar">
-  <!-- 1. ESQUERDA: MARCA LOQUI + NAVEGAÇÃO PRINCIPAL (Friends, Speed, Shop, Quests, DMs) -->
+  <!-- 1. ESQUERDA: MARCA LOQUI + PERFIL DO USUÁRIO + NAVEGAÇÃO PRINCIPAL -->
   <div class="top-nav-primary-cluster">
     <!-- Botão de Marca Loqui -->
     <button
@@ -24,14 +24,83 @@
     >
       <div class="brand-squircle {currentAppIcon.extraClass || ''}" style={currentAppIcon.bgStyle}>
         <LoquiLogo
-          size={24}
+          size={26}
           color={currentAppIcon.logoColor || '#ffffff'}
           glow={currentAppIcon.glow ?? true}
         />
       </div>
     </button>
 
-    <!-- NAVEGAÇÃO HORIZONTAL NO TOPO DO APP (Conforme solicitado) -->
+    <!-- PERFIL DO USUÁRIO NO LADO ESQUERDO (Identidade Gamer) -->
+    <div class="top-left-user-pod">
+      <button
+        type="button"
+        class="top-user-pill"
+        onclick={() => (appState.isUserPopoutOpen = !appState.isUserPopoutOpen)}
+        title="Abrir menu de perfil de {appState.currentUser.displayName}"
+      >
+        <div class="user-avatar-mini-wrap">
+          <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar-img" />
+          <span class="user-status-dot {appState.currentUser.status}"></span>
+        </div>
+        <div class="user-name-col">
+          <span class="user-name-short">{appState.currentUser.displayName}</span>
+          <span class="user-status-label">Online</span>
+        </div>
+      </button>
+
+      <!-- Controles Rápidos de Microfone e Fone Integrados ao Perfil -->
+      <div class="top-quick-audio-cluster" aria-label="Controles Rápidos de Comunicação">
+        <button
+          type="button"
+          class="top-icon-action-btn"
+          class:danger-active={appState.currentUser.isMuted}
+          onclick={() => appState.toggleMute()}
+          title={appState.currentUser.isMuted ? 'Desmutar Microfone' : 'Mutar Microfone'}
+        >
+          {#if appState.currentUser.isMuted}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="2" y1="2" x2="22" y2="22" />
+              <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
+              <path d="M5 10v2a7 7 0 0 0 12 5" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+              <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
+            </svg>
+          {:else}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+            </svg>
+          {/if}
+        </button>
+
+        <button
+          type="button"
+          class="top-icon-action-btn"
+          class:danger-active={appState.currentUser.isDeafened}
+          onclick={() => appState.toggleDeafen()}
+          title={appState.currentUser.isDeafened ? 'Desativar Fone' : 'Ensurdecer'}
+        >
+          {#if appState.currentUser.isDeafened}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="2" y1="2" x2="22" y2="22" />
+              <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
+            </svg>
+          {:else}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+              <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+            </svg>
+          {/if}
+        </button>
+      </div>
+    </div>
+
+    <!-- Divisor vertical discreto -->
+    <div class="top-nav-cluster-separator"></div>
+
+    <!-- NAVEGAÇÃO HORIZONTAL NO TOPO DO APP -->
     <nav class="top-main-nav-links" aria-label="Navegação Principal do Loqui">
       <!-- 👥 Friends -->
       <button
@@ -218,115 +287,55 @@
     {/if}
   </div>
 
-  <!-- 3. DIREITA: TELEMETRIA + ZIP VAULT + PERFIL -->
+  <!-- 3. DIREITA: CONFIGURAÇÕES + ZIP VAULT + TELEMETRIA -->
   <div class="top-right-section">
-    <!-- Telemetria Ultra-Light Loqui -->
-    <div class="top-perf-pill" title="Loqui Ultra-light Engine Performance">
-      <span class="perf-glow-dot"></span>
-      <span class="perf-stats">34 MB • 12ms</span>
-    </div>
+    <!-- Botão de Configurações do Loqui -->
+    <button
+      type="button"
+      class="top-settings-icon-btn"
+      onclick={() => appState.openSettings('appearance')}
+      title="Configurações do Loqui"
+    >
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </svg>
+    </button>
 
-    <!-- Pílula de Saldo do Zip Vault (Imagem 2) -->
+    <!-- Pílula de Saldo do Zip Vault -->
     <button
       type="button"
       class="top-zip-pill"
       onclick={() => appState.setHomeTab('shop')}
       title="Seu saldo de Zip - Clique para acessar a Loja e Vault"
     >
-      <ZipGem size={15} glow={true} />
+      <ZipGem size={16} glow={true} />
       <span class="zip-amount">{appState.currentUser.zip ?? 0}</span>
       <span class="zip-tag">ZIP</span>
     </button>
 
-    <!-- Mini Perfil do Usuário com Status -->
-    <button
-      type="button"
-      class="top-user-pill"
-      onclick={() => (appState.isUserPopoutOpen = !appState.isUserPopoutOpen)}
-      title="Abrir menu de perfil de {appState.currentUser.displayName}"
-    >
-      <div class="user-avatar-mini-wrap">
-        <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar-img" />
-        <span class="user-status-dot {appState.currentUser.status}"></span>
-      </div>
-      <span class="user-name-short">{appState.currentUser.displayName}</span>
-    </button>
-
-    <!-- Controles Rápidos de Áudio e Configurações (Acesso Permanente) -->
-    <div class="top-quick-audio-cluster" aria-label="Controles Rápidos de Comunicação">
-      <button
-        type="button"
-        class="top-icon-action-btn"
-        class:danger-active={appState.currentUser.isMuted}
-        onclick={() => appState.toggleMute()}
-        title={appState.currentUser.isMuted ? 'Desmutar Microfone' : 'Mutar Microfone'}
-      >
-        {#if appState.currentUser.isMuted}
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="2" y1="2" x2="22" y2="22" />
-            <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
-            <path d="M5 10v2a7 7 0 0 0 12 5" />
-            <line x1="12" y1="19" x2="12" y2="22" />
-            <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
-          </svg>
-        {:else}
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-            <line x1="12" y1="19" x2="12" y2="22" />
-          </svg>
-        {/if}
-      </button>
-
-      <button
-        type="button"
-        class="top-icon-action-btn"
-        class:danger-active={appState.currentUser.isDeafened}
-        onclick={() => appState.toggleDeafen()}
-        title={appState.currentUser.isDeafened ? 'Desativar Fone' : 'Ensurdecer'}
-      >
-        {#if appState.currentUser.isDeafened}
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="2" y1="2" x2="22" y2="22" />
-            <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
-          </svg>
-        {:else}
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
-            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
-          </svg>
-        {/if}
-      </button>
-
-      <button
-        type="button"
-        class="top-icon-action-btn"
-        onclick={() => appState.openSettings('appearance')}
-        title="Configurações do Loqui"
-      >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-        </svg>
-      </button>
+    <!-- Telemetria Ultra-Light Loqui -->
+    <div class="top-perf-pill" title="Loqui Ultra-light Engine Performance">
+      <span class="perf-glow-dot"></span>
+      <span class="perf-stats">34 MB • 12ms</span>
     </div>
   </div>
 </header>
 
 <style>
   .loqui-top-header {
-    height: 52px;
+    height: 60px;
     width: 100%;
     background-color: #07080b;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 16px;
+    padding: 0 18px;
     flex-shrink: 0;
     user-select: none;
     z-index: 1000;
-    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
     gap: 16px;
   }
 
@@ -376,13 +385,13 @@
     background: transparent;
     border: none;
     color: #94a3b8;
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 600;
-    padding: 7px 12px;
-    border-radius: 8px;
+    padding: 8px 14px;
+    border-radius: 9px;
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
@@ -681,23 +690,23 @@
     gap: 6px;
     background: rgba(0, 245, 155, 0.06);
     border: 1px solid rgba(0, 245, 155, 0.2);
-    padding: 3px 8px;
-    border-radius: 6px;
+    padding: 5px 11px;
+    border-radius: 8px;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
+    font-size: 11.5px;
     color: #cbd5e1;
   }
 
   .perf-glow-dot {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
     background-color: #00f59b;
     border-radius: 50%;
-    box-shadow: 0 0 8px #00f59b;
+    box-shadow: 0 0 10px #00f59b;
   }
 
   .perf-stats {
-    font-size: 11px;
+    font-size: 11.5px;
     color: #cbd5e1;
   }
 
@@ -706,10 +715,10 @@
     border: 1px solid rgba(0, 245, 155, 0.4);
     box-shadow: 0 0 14px rgba(0, 245, 155, 0.15);
     border-radius: 20px;
-    padding: 4px 12px;
+    padding: 5px 14px;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
     cursor: pointer;
     transition: all 0.2s ease;
   }
@@ -734,13 +743,38 @@
     color: #94a3b8;
   }
 
-  /* Mini Perfil */
+  /* POD DE USUÁRIO NO TOPO ESQUERDO */
+  .top-left-user-pod {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    padding: 3px 6px 3px 3px;
+    transition: all 0.15s ease;
+  }
+
+  .top-left-user-pod:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(0, 245, 155, 0.25);
+  }
+
+  .top-nav-cluster-separator {
+    width: 1px;
+    height: 28px;
+    background: rgba(255, 255, 255, 0.1);
+    margin: 0 4px;
+    flex-shrink: 0;
+  }
+
+  /* Perfil do Usuário */
   .top-user-pill {
     display: flex;
     align-items: center;
-    gap: 8px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 9px;
+    background: transparent;
+    border: none;
     padding: 3px 8px 3px 4px;
     border-radius: 20px;
     cursor: pointer;
@@ -748,14 +782,14 @@
   }
 
   .top-user-pill:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(0, 245, 155, 0.3);
+    background: rgba(255, 255, 255, 0.06);
   }
 
   .user-avatar-mini-wrap {
     position: relative;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
   }
 
   .mini-avatar-img {
@@ -763,14 +797,15 @@
     height: 100%;
     border-radius: 50%;
     display: block;
+    object-fit: cover;
   }
 
   .user-status-dot {
     position: absolute;
     bottom: -1px;
     right: -1px;
-    width: 8px;
-    height: 8px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     border: 1.5px solid #07080b;
   }
@@ -780,20 +815,34 @@
   .user-status-dot.idle { background-color: #f59e0b; }
   .user-status-dot.offline { background-color: #64748b; }
 
-  .user-name-short {
-    font-size: 12px;
-    font-weight: 700;
-    color: #f1f5f9;
+  .user-name-col {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    line-height: 1.1;
   }
 
-  /* Controles Rápidos de Áudio (Mic, Fone, Settings) */
+  .user-name-short {
+    font-size: 13px;
+    font-weight: 700;
+    color: #f1f5f9;
+    letter-spacing: -0.01em;
+  }
+
+  .user-status-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: #10b981;
+  }
+
+  /* Controles Rápidos de Áudio (Mic, Fone) */
   .top-quick-audio-cluster {
     display: flex;
     align-items: center;
-    gap: 4px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 20px;
+    gap: 3px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
     padding: 2px 4px;
   }
 
@@ -801,8 +850,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
     border: none;
     background: transparent;
@@ -812,17 +861,39 @@
   }
 
   .top-icon-action-btn:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.1);
     color: #ffffff;
   }
 
   .top-icon-action-btn.danger-active {
-    background: rgba(239, 68, 68, 0.18);
+    background: rgba(239, 68, 68, 0.2);
     color: #f87171;
   }
 
   .top-icon-action-btn.danger-active:hover {
-    background: rgba(239, 68, 68, 0.3);
+    background: rgba(239, 68, 68, 0.35);
     color: #ffffff;
+  }
+
+  /* Botão de Configurações no Lado Direito */
+  .top-settings-icon-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.04);
+    color: #94a3b8;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .top-settings-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    transform: translateY(-1px);
   }
 </style>
