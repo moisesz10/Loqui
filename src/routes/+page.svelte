@@ -18,6 +18,7 @@
   import VoiceRoomStage from '$lib/components/voice/VoiceRoomStage.svelte';
   import AchievementToast from '$lib/components/achievements/AchievementToast.svelte';
   import TopHeaderBar from '$lib/components/navigation/TopHeaderBar.svelte';
+  import FriendsView from '$lib/components/friends/FriendsView.svelte';
   import { audioManager } from '$lib/services/audio-manager';
   import { appState } from '$lib/services/app-state.svelte';
 
@@ -37,8 +38,12 @@
 
   <!-- Espaço Principal de Trabalho (Abaixo da Top Bar) -->
   <div class="loqui-main-workspace">
-    <ChannelSidebar />
-    {#if appState.activeServerId === 'home' && appState.homeTab === 'speed'}
+    {#if appState.activeServerId !== 'home' || appState.homeTab === 'dms'}
+      <ChannelSidebar />
+    {/if}
+    {#if appState.activeServerId === 'home' && appState.homeTab === 'friends'}
+      <FriendsView />
+    {:else if appState.activeServerId === 'home' && appState.homeTab === 'speed'}
       <SubscriptionView />
     {:else if appState.activeServerId === 'home' && appState.homeTab === 'quests'}
       <QuestsView />
