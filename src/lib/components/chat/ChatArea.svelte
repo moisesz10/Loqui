@@ -82,6 +82,7 @@
       <input
         type="text"
         placeholder={`Enviar mensagem em #${appState.activeChannel?.name || 'chat'}`}
+        aria-label={`Mensagem para o canal #${appState.activeChannel?.name || 'chat'}`}
         bind:value={inputContent}
         onkeydown={handleKeydown}
       />

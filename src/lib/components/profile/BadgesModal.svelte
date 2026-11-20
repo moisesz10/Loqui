@@ -223,6 +223,8 @@
   }
 </script>
 
+<svelte:window onkeydown={(e) => e.key === 'Escape' && appState.closeBadgesModal()} />
+
 {#if appState.isBadgesModalOpen}
   <div class="badges-backdrop" onclick={() => appState.closeBadgesModal()} role="presentation">
     <!-- svelte-ignore a11y_click_events_have_key_events -->

@@ -56,6 +56,8 @@
   }
 </script>
 
+<svelte:window onkeydown={(e) => e.key === 'Escape' && appState.closeInviteModal()} />
+
 {#if appState.isInviteModalOpen}
   <!-- Backdrop -->
   <div
@@ -65,7 +67,7 @@
   ></div>
 
   <!-- Modal de Convite (Conforme Imagem 5) -->
-  <div class="invite-modal" role="dialog" aria-label="Convidar amigos">
+  <div class="invite-modal" role="dialog" aria-modal="true" aria-label="Convidar amigos">
     <!-- Cabeçalho -->
     <header class="invite-header">
       <div class="invite-title-col">

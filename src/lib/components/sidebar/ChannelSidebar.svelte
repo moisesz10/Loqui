@@ -138,6 +138,7 @@
                   type="button"
                   class="chan-action-btn"
                   title="Criar Convite"
+                  aria-label="Criar Convite para #{channel.name}"
                   onclick={(e) => {
                     e.stopPropagation();
                     appState.openInviteModal(channel.id);
@@ -156,6 +157,7 @@
                   type="button"
                   class="chan-action-btn"
                   title="Editar Canal"
+                  aria-label="Editar Canal #{channel.name}"
                   onclick={(e) => {
                     e.stopPropagation();
                     appState.openEditChannel(channel.id);
@@ -238,6 +240,7 @@
                     type="button"
                     class="chan-action-btn leave-red-action"
                     title="Desconectar do Canal"
+                    aria-label="Desconectar do Canal {channel.name}"
                     onclick={(e) => {
                       e.stopPropagation();
                       appState.leaveVoiceChannel();
@@ -254,6 +257,7 @@
                   type="button"
                   class="chan-action-btn"
                   title="Abrir Chat de Texto"
+                  aria-label="Abrir Chat de Texto de {channel.name}"
                   onclick={(e) => {
                     e.stopPropagation();
                     appState.selectChannel(channel);
@@ -270,6 +274,7 @@
                   type="button"
                   class="chan-action-btn"
                   title="Convidar para o Canal"
+                  aria-label="Convidar para o Canal {channel.name}"
                   onclick={(e) => {
                     e.stopPropagation();
                     appState.openInviteModal(channel.id);
@@ -288,6 +293,7 @@
                   type="button"
                   class="chan-action-btn"
                   title="Editar Canal"
+                  aria-label="Editar Canal {channel.name}"
                   onclick={(e) => {
                     e.stopPropagation();
                     appState.openEditChannel(channel.id);

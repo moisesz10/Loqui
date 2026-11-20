@@ -61,6 +61,8 @@
   }
 </script>
 
+<svelte:window onkeydown={(e) => e.key === 'Escape' && appState.closeEditChannel()} />
+
 {#if appState.isEditChannelOpen && channel}
   <!-- Backdrop -->
   <div
@@ -70,7 +72,7 @@
   ></div>
 
   <!-- Modal de Edição de Canal (Conforme Imagens 2, 3 e 4) -->
-  <div class="edit-channel-modal" role="dialog" aria-label="Editar Canal">
+  <div class="edit-channel-modal" role="dialog" aria-modal="true" aria-label="Editar Canal">
     <!-- Coluna Esquerda: Navegação -->
     <aside class="modal-nav-sidebar">
       <div class="nav-channel-header">

@@ -49,6 +49,7 @@
       class="icon-button"
       class:active-red={appState.currentUser.isMuted}
       onclick={() => appState.toggleMute()}
+      aria-label={appState.currentUser.isMuted ? 'Desmutar Microfone' : 'Mutar Microfone'}
       title={appState.currentUser.isMuted ? 'Desmutar Microfone' : 'Mutar Microfone'}
     >
       {#if appState.currentUser.isMuted}
@@ -87,6 +88,7 @@
       class="icon-button"
       class:active-red={appState.currentUser.isDeafened}
       onclick={() => appState.toggleDeafen()}
+      aria-label={appState.currentUser.isDeafened ? 'Desativar Áudio' : 'Ensurdecer'}
       title={appState.currentUser.isDeafened ? 'Desativar Áudio' : 'Ensurdecer'}
     >
       {#if appState.currentUser.isDeafened}
@@ -124,6 +126,7 @@
     <button
       class="icon-button"
       onclick={() => appState.openSettings()}
+      aria-label="Configurações de Áudio e Atalhos"
       title="Configurações de Áudio e Atalhos"
     >
       <svg

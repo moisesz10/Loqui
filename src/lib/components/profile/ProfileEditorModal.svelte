@@ -37,6 +37,8 @@
   }
 </script>
 
+<svelte:window onkeydown={(e) => e.key === 'Escape' && appState.closeProfileEditor()} />
+
 {#if appState.isProfileEditorOpen}
   <div class="editor-backdrop" onclick={() => appState.closeProfileEditor()} role="presentation">
     <!-- svelte-ignore a11y_click_events_have_key_events -->

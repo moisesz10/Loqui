@@ -1163,4 +1163,61 @@
     opacity: 1;
     color: #00f59b;
   }
+
+  /* Responsividade para Viewports Compactos / Split-screen Gamer */
+  @media (max-width: 1280px) {
+    .loqui-top-header {
+      padding: 0 12px;
+      gap: 10px;
+    }
+
+    .top-nav-primary-cluster {
+      gap: 10px;
+    }
+
+    .top-main-nav-links {
+      gap: 4px;
+    }
+
+    .top-search-input-mock {
+      width: 160px;
+    }
+
+    .search-text-placeholder {
+      font-size: 11px;
+    }
+  }
+
+  @media (max-width: 1080px) {
+    .top-user-name {
+      display: none;
+    }
+
+    .top-main-nav-links .top-nav-link span:not(.dms-online-count):not(.serv-icon) {
+      display: none;
+    }
+
+    .speed-pill-tag {
+      display: none;
+    }
+
+    .dropdown-chevron {
+      display: none;
+    }
+
+    .top-search-input-mock {
+      width: 40px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .search-text-placeholder,
+    .top-search-kbd {
+      display: none;
+    }
+
+    .top-perf-pill .perf-stats {
+      font-size: 11px;
+    }
+  }
 </style>
