@@ -1,10 +1,12 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
   import LoquiLogo from '../common/LoquiLogo.svelte';
+  import ZipGem from '../common/ZipGem.svelte';
   import { APP_ICONS } from '../../domain/models/app-icons';
 
   type BillingCycle = 'monthly' | 'yearly';
   let billingCycle = $state<BillingCycle>('monthly');
+  let activeSpeedTab = $state<'home' | 'whats-new' | 'best-of-speed' | 'plans' | 'compare'>('home');
 
   function handleSubscribe(tier: 'speed' | 'speed_pro') {
     appState.toggleSpeedSubscription(tier);
@@ -35,7 +37,89 @@
 </script>
 
 <div class="subscription-page">
-  <!-- 1. Hero Banner Superior com Gradiente (Conforme Captura 1) -->
+  <!-- Sub-navegação Superior (Conforme Capturas 2 a 5) -->
+  <nav class="speed-subnav-bar">
+    <div class="subnav-left">
+      <div class="subnav-logo">
+        <LoquiLogo size={22} glow={true} />
+      </div>
+      <div class="subnav-tabs">
+        <button
+          class="subnav-tab-btn"
+          class:active={activeSpeedTab === 'home'}
+          onclick={() => (activeSpeedTab = 'home')}
+        >
+          Home
+        </button>
+        <button
+          class="subnav-tab-btn"
+          class:active={activeSpeedTab === 'whats-new'}
+          onclick={() => (activeSpeedTab = 'whats-new')}
+        >
+          What's New
+        </button>
+        <button
+          class="subnav-tab-btn"
+          class:active={activeSpeedTab === 'best-of-speed'}
+          onclick={() => (activeSpeedTab = 'best-of-speed')}
+        >
+          Best of Speed
+        </button>
+        <button
+          class="subnav-tab-btn"
+          class:active={activeSpeedTab === 'plans'}
+          onclick={() => {
+            activeSpeedTab = 'plans';
+            scrollToPlans();
+          }}
+        >
+          Plans
+        </button>
+        <button
+          class="subnav-tab-btn"
+          class:active={activeSpeedTab === 'compare'}
+          onclick={() => (activeSpeedTab = 'compare')}
+        >
+          Compare
+        </button>
+      </div>
+    </div>
+
+    <div class="subnav-right">
+      <button
+        class="subnav-app-icons-btn"
+        title="Change in-app icon"
+        onclick={() => appState.toggleAppIconDrawer(true)}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+        <span>App Icons</span>
+      </button>
+
+      <button class="subnav-wishlist-btn" title="Lista de Desejos" onclick={() => alert('Lista de Desejos')}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+        </svg>
+      </button>
+
+      <button class="subnav-gift-btn" onclick={() => (isGiftModalOpen = true)}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="20 12 20 22 4 22 4 12" />
+          <rect x="2" y="7" width="20" height="5" />
+          <line x1="12" y1="22" x2="12" y2="7" />
+          <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+          <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+        </svg>
+        <span>Gift Speed</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 1. Hero Banner Superior com Gradiente (Conforme Captura 1 e 2) -->
   <header class="speed-hero-banner">
     <div class="hero-bg-shapes">
       <div class="shape shape-1"></div>
@@ -270,6 +354,179 @@
     </div>
   </section>
 
+  <!-- SEÇÃO WHAT'S NEW (Conforme Capturas 2 e 3) -->
+  <section class="whats-new-section">
+    <h2 class="speed-section-title">WHAT'S NEW</h2>
+
+    <!-- Card 1: Call of Duty MW4 Blueprint -->
+    <div class="cod-featured-card">
+      <div class="cod-info-col">
+        <div class="cod-brand-badge">
+          <span class="cod-tag">CALL OF DUTY</span>
+          <span class="mw4-tag">MODERN WARFARE 4</span>
+        </div>
+        <h3 class="cod-headline">Bring Speed to your loadout</h3>
+        <p class="cod-subtext">
+          Get the exclusive blueprint for Call of Duty: Modern Warfare 4 made just for Speed members.
+        </p>
+        <button
+          class="unlock-offer-btn"
+          onclick={() => alert('Resgatando blueprint exclusiva de Call of Duty MW4!')}
+        >
+          Unlock Offer
+        </button>
+      </div>
+
+      <!-- Arte Gráfica da Sniper Rifle com Acabamento Cósmico/Obsidiana Roxa -->
+      <div class="cod-weapon-art">
+        <div class="weapon-glow-halo"></div>
+        <div class="weapon-graphic-wrap">
+          <span class="weapon-big-icon">🎯 ━╤デ╦︻</span>
+          <span class="blueprint-camo-badge">PURPLE OBSIDIAN BLUEPRINT</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cards Lado a Lado: Vice City Makeover & Win more Zip with Speed -->
+    <div class="duo-feature-grid">
+      <!-- Card 2: Vice City Makeover -->
+      <div class="speed-duo-card vice-city-card">
+        <div class="duo-art-box vc-art-box">
+          <div class="vc-mini-preview">
+            <span class="vc-mock-chip">🌆 GTA VI</span>
+            <span class="vc-mock-chip neon">VICE CITY</span>
+          </div>
+        </div>
+        <div class="duo-body">
+          <h4 class="duo-heading">Give Loqui a Vice City Makeover</h4>
+          <p class="duo-copy">
+            Speed members get to keep the Vice City Theme for longer. Promoted by Rockstar Games,
+            available to everyone through December 13 and to Speed members (excluding Speed Basic)
+            through February 20.
+            <a href="#learn" onclick={() => appState.toggleViceCityTheme()}>Learn more</a>
+          </p>
+          <button class="duo-action-btn" onclick={() => appState.toggleViceCityTheme()}>
+            Try it out
+          </button>
+        </div>
+      </div>
+
+      <!-- Card 3: Win more Zip with Speed (Com as Esmeraldas Zip!) -->
+      <div class="speed-duo-card zip-multiplier-card">
+        <div class="duo-art-box zip-art-box">
+          <div class="three-gems-cluster">
+            <ZipGem size={38} glow={true} />
+            <ZipGem size={48} glow={true} />
+            <ZipGem size={38} glow={true} />
+          </div>
+        </div>
+        <div class="duo-body">
+          <h4 class="duo-heading">Win more Zip with Speed</h4>
+          <p class="duo-copy">
+            Turn your wins into mega wins with 1.2x rewards when you subscribe to Speed. Cancel anytime.
+          </p>
+          <button class="duo-action-btn" onclick={() => appState.setHomeTab('quests')}>
+            Take me there
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO BEST OF SPEED (Conforme Capturas 4 e 5) -->
+  <section class="best-of-speed-section">
+    <h2 class="speed-section-title">BEST OF SPEED</h2>
+
+    <!-- Card A: Show off your style -->
+    <div class="feature-wide-card style-card">
+      <div class="wide-info">
+        <h3 class="wide-title">Show off your style</h3>
+        <p class="wide-desc">
+          Add an animated avatar, profile theme, banner image, and more.
+        </p>
+        <button class="wide-action-btn" onclick={() => appState.openProfileEditor()}>
+          Take me there
+        </button>
+      </div>
+
+      <div class="wide-art style-cards-stack">
+        <div class="profile-card-layer l1"><span>Moisés</span></div>
+        <div class="profile-card-layer l2"><span>Melody</span></div>
+      </div>
+    </div>
+
+    <!-- Card B: Make this place your space -->
+    <div class="feature-wide-card space-card">
+      <div class="wide-art app-space-mock">
+        <div class="app-window-shell">
+          <div class="window-nav-dots">
+            <span class="w-dot red"></span>
+            <span class="w-dot yellow"></span>
+            <span class="w-dot green"></span>
+          </div>
+          <div class="window-mock-content">
+            <div class="mock-chan-list">
+              <span class="chan-pill active"># geral</span>
+              <span class="chan-pill"># clipes</span>
+            </div>
+            <div class="mock-chat-preview">
+              <span class="chat-msg-mock">GG Buddies ✦ Loqui Speed</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wide-info">
+        <h3 class="wide-title">Make this place your space</h3>
+        <p class="wide-desc">
+          Choose from 20+ color app themes and custom app icons.
+        </p>
+        <div class="space-actions-row">
+          <button class="wide-action-btn" onclick={() => appState.openSettings('appearance')}>
+            Take me there
+          </button>
+          <button class="wide-action-btn secondary-btn-space" onclick={() => appState.toggleAppIconDrawer(true)}>
+            Preview Icons
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cards Grid C e D (Captura 5) -->
+    <div class="duo-feature-grid">
+      <!-- Card C: Up your emoji game -->
+      <div class="speed-duo-card emoji-perk-card">
+        <div class="duo-art-box emoji-explosion-art">
+          <div class="burst-emojis">
+            <span class="burst-item b1">+1</span>
+            <span class="burst-item b2">💜</span>
+            <span class="burst-item b3">😃</span>
+          </div>
+        </div>
+        <div class="duo-body">
+          <h4 class="duo-heading">Up your emoji game</h4>
+          <p class="duo-copy">Hype, roast, and meme with custom emoji anywhere.</p>
+        </div>
+      </div>
+
+      <!-- Card D: No limits, all fun -->
+      <div class="speed-duo-card limits-card">
+        <div class="duo-art-box space-mascot-art">
+          <div class="mascot-flight">
+            <span class="space-piggy">👨‍🚀 🚀 🌌</span>
+            <span class="live-tag">LIVE 4K 60FPS</span>
+          </div>
+        </div>
+        <div class="duo-body">
+          <h4 class="duo-heading">No limits, all fun</h4>
+          <p class="duo-copy">
+            Upload larger files and stream in HD up to 4K 60FPS.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- 3. Seção: Favorite Speed Perks (Conforme Capturas 2 e 3) -->
   <section class="favorite-perks-section">
     <h2 class="section-heading">Favorite Speed Perks</h2>
@@ -331,8 +588,8 @@
         </div>
       </div>
 
-      <!-- Perk 4: Custom App Icons (21 Temas com nossa logo de Headset) -->
-      <div class="perk-card">
+      <!-- Perk 4: Custom App Icons (24 Temas com nossa logo de Headset) -->
+      <button type="button" class="perk-card clickable-perk" onclick={() => appState.toggleAppIconDrawer(true)}>
         <div class="perk-preview-box">
           <div class="app-icons-carousel-mock">
             {#each APP_ICONS.slice(0, 7) as ic (ic.id)}
@@ -343,13 +600,13 @@
           </div>
         </div>
         <div class="perk-content">
-          <h3 class="perk-title">Custom App Icons (21 Temas)</h3>
+          <h3 class="perk-title">Custom App Icons (24 Temas)</h3>
           <p class="perk-desc">
-            Personalize o ícone do Loqui na barra lateral e no desktop com 21 estilos incríveis com
-            nossa logo de headset.
+            Personalize o ícone do Loqui na barra lateral e no desktop com 24 estilos incríveis com
+            nossa logo de headset. Clique para abrir o seletor.
           </p>
         </div>
-      </div>
+      </button>
 
       <!-- Perk 5: Unlimited Super Reactions -->
       <div class="perk-card">
@@ -728,6 +985,565 @@
     color: #f2f3f5;
     padding-bottom: 90px;
     position: relative;
+  }
+
+  /* BARRA DE SUB-NAVEGAÇÃO SUPERIOR (Capturas 2 a 5) */
+  .speed-subnav-bar {
+    width: 100%;
+    height: 48px;
+    background-color: #0c0d0f;
+    border-bottom: 1px solid #1e2024;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .subnav-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .subnav-logo {
+    display: flex;
+    align-items: center;
+  }
+
+  .subnav-tabs {
+    display: flex;
+    gap: 6px;
+  }
+
+  .subnav-tab-btn {
+    background: transparent;
+    border: none;
+    color: #949ba4;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .subnav-tab-btn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .subnav-tab-btn.active {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .subnav-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .subnav-app-icons-btn {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 6px;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .subnav-app-icons-btn:hover {
+    background: rgba(16, 185, 129, 0.25);
+    border-color: #34d399;
+    color: #ffffff;
+  }
+
+  .subnav-wishlist-btn {
+    background: transparent;
+    border: none;
+    color: #949ba4;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+  }
+
+  .subnav-wishlist-btn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .subnav-gift-btn {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+    padding: 6px 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .subnav-gift-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  /* SEÇÕES WHAT'S NEW & BEST OF SPEED (Capturas 2 a 5) */
+  .whats-new-section,
+  .best-of-speed-section {
+    width: 100%;
+    max-width: 1000px;
+    padding: 40px 24px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .speed-section-title {
+    font-size: 26px;
+    font-weight: 900;
+    color: #ffffff;
+    text-align: center;
+    letter-spacing: 0.5px;
+    margin: 0 0 10px 0;
+  }
+
+  /* COD FEATURED CARD */
+  .cod-featured-card {
+    background: #181920;
+    border: 1px solid #2b2d38;
+    border-radius: 16px;
+    padding: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  @media (max-width: 860px) {
+    .cod-featured-card {
+      flex-direction: column;
+    }
+  }
+
+  .cod-info-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 480px;
+  }
+
+  .cod-brand-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .cod-tag {
+    color: #949ba4;
+  }
+
+  .mw4-tag {
+    color: #fbbf24;
+  }
+
+  .cod-headline {
+    font-size: 24px;
+    font-weight: 900;
+    color: #ffffff;
+    margin: 0;
+  }
+
+  .cod-subtext {
+    font-size: 14px;
+    color: #949ba4;
+    line-height: 1.5;
+    margin: 0 0 12px 0;
+  }
+
+  .unlock-offer-btn {
+    align-self: flex-start;
+    background: #2b2d31;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    border: none;
+    border-radius: 6px;
+    padding: 10px 20px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .unlock-offer-btn:hover {
+    background: #3c3f47;
+  }
+
+  .cod-weapon-art {
+    position: relative;
+    width: 320px;
+    height: 140px;
+    background: radial-gradient(circle, #3b1054 0%, #0d0617 100%);
+    border-radius: 12px;
+    border: 1px solid #6b21a8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 0 20px rgba(168, 85, 247, 0.3);
+  }
+
+  .weapon-big-icon {
+    font-size: 32px;
+    color: #c084fc;
+    filter: drop-shadow(0 0 10px #a855f7);
+  }
+
+  .blueprint-camo-badge {
+    font-size: 9px;
+    font-weight: 800;
+    color: #e9d5ff;
+    letter-spacing: 1px;
+    margin-top: 8px;
+  }
+
+  /* DUO FEATURE GRID */
+  .duo-feature-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 768px) {
+    .duo-feature-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .speed-duo-card {
+    background: #181920;
+    border: 1px solid #2b2d38;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  }
+
+  .duo-art-box {
+    height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .vc-art-box {
+    background: linear-gradient(135deg, #4a044e 0%, #831843 100%);
+  }
+
+  .vc-mini-preview {
+    display: flex;
+    gap: 8px;
+  }
+
+  .vc-mock-chip {
+    background: rgba(0, 0, 0, 0.5);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 6px 12px;
+    border-radius: 6px;
+  }
+
+  .vc-mock-chip.neon {
+    background: #ec4899;
+    box-shadow: 0 0 10px #ec4899;
+  }
+
+  .zip-art-box {
+    background: radial-gradient(circle, #064e3b 0%, #09131d 100%);
+  }
+
+  .three-gems-cluster {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .emoji-explosion-art {
+    background: radial-gradient(circle, #3b1054 0%, #110722 100%);
+  }
+
+  .burst-emojis {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 32px;
+  }
+
+  .burst-item.b1 {
+    font-size: 26px;
+    font-weight: 900;
+    color: #c084fc;
+  }
+
+  .space-mascot-art {
+    background: radial-gradient(circle, #172554 0%, #030712 100%);
+    position: relative;
+  }
+
+  .mascot-flight {
+    font-size: 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .live-tag {
+    font-size: 9px;
+    font-weight: 800;
+    background: #ef4444;
+    color: #ffffff;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .duo-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .duo-heading {
+    font-size: 18px;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0;
+  }
+
+  .duo-copy {
+    font-size: 13px;
+    color: #949ba4;
+    line-height: 1.5;
+    margin: 0 0 10px 0;
+  }
+
+  .duo-copy a {
+    color: #818cf8;
+    text-decoration: underline;
+  }
+
+  .duo-action-btn {
+    align-self: flex-start;
+    background: #2b2d31;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    cursor: pointer;
+  }
+
+  .duo-action-btn:hover {
+    background: #3c3f47;
+  }
+
+  /* WIDE CARDS BEST OF SPEED */
+  .feature-wide-card {
+    background: #181920;
+    border: 1px solid #2b2d38;
+    border-radius: 16px;
+    padding: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  @media (max-width: 860px) {
+    .feature-wide-card {
+      flex-direction: column;
+    }
+  }
+
+  .wide-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .wide-title {
+    font-size: 22px;
+    font-weight: 900;
+    color: #ffffff;
+    margin: 0;
+  }
+
+  .wide-desc {
+    font-size: 14px;
+    color: #949ba4;
+    line-height: 1.5;
+    margin: 0 0 12px 0;
+  }
+
+  .wide-action-btn {
+    align-self: flex-start;
+    background: #2b2d31;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 18px;
+    cursor: pointer;
+  }
+
+  .wide-action-btn:hover {
+    background: #3c3f47;
+  }
+
+  .space-actions-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .secondary-btn-space {
+    background: rgba(16, 185, 129, 0.2);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+  }
+
+  .secondary-btn-space:hover {
+    background: rgba(16, 185, 129, 0.35);
+    color: #ffffff;
+  }
+
+  .clickable-perk {
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+
+  .clickable-perk:hover {
+    transform: translateY(-2px);
+    border-color: rgba(16, 185, 129, 0.4);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  }
+
+  .style-cards-stack {
+    position: relative;
+    width: 220px;
+    height: 130px;
+  }
+
+  .profile-card-layer {
+    position: absolute;
+    width: 140px;
+    height: 90px;
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  }
+
+  .profile-card-layer.l1 {
+    background: linear-gradient(135deg, #10b981, #065f46);
+    top: 0;
+    left: 0;
+    z-index: 1;
+  }
+
+  .profile-card-layer.l2 {
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    top: 24px;
+    left: 60px;
+    z-index: 2;
+  }
+
+  .app-space-mock {
+    width: 280px;
+    height: 130px;
+    background: #0f1015;
+    border-radius: 10px;
+    padding: 8px;
+    border: 1px solid #282a35;
+  }
+
+  .window-nav-dots {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+
+  .w-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+  .w-dot.red { background: #ef4444; }
+  .w-dot.yellow { background: #eab308; }
+  .w-dot.green { background: #22c55e; }
+
+  .window-mock-content {
+    display: flex;
+    gap: 8px;
+  }
+
+  .mock-chan-list {
+    width: 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .chan-pill {
+    font-size: 8px;
+    color: #949ba4;
+    padding: 2px 4px;
+    border-radius: 3px;
+  }
+
+  .chan-pill.active {
+    background: #232733;
+    color: #ffffff;
+  }
+
+  .mock-chat-preview {
+    flex: 1;
+    background: #171922;
+    border-radius: 4px;
+    padding: 6px;
+  }
+
+  .chat-msg-mock {
+    font-size: 9px;
+    color: #c084fc;
+    font-weight: 700;
   }
 
   /* 1. Hero Banner */

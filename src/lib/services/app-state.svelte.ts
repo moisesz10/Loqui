@@ -155,6 +155,7 @@ class AppStateManager {
   isCreateServerOpen = $state<boolean>(false);
   pingMs = $state<number>(14);
   selectedAppIconId = $state<string>('default');
+  isAppIconDrawerOpen = $state<boolean>(false);
 
   // Estados dos Menus e Modais de Perfil & Badges
   isUserPopoutOpen = $state<boolean>(false);
@@ -220,6 +221,10 @@ class AppStateManager {
 
   setAppIcon(iconId: string): void {
     this.selectedAppIconId = iconId;
+  }
+
+  toggleAppIconDrawer(open?: boolean): void {
+    this.isAppIconDrawerOpen = open !== undefined ? open : !this.isAppIconDrawerOpen;
   }
 
   addProfileLink(link: Omit<ProfileLink, 'id'>): { success: boolean; reason?: string } {

@@ -13,6 +13,7 @@
   import UserProfilePopout from '$lib/components/profile/UserProfilePopout.svelte';
   import ProfileEditorModal from '$lib/components/profile/ProfileEditorModal.svelte';
   import BadgesModal from '$lib/components/profile/BadgesModal.svelte';
+  import AppIconsDrawer from '$lib/components/subscriptions/AppIconsDrawer.svelte';
   import { audioManager } from '$lib/services/audio-manager';
   import { appState } from '$lib/services/app-state.svelte';
 
@@ -45,6 +46,7 @@
   <UserProfilePopout />
   <ProfileEditorModal />
   <BadgesModal />
+  <AppIconsDrawer />
 </div>
 
 <style>

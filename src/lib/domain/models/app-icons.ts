@@ -5,9 +5,11 @@ export interface AppIconDefinition {
   readonly logoColor?: string;
   readonly glow?: boolean;
   readonly extraClass?: string;
+  readonly isLimited?: boolean;
 }
 
 export const APP_ICONS: AppIconDefinition[] = [
+  // Linha 1
   {
     id: 'default',
     name: 'Padrão (Blurple / Esmeralda)',
@@ -27,6 +29,8 @@ export const APP_ICONS: AppIconDefinition[] = [
     logoColor: '#000000',
     extraClass: 'manga-burst',
   },
+
+  // Linha 2
   {
     id: 'matte',
     name: 'Matte Slate',
@@ -46,6 +50,8 @@ export const APP_ICONS: AppIconDefinition[] = [
     bgStyle: 'background: linear-gradient(135deg, #67e8f9 0%, #f472b6 100%);',
     logoColor: '#ffffff',
   },
+
+  // Linha 3
   {
     id: 'pirate-wood',
     name: 'Woodland Plank',
@@ -67,6 +73,8 @@ export const APP_ICONS: AppIconDefinition[] = [
     logoColor: '#ffffff',
     glow: true,
   },
+
+  // Linha 4
   {
     id: 'galaxy',
     name: 'Space Nebula',
@@ -76,7 +84,7 @@ export const APP_ICONS: AppIconDefinition[] = [
   },
   {
     id: 'cotton-candy',
-    name: 'Cotton Candy',
+    name: 'Cotton Candy Pastel',
     bgStyle: 'background: linear-gradient(135deg, #bae6fd 0%, #fbcfe8 100%);',
     logoColor: '#ffffff',
   },
@@ -86,6 +94,8 @@ export const APP_ICONS: AppIconDefinition[] = [
     bgStyle: 'background: linear-gradient(135deg, #e0f2fe 0%, #f472b6 100%);',
     logoColor: '#ffffff',
   },
+
+  // Linha 5
   {
     id: 'holographic',
     name: 'Holographic',
@@ -107,6 +117,8 @@ export const APP_ICONS: AppIconDefinition[] = [
     logoColor: '#34d399',
     glow: true,
   },
+
+  // Linha 6
   {
     id: 'trippy',
     name: 'Hypnotic Waves',
@@ -127,6 +139,14 @@ export const APP_ICONS: AppIconDefinition[] = [
     logoColor: '#ffffff',
     glow: true,
   },
+
+  // Linha 7
+  {
+    id: 'classic-white',
+    name: 'Inverted White',
+    bgStyle: 'background: #ffffff; border: 2px solid #10b981;',
+    logoColor: '#10b981',
+  },
   {
     id: 'midnight-stars',
     name: 'Starry Sky',
@@ -140,11 +160,28 @@ export const APP_ICONS: AppIconDefinition[] = [
     bgStyle: 'background: linear-gradient(135deg, #f97316 0%, #eab308 100%);',
     logoColor: '#ffffff',
   },
+
+  // Linha 8
+  {
+    id: 'pride-dark',
+    name: 'Dark Pride',
+    bgStyle: 'background: #111214; border: 2px solid #ec4899;',
+    logoColor: '#f43f5e',
+    glow: true,
+  },
   {
     id: 'pride',
     name: 'Pride Rainbow',
     bgStyle:
       'background: linear-gradient(180deg, #ef4444 0%, #f97316 20%, #eab308 40%, #10b981 60%, #3b82f6 80%, #8b5cf6 100%);',
     logoColor: '#ffffff',
+  },
+  {
+    id: 'vice-city',
+    name: 'GTA VI Vice City',
+    bgStyle: 'background: linear-gradient(135deg, #d946ef 0%, #06b6d4 100%);',
+    logoColor: '#ffffff',
+    glow: true,
+    isLimited: true,
   },
 ];

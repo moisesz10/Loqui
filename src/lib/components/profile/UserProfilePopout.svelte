@@ -115,7 +115,7 @@
       <div class="user-identity-card">
         <div class="name-row">
           <span class="user-display-name">{appState.currentUser.displayName}</span>
-          <span class="identity-emoji">🪨</span>
+          <span class="identity-emoji">🌙</span>
         </div>
         <div class="handle-row">
           <span class="username-tag">{appState.currentUser.username} • Z</span>
@@ -169,16 +169,24 @@
         </button>
       </div>
 
-      <!-- Coleção de Jogos (Game Collection - Conforme Captura 1) -->
-      <div class="game-collection-card">
+      <!-- Coleção de Jogos (Game Collection - Conforme Captura 5) -->
+      <button type="button" class="game-collection-card" onclick={() => appState.openSettings('registered-games')}>
         <span class="gc-title">Game Collection</span>
         <div class="gc-covers-row">
-          <div class="mini-cover cover-arknights" title="Arknights Endfield">🦊</div>
-          <div class="mini-cover cover-elden" title="Elden Ring">🗡️</div>
-          <div class="mini-cover cover-pubg" title="PUBG">🪖</div>
-          <div class="mini-cover cover-more" title="Mais 8 jogos">+8</div>
+          <div class="mini-cover cover-anime" title="Arknights Endfield / Honkai">
+            <img src="https://images.unsplash.com/photo-1578632767115-351597cf2477?w=80&auto=format&fit=crop&q=80" alt="Arknights" class="cover-img" />
+          </div>
+          <div class="mini-cover cover-fantasy" title="Elden Ring">
+            <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=80&auto=format&fit=crop&q=80" alt="Elden Ring" class="cover-img" />
+          </div>
+          <div class="mini-cover cover-tactical" title="PUBG Battlegrounds">
+            <img src="https://images.unsplash.com/photo-1542751371-adc38448a05e?w=80&auto=format&fit=crop&q=80" alt="PUBG" class="cover-img" />
+          </div>
+          <div class="mini-cover cover-more-shield" title="Mais 8 jogos">
+            <span>+8</span>
+          </div>
         </div>
-      </div>
+      </button>
 
       <div class="popout-divider"></div>
 
@@ -628,18 +636,26 @@
 
   .game-collection-card {
     background: #111214;
+    border: none;
+    width: 100%;
     border-radius: 8px;
     padding: 10px 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 10px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .game-collection-card:hover {
+    background: #18191c;
   }
 
   .gc-title {
     font-size: 12px;
     font-weight: 700;
-    color: #949ba4;
+    color: #dbdee1;
   }
 
   .gc-covers-row {
@@ -649,21 +665,34 @@
   }
 
   .mini-cover {
-    width: 24px;
-    height: 24px;
-    border-radius: 4px;
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
     background: #2b2d31;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
   }
 
-  .cover-more {
+  .cover-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .cover-more-shield {
+    background: #1e1f22;
+    border: 1.5px solid #b91c1c;
+    box-shadow: inset 0 0 4px rgba(220, 38, 38, 0.3);
+  }
+
+  .cover-more-shield span {
     font-size: 10px;
-    font-weight: 800;
-    color: #f2f3f5;
-    background: #78350f;
+    font-weight: 900;
+    color: #ef4444;
+    letter-spacing: -0.5px;
   }
 
   .popout-divider {
