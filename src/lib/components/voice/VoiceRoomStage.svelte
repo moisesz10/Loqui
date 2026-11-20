@@ -1,5 +1,6 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
+  import { soundboardService, SOUNDBOARD_SOUNDS } from '../../services/soundboard-service';
 
   let textMessageInput = $state('');
   let showLeaveButton = $state(false);
@@ -25,15 +26,6 @@
     { id: 'street', name: 'STREET FIGHTER', bg: 'linear-gradient(135deg, #f97316, #9a3412)', tag: 'Fight', icon: '🥋' },
   ];
 
-  const SUGGESTED_SOUNDS = [
-    { id: 'droga', icon: '🚬', label: 'droga' },
-    { id: 'brasil', icon: '🇧🇷', label: 'brasil' },
-    { id: 'comecou', icon: '🤠', label: 'começoouu' },
-    { id: 'ruim', icon: '🤪', label: 'Ruim do jeito que eu sou' },
-    { id: 'nao_mato', icon: '😎', label: 'nao mato porra nenhuma' },
-    { id: 'tomar_no_cu', icon: '😂', label: 'Tem que tomar no cu' },
-  ];
-
   function toggleMenu(menu: 'audio' | 'activities' | 'soundboard' | 'more') {
     activeMenu = activeMenu === menu ? 'none' : menu;
   }
@@ -48,24 +40,7 @@
       if (lastPlayedSound === soundId) lastPlayedSound = null;
     }, 1200);
 
-    try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(320, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(640, ctx.currentTime + 0.15);
-      gain.gain.setValueAtTime(0.3, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.35);
-    } catch {
-      // Audio fallback
-    }
+    soundboardService.play(soundId);
   }
 
   function handleSendVoiceMessage() {
@@ -402,13 +377,13 @@
           </div>
 
           <div class="sounds-grid">
-            {#each SUGGESTED_SOUNDS as snd (snd.id)}
+            {#each SOUNDBOARD_SOUNDS as snd (snd.id)}
               <button
                 type="button"
                 class="sound-pill-btn"
                 class:playing={lastPlayedSound === snd.id}
                 onclick={() => playSoundboard(snd.id)}
-                title="Tocar som na sala de voz"
+                title="{snd.description || 'Tocar som na sala de voz'}"
               >
                 <span class="sound-emoji">{snd.icon}</span>
                 <span class="sound-title">{snd.label}</span>
