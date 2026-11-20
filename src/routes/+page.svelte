@@ -16,6 +16,7 @@
   import EditChannelModal from '$lib/components/modals/EditChannelModal.svelte';
   import InviteFriendsModal from '$lib/components/modals/InviteFriendsModal.svelte';
   import VoiceRoomStage from '$lib/components/voice/VoiceRoomStage.svelte';
+  import FloatingVoiceHUD from '$lib/components/voice/FloatingVoiceHUD.svelte';
   import AchievementToast from '$lib/components/achievements/AchievementToast.svelte';
   import TopHeaderBar from '$lib/components/navigation/TopHeaderBar.svelte';
   import FriendsView from '$lib/components/friends/FriendsView.svelte';
@@ -67,9 +68,24 @@
   <EditChannelModal />
   <InviteFriendsModal />
   <AchievementToast />
+  <FloatingVoiceHUD />
 </div>
 
 <style>
+  .loqui-main-workspace > :global(*) {
+    animation: workspaceFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes workspaceFadeIn {
+    from {
+      opacity: 0.85;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
   :global(:root),
   :global([data-theme='midnight']),
   :global([data-theme='emerald-onyx']) {
