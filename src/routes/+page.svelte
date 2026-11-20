@@ -18,6 +18,7 @@
   import InviteFriendsModal from '$lib/components/modals/InviteFriendsModal.svelte';
   import VoiceRoomStage from '$lib/components/voice/VoiceRoomStage.svelte';
   import AchievementToast from '$lib/components/achievements/AchievementToast.svelte';
+  import TopHeaderBar from '$lib/components/navigation/TopHeaderBar.svelte';
   import { audioManager } from '$lib/services/audio-manager';
   import { appState } from '$lib/services/app-state.svelte';
 
@@ -32,20 +33,27 @@
 </script>
 
 <div class="loqui-app-layout">
-  <ServerSidebar />
-  <ChannelSidebar />
-  {#if appState.activeServerId === 'home' && appState.homeTab === 'speed'}
-    <SubscriptionView />
-  {:else if appState.activeServerId === 'home' && appState.homeTab === 'quests'}
-    <QuestsView />
-  {:else if appState.activeServerId === 'home' && appState.homeTab === 'shop'}
-    <ShopView />
-  {:else if appState.activeChannel?.type === 'voice'}
-    <VoiceRoomStage />
-  {:else}
-    <ChatArea />
-    <MemberList />
-  {/if}
+  <!-- Barra Superior Unificada Gaming HUD (Imagem 2) -->
+  <TopHeaderBar />
+
+  <!-- Espaço Principal de Trabalho (Abaixo da Top Bar) -->
+  <div class="loqui-main-workspace">
+    <ServerSidebar />
+    <ChannelSidebar />
+    {#if appState.activeServerId === 'home' && appState.homeTab === 'speed'}
+      <SubscriptionView />
+    {:else if appState.activeServerId === 'home' && appState.homeTab === 'quests'}
+      <QuestsView />
+    {:else if appState.activeServerId === 'home' && appState.homeTab === 'shop'}
+      <ShopView />
+    {:else if appState.activeChannel?.type === 'voice'}
+      <VoiceRoomStage />
+    {:else}
+      <ChatArea />
+      <MemberList />
+    {/if}
+  </div>
+
   <SettingsModal />
   <CreateChannelModal />
   <CreateServerModal />
@@ -91,10 +99,19 @@
 
   :global(.loqui-app-layout) {
     display: flex;
+    flex-direction: column;
     width: 100vw;
     height: 100vh;
     overflow: hidden;
     background: #07080b;
+  }
+
+  .loqui-main-workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
   }
 
   :global([data-theme='dark']) {

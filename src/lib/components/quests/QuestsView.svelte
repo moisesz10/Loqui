@@ -4,7 +4,7 @@
   import LoquiLogo from '../common/LoquiLogo.svelte';
   import AchievementsPanel from '../achievements/AchievementsPanel.svelte';
 
-  let activeTab = $state<'all' | 'claimed' | 'achievements'>('all');
+  let activeTab = $derived(appState.questsSubTab);
 
   interface QuestItem {
     id: string;
@@ -256,66 +256,6 @@
 </script>
 
 <div class="quests-container" role="main" aria-label="Loqui Quests e Desafios">
-  <!-- BARRA SUPERIOR DE NAVEGAÇÃO DAS QUESTS (Capturas 1 a 3) -->
-  <header class="quests-top-bar">
-    <div class="top-bar-left">
-      <button
-        class="quests-settings-btn"
-        onclick={() => appState.openSettings('activity-privacy')}
-        title="Configurações de Quests e Privacidade"
-      >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <circle cx="12" cy="12" r="3" />
-          <path
-            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"
-          />
-        </svg>
-      </button>
-
-      <div class="quests-tabs-group">
-        <button
-          class="tab-btn"
-          class:active={activeTab === 'all'}
-          onclick={() => (activeTab = 'all')}
-        >
-          All Quests
-        </button>
-        <button
-          class="tab-btn"
-          class:active={activeTab === 'claimed'}
-          onclick={() => (activeTab = 'claimed')}
-        >
-          Claimed Quests
-        </button>
-        <button
-          class="tab-btn"
-          class:active={activeTab === 'achievements'}
-          onclick={() => (activeTab = 'achievements')}
-        >
-          🏆 Conquistas
-        </button>
-      </div>
-    </div>
-
-    <!-- Saldo de Moedas Zip (Esmeralda Verde) -->
-    <button
-      class="zip-balance-pill"
-      onclick={() => appState.setHomeTab('shop')}
-      title="Seu saldo de Zip - Clique para ir à Loja"
-    >
-      <ZipGem size={18} glow={true} />
-      <span class="zip-count-val">{appState.currentUser.zip ?? 0}</span>
-      <span class="zip-label-text">Zip</span>
-    </button>
-  </header>
-
   <!-- ÁREA DE SCROLL COM O BANNER DE VICE CITY E A GRADE COMPLETA DE QUESTS -->
   <div class="quests-scroll-area">
     {#if activeTab === 'achievements'}
@@ -457,103 +397,6 @@
     background-color: var(--bg-chat, #101115);
     color: #f3f4f6;
     overflow: hidden;
-  }
-
-  /* BARRA SUPERIOR */
-  .quests-top-bar {
-    height: 48px;
-    padding: 0 18px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--border-subtle, #1a1c22);
-    background-color: var(--bg-sidebar-channels, #0a0b0e);
-    flex-shrink: 0;
-  }
-
-  .top-bar-left {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-
-  .quests-settings-btn {
-    background: transparent;
-    border: none;
-    color: #949ba4;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    padding: 6px;
-    border-radius: 6px;
-    transition:
-      background-color 0.15s,
-      color 0.15s;
-  }
-
-  .quests-settings-btn:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-    color: #ffffff;
-  }
-
-  .quests-tabs-group {
-    display: flex;
-    gap: 8px;
-  }
-
-  .tab-btn {
-    background: transparent;
-    border: none;
-    color: #949ba4;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 6px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  .tab-btn:hover {
-    color: #f3f4f6;
-    background-color: rgba(255, 255, 255, 0.05);
-  }
-
-  .tab-btn.active {
-    color: #ffffff;
-    background-color: rgba(255, 255, 255, 0.12);
-  }
-
-  /* SALDO ZIP */
-  .zip-balance-pill {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    padding: 5px 14px;
-    border-radius: 20px;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  .zip-balance-pill:hover {
-    background: rgba(16, 185, 129, 0.22);
-    border-color: #10b981;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
-  }
-
-  .zip-count-val {
-    font-size: 14px;
-    font-weight: 700;
-    color: #34d399;
-  }
-
-  .zip-label-text {
-    font-size: 12px;
-    font-weight: 600;
-    color: #a7f3d0;
-    text-transform: uppercase;
   }
 
   /* SCROLL */

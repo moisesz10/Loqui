@@ -6,17 +6,7 @@
 
 <nav class="channel-sidebar" aria-label="Canais do Servidor">
   {#if appState.activeServerId === 'home'}
-    <!-- CABEÇALHO HOME / FIND OR START CONVERSATION (EXATAMENTE COMO NA IMAGEM) -->
-    <header class="home-search-header">
-      <button
-        class="find-conversation-btn"
-        onclick={() => alert('Pesquisa de amigos e conversas em tempo real')}
-      >
-        <span>Find or start a conversation</span>
-      </button>
-    </header>
-
-    <!-- LISTA DE NAVEGAÇÃO HOME -->
+    <!-- LISTA DE NAVEGAÇÃO HOME (Abaixo da Top Bar) -->
     <div class="channels-content home-nav-content">
       <div class="home-top-nav">
         <!-- Friends -->
@@ -700,35 +690,6 @@
     font-size: 13px;
     color: #d1d5db;
     flex: 1;
-  }
-
-  /* ESTILOS HOME E LOQUI PRO (EM VEZ DE NITRO) */
-  .home-search-header {
-    height: 48px;
-    padding: 0 10px;
-    display: flex;
-    align-items: center;
-    border-bottom: 1px solid var(--border-subtle, #14161a);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-  }
-
-  .find-conversation-btn {
-    width: 100%;
-    background-color: var(--bg-input, #1e1f22);
-    border: none;
-    border-radius: 4px;
-    color: var(--text-muted, #949ba4);
-    font-size: 13px;
-    font-weight: 500;
-    padding: 7px 10px;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-  }
-
-  .find-conversation-btn:hover {
-    background-color: #2e3035;
-    color: #dbdee1;
   }
 
   .home-top-nav {

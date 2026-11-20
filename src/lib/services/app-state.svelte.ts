@@ -144,7 +144,8 @@ class AppStateManager {
   currentUser = $state<User>(INITIAL_USER);
   servers = $state<Server[]>(INITIAL_SERVERS);
   activeServerId = $state<string>('home');
-  homeTab = $state<'friends' | 'speed' | 'shop' | 'quests'>('speed');
+  homeTab = $state<'friends' | 'speed' | 'shop' | 'quests'>('quests');
+  questsSubTab = $state<'all' | 'claimed' | 'achievements'>('all');
   activeChannelId = $state<string>('ch_1');
   activeVoiceChannelId = $state<string | null>(null);
 
@@ -309,6 +310,10 @@ class AppStateManager {
 
   setHomeTab(tab: 'friends' | 'speed' | 'shop' | 'quests'): void {
     this.homeTab = tab;
+  }
+
+  setQuestsSubTab(tab: 'all' | 'claimed' | 'achievements'): void {
+    this.questsSubTab = tab;
   }
 
   setSpeedTier(tier: 'none' | 'speed' | 'speed_pro'): void {
