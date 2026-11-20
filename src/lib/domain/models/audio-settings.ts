@@ -9,6 +9,8 @@ export interface AudioSettings {
   readonly pushToTalkKey: string;
   readonly noiseSuppressionEnabled: boolean;
   readonly echoCancellationEnabled: boolean;
+  readonly automaticGainControl: boolean;
+  readonly qualityOfService: boolean;
 }
 
 export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
@@ -20,4 +22,6 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
   pushToTalkKey: 'CapsLock',
   noiseSuppressionEnabled: true,
   echoCancellationEnabled: true,
+  automaticGainControl: true,
+  qualityOfService: true,
 };

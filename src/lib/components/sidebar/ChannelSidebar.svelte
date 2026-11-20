@@ -13,7 +13,12 @@
       <div class="category dm-category">
         <div class="category-header">
           <span class="category-title">DIRECT MESSAGES</span>
-          <button class="add-channel-btn" title="Create DM" aria-label="Criar Mensagem Direta">
+          <button
+            class="add-channel-btn"
+            title="Create DM"
+            aria-label="Criar Mensagem Direta"
+            onclick={() => appState.setHomeTab('friends')}
+          >
             <svg
               width="14"
               height="14"

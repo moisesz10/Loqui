@@ -3,6 +3,8 @@
 
   let textMessageInput = $state('');
   let showLeaveButton = $state(false);
+  let isScreenSharing = $state(false);
+  let isCameraOn = $state(false);
 
   function handleSendVoiceMessage() {
     const text = textMessageInput.trim();
@@ -95,8 +97,9 @@
         <button
           type="button"
           class="stage-ctrl-btn"
-          title="Compartilhar Tela em 60 FPS"
-          onclick={() => alert('Compartilhamento de tela ultra-rápido ativado!')}
+          class:active={isScreenSharing}
+          title={isScreenSharing ? 'Parar Compartilhamento de Tela' : 'Compartilhar Tela em 60 FPS'}
+          onclick={() => (isScreenSharing = !isScreenSharing)}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="2" y="3" width="20" height="14" rx="2" />
@@ -108,8 +111,9 @@
         <button
           type="button"
           class="stage-ctrl-btn"
-          title="Ligar Câmera"
-          onclick={() => alert('Câmera conectada')}
+          class:active={isCameraOn}
+          title={isCameraOn ? 'Desligar Câmera' : 'Ligar Câmera'}
+          onclick={() => (isCameraOn = !isCameraOn)}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M23 7l-7 5 7 5V7z" />
@@ -380,7 +384,16 @@
       <!-- Barra de Mensagem Inferior ("+ Message Jogos" - Imagem 6) -->
       <footer class="side-chat-input-bar">
         <div class="input-inner-shell">
-          <button type="button" class="input-plus-circle" title="Adicionar arquivo">+</button>
+          <button
+            type="button"
+            class="input-plus-circle"
+            title="Adicionar arquivo"
+            onclick={() => {
+              textMessageInput += ' 📎 [anexo.png] ';
+            }}
+          >
+            +
+          </button>
           <input
             type="text"
             placeholder="Message {appState.activeVoiceChannel?.name || 'Jogos'}"
@@ -389,10 +402,42 @@
             class="side-text-input"
           />
           <div class="input-icons-strip">
-            <button type="button" class="input-sub-icon" title="Enviar Presente">🎁</button>
-            <button type="button" class="input-sub-icon gif" title="GIF">GIF</button>
-            <button type="button" class="input-sub-icon" title="Emoji">😊</button>
-            <button type="button" class="input-sub-icon" title="Apps">❖</button>
+            <button
+              type="button"
+              class="input-sub-icon"
+              title="Enviar Presente"
+              onclick={() => appState.setHomeTab('shop')}
+            >
+              🎁
+            </button>
+            <button
+              type="button"
+              class="input-sub-icon gif"
+              title="GIF"
+              onclick={() => {
+                textMessageInput += ' [GIF: Victory Royale 🏆] ';
+              }}
+            >
+              GIF
+            </button>
+            <button
+              type="button"
+              class="input-sub-icon"
+              title="Emoji"
+              onclick={() => {
+                textMessageInput += ' 🔥 😊 🎮 ';
+              }}
+            >
+              😊
+            </button>
+            <button
+              type="button"
+              class="input-sub-icon"
+              title="Apps & Games"
+              onclick={() => appState.setHomeTab('quests')}
+            >
+              ❖
+            </button>
           </div>
         </div>
       </footer>

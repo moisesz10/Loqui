@@ -8,6 +8,7 @@
   let searchQuery = $state('');
   let isRecordingKey = $state(false);
   let isTestingMic = $state(false);
+  let isEmailRevealed = $state(false);
   let micVolumeMeter = $state(0);
   let testIntervalId: number | null = null;
 
@@ -654,6 +655,18 @@
   function toggleEchoCancellation() {
     appState.updateAudioSettings({
       echoCancellationEnabled: !appState.audioSettings.echoCancellationEnabled,
+    });
+  }
+
+  function toggleAutomaticGainControl() {
+    appState.updateAudioSettings({
+      automaticGainControl: !appState.audioSettings.automaticGainControl,
+    });
+  }
+
+  function toggleQualityOfService() {
+    appState.updateAudioSettings({
+      qualityOfService: !appState.audioSettings.qualityOfService,
     });
   }
 
@@ -1428,14 +1441,21 @@
                 <div class="accordion-body">
                   <div class="switch-row">
                     <span class="switch-title">Automatic Gain Control</span>
-                    <button class="toggle-switch active" aria-label="Automatic Gain Control">
+                    <button
+                      class="toggle-switch"
+                      class:active={appState.audioSettings.automaticGainControl}
+                      onclick={toggleAutomaticGainControl}
+                      aria-label="Automatic Gain Control"
+                    >
                       <span class="toggle-knob"></span>
                     </button>
                   </div>
                   <div class="switch-row">
                     <span class="switch-title">Quality of Service High Packet Priority</span>
                     <button
-                      class="toggle-switch active"
+                      class="toggle-switch"
+                      class:active={appState.audioSettings.qualityOfService}
+                      onclick={toggleQualityOfService}
                       aria-label="Quality of Service High Packet Priority"
                     >
                       <span class="toggle-knob"></span>
@@ -1833,7 +1853,15 @@
               <div class="profile-body">
                 <div class="profile-avatar-row">
                   <img src={appState.currentUser.avatarUrl} alt="Avatar" class="profile-avatar" />
-                  <button class="edit-profile-btn">Editar Perfil do Usuário</button>
+                  <button
+                    class="edit-profile-btn"
+                    onclick={() => {
+                      appState.closeSettings();
+                      appState.openProfileEditor();
+                    }}
+                  >
+                    Editar Perfil do Usuário
+                  </button>
                 </div>
                 <div class="profile-details-box">
                   <div class="detail-row">
@@ -1841,21 +1869,42 @@
                       <span class="detail-label">Nome de Exibição</span>
                       <span class="detail-val">{appState.currentUser.displayName}</span>
                     </div>
-                    <button class="small-edit-btn">Editar</button>
+                    <button
+                      class="small-edit-btn"
+                      onclick={() => {
+                        appState.closeSettings();
+                        appState.openProfileEditor();
+                      }}
+                    >
+                      Editar
+                    </button>
                   </div>
                   <div class="detail-row">
                     <div>
                       <span class="detail-label">Nome de Usuário</span>
                       <span class="detail-val">@{appState.currentUser.username}</span>
                     </div>
-                    <button class="small-edit-btn">Editar</button>
+                    <button
+                      class="small-edit-btn"
+                      onclick={() => {
+                        appState.closeSettings();
+                        appState.openProfileEditor();
+                      }}
+                    >
+                      Editar
+                    </button>
                   </div>
                   <div class="detail-row">
                     <div>
                       <span class="detail-label">E-mail</span>
-                      <span class="detail-val">player@loqui.gg</span>
+                      <span class="detail-val">{isEmailRevealed ? 'player@loqui.gg' : '••••••••@loqui.gg'}</span>
                     </div>
-                    <button class="small-edit-btn">Revelar</button>
+                    <button
+                      class="small-edit-btn"
+                      onclick={() => (isEmailRevealed = !isEmailRevealed)}
+                    >
+                      {isEmailRevealed ? 'Ocultar' : 'Revelar'}
+                    </button>
                   </div>
                 </div>
               </div>

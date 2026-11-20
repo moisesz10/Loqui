@@ -8,6 +8,23 @@
   let editBannerColor = $state(appState.currentUser.bannerColor || '#111214');
   let editCustomStatus = $state(appState.currentUser.customStatus || 'Hit a high score in...');
   let editDisplayName = $state(appState.currentUser.displayName || 'Moisés');
+  let isAccountLinked = $state(false);
+
+  const availableGames = [
+    'Counter-Strike 2',
+    'Cyberpunk 2077',
+    'Grand Theft Auto VI',
+    'Valorant',
+    'Minecraft',
+  ];
+
+  function addGame() {
+    const current = appState.currentUser.gamesLiked || [];
+    const nextGame = availableGames.find((g) => !current.includes(g));
+    if (nextGame) {
+      appState.updateProfile({ gamesLiked: [...current, nextGame] });
+    }
+  }
 
   function handleSave() {
     appState.updateProfile({
@@ -60,7 +77,13 @@
                 <LoquiLogo size={20} />
                 <span class="slot-dummy-bar"></span>
               </div>
-              <button class="add-slot-btn" title="Adicionar Nameplate">+</button>
+              <button
+                class="add-slot-btn"
+                title="Adicionar Nameplate"
+                onclick={() => appState.openBadgesModal()}
+              >
+                +
+              </button>
             </div>
           </div>
 
@@ -71,7 +94,13 @@
               <div class="avatar-preview-box">
                 <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar-img" />
               </div>
-              <button class="add-slot-btn decor-slot" title="Adicionar Decoração">+</button>
+              <button
+                class="add-slot-btn decor-slot"
+                title="Adicionar Decoração"
+                onclick={() => appState.openBadgesModal()}
+              >
+                +
+              </button>
             </div>
           </div>
 
@@ -88,8 +117,20 @@
           <div class="ctrl-group">
             <span class="ctrl-title">Profile Effect & Frame</span>
             <div class="effects-slots-row">
-              <button class="add-slot-btn large-slot" title="Efeito de Perfil">+</button>
-              <button class="add-slot-btn large-slot" title="Moldura de Perfil">+</button>
+              <button
+                class="add-slot-btn large-slot"
+                title="Efeito de Perfil"
+                onclick={() => appState.openBadgesModal('game-time')}
+              >
+                +
+              </button>
+              <button
+                class="add-slot-btn large-slot"
+                title="Moldura de Perfil"
+                onclick={() => appState.openBadgesModal('early-supporter')}
+              >
+                +
+              </button>
             </div>
           </div>
 
@@ -308,7 +349,12 @@
                     This widget won't appear on your profile until you connect your account
                   </span>
                 </div>
-                <button class="connect-action-btn">Connect</button>
+                <button
+                  class="connect-action-btn"
+                  onclick={() => (isAccountLinked = !isAccountLinked)}
+                >
+                  {isAccountLinked ? 'Connected ✓' : 'Connect'}
+                </button>
               </div>
             </div>
           </div>
@@ -320,7 +366,13 @@
                 <span class="wg-title">Games I Like</span>
                 <span class="wg-sub">Add up to 20 games</span>
               </div>
-              <button class="add-widget-btn">+</button>
+              <button
+                class="add-widget-btn"
+                onclick={addGame}
+                title="Adicionar Jogo aos Favoritos"
+              >
+                +
+              </button>
             </div>
 
             <!-- Grade de Capas dos Jogos -->

@@ -5,11 +5,91 @@
   import { APP_ICONS } from '../../domain/models/app-icons';
 
   let isServerDropdownOpen = $state(false);
+  let isQuickSearchOpen = $state(false);
+  let quickSearchQuery = $state('');
+
+  function handleKeydown(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      isQuickSearchOpen = !isQuickSearchOpen;
+      if (isQuickSearchOpen) quickSearchQuery = '';
+    } else if (e.key === 'Escape' && isQuickSearchOpen) {
+      isQuickSearchOpen = false;
+    }
+  }
+
+  let quickSearchResults = $derived.by(() => {
+    const q = quickSearchQuery.trim().toLowerCase();
+    const list: Array<{
+      id: string;
+      title: string;
+      sub: string;
+      icon: string;
+      action: () => void;
+    }> = [];
+
+    // Servidores & Canais
+    for (const server of appState.servers) {
+      if (!q || server.name.toLowerCase().includes(q)) {
+        list.push({
+          id: `srv_${server.id}`,
+          title: server.name,
+          sub: 'Servidor',
+          icon: '🛡️',
+          action: () => {
+            appState.selectServer(server.id);
+            isQuickSearchOpen = false;
+          },
+        });
+      }
+      for (const channel of server.channels) {
+        if (!q || channel.name.toLowerCase().includes(q)) {
+          list.push({
+            id: `ch_${channel.id}`,
+            title: (channel.type === 'voice' ? '🔊 ' : '# ') + channel.name,
+            sub: `${server.name} • ${channel.type === 'voice' ? 'Voz' : 'Texto'}`,
+            icon: channel.type === 'voice' ? '🔊' : '#',
+            action: () => {
+              appState.selectServer(server.id);
+              appState.selectChannel(channel);
+              if (channel.type === 'voice') appState.toggleVoiceChat(true);
+              isQuickSearchOpen = false;
+            },
+          });
+        }
+      }
+    }
+
+    // Amigos
+    const mockFriends = [
+      { id: 'f_macabro', name: 'MACABRO', status: 'Counter-Strike 2' },
+      { id: 'f_valkyrie', name: 'Valkyrie', status: 'Valorant' },
+      { id: 'f_neomatrix', name: 'NeoMatrix', status: 'Cyberpunk 2077' },
+    ];
+    for (const friend of mockFriends) {
+      if (!q || friend.name.toLowerCase().includes(q) || friend.status.toLowerCase().includes(q)) {
+        list.push({
+          id: friend.id,
+          title: friend.name,
+          sub: `Jogando ${friend.status}`,
+          icon: '🎮',
+          action: () => {
+            appState.setHomeTab('friends');
+            isQuickSearchOpen = false;
+          },
+        });
+      }
+    }
+
+    return list.slice(0, 8);
+  });
 
   let currentAppIcon = $derived(
     APP_ICONS.find((i) => i.id === appState.selectedAppIconId) || APP_ICONS[0]
   );
 </script>
+
+<svelte:window onkeydown={handleKeydown} />
 
 <header class="loqui-top-header" aria-label="Loqui Gaming HUD Topbar">
   <!-- 1. ESQUERDA: MARCA LOQUI + PERFIL DO USUÁRIO + NAVEGAÇÃO PRINCIPAL -->
@@ -234,12 +314,51 @@
       <button
         type="button"
         class="top-search-input-mock"
-        onclick={() => alert('Busca rápida de amigos, mensagens e servidores (Ctrl+K)')}
+        onclick={() => {
+          isQuickSearchOpen = true;
+          quickSearchQuery = '';
+        }}
         title="Buscar ou iniciar conversa (Ctrl+K)"
       >
         <span class="search-text-placeholder">Find or start a conversation</span>
         <kbd class="top-search-kbd">⌘K</kbd>
       </button>
+
+      {#if isQuickSearchOpen}
+        <div class="quick-search-backdrop" onclick={() => (isQuickSearchOpen = false)} role="presentation"></div>
+        <div class="quick-search-modal" role="dialog" aria-label="Busca Rápida">
+          <div class="quick-search-header">
+            <svg class="search-input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              class="quick-search-field"
+              placeholder="Para onde você quer ir? (canais, amigos, servidores)..."
+              bind:value={quickSearchQuery}
+            />
+            <button class="quick-search-close" onclick={() => (isQuickSearchOpen = false)}>ESC</button>
+          </div>
+
+          <div class="quick-search-results">
+            {#if quickSearchResults.length === 0}
+              <div class="search-empty-state">Nenhum resultado para "{quickSearchQuery}"</div>
+            {:else}
+              {#each quickSearchResults as item (item.id)}
+                <button type="button" class="search-result-item" onclick={item.action}>
+                  <span class="result-icon">{item.icon}</span>
+                  <div class="result-texts">
+                    <span class="result-title">{item.title}</span>
+                    <span class="result-sub">{item.sub}</span>
+                  </div>
+                  <span class="result-arrow">↵ Ir</span>
+                </button>
+              {/each}
+            {/if}
+          </div>
+        </div>
+      {/if}
     </div>
 
     {#if appState.activeServerId === 'home' && appState.homeTab === 'quests'}
@@ -895,5 +1014,153 @@
     border-color: rgba(255, 255, 255, 0.18);
     color: #ffffff;
     transform: translateY(-1px);
+  }
+
+  /* Quick Search Modal */
+  .quick-search-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 9998;
+  }
+
+  .quick-search-modal {
+    position: fixed;
+    top: 15%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    max-width: 580px;
+    background: #11141c;
+    border: 1px solid rgba(0, 245, 155, 0.25);
+    border-radius: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 245, 155, 0.15);
+    z-index: 9999;
+    overflow: hidden;
+    animation: qsFadeIn 0.15s ease-out;
+  }
+
+  @keyframes qsFadeIn {
+    from {
+      opacity: 0;
+      transform: translate(-50%, -10px);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  }
+
+  .quick-search-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: #0d1017;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .search-input-icon {
+    color: #00f59b;
+    flex-shrink: 0;
+  }
+
+  .quick-search-field {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .quick-search-field::placeholder {
+    color: #64748b;
+  }
+
+  .quick-search-close {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #94a3b8;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .quick-search-results {
+    max-height: 380px;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .search-empty-state {
+    padding: 24px;
+    text-align: center;
+    color: #64748b;
+    font-size: 13px;
+  }
+
+  .search-result-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.12s ease;
+    width: 100%;
+  }
+
+  .search-result-item:hover {
+    background: rgba(0, 245, 155, 0.1);
+    border-color: rgba(0, 245, 155, 0.25);
+  }
+
+  .result-icon {
+    font-size: 16px;
+    width: 24px;
+    text-align: center;
+    color: #00f59b;
+  }
+
+  .result-texts {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .result-title {
+    color: #f1f5f9;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .result-sub {
+    color: #64748b;
+    font-size: 12px;
+  }
+
+  .result-arrow {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.12s;
+  }
+
+  .search-result-item:hover .result-arrow {
+    opacity: 1;
+    color: #00f59b;
   }
 </style>
