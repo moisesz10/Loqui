@@ -2,6 +2,7 @@
   import { appState } from '../../services/app-state.svelte';
 
   let textMessageInput = $state('');
+  let showLeaveButton = $state(false);
 
   function handleSendVoiceMessage() {
     const text = textMessageInput.trim();
@@ -31,13 +32,38 @@
     <!-- Topbar do Canal de Voz com HUD Integrado Gamer -->
     <header class="voice-stage-header">
       <div class="channel-info-col">
-        <svg class="v-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-        </svg>
-        <h1 class="v-title">{appState.activeVoiceChannel?.name || 'Jogos'}</h1>
-        <span class="v-badge">ARENA DE VOZ</span>
+        <!-- Trigger de Clique no Nome do Canal de Voz -->
+        <button
+          type="button"
+          class="channel-title-clickable"
+          onclick={() => (showLeaveButton = !showLeaveButton)}
+          title="Clique para alternar o botão de desconectar do canal de voz"
+        >
+          <svg class="v-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <h1 class="v-title">{appState.activeVoiceChannel?.name || 'Jogos'}</h1>
+          <span class="v-badge">ARENA DE VOZ</span>
+          <span class="v-chevron-hint" class:open={showLeaveButton}>▾</span>
+        </button>
+
+        {#if showLeaveButton}
+          <!-- BOTÃO VERMELHO PARA SAIR DO CANAL DE VOZ (Ao clicar no nome) -->
+          <button
+            type="button"
+            class="header-red-leave-btn"
+            onclick={() => appState.leaveVoiceChannel()}
+            title="Desconectar do canal de voz agora"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" />
+              <line x1="2" y1="2" x2="22" y2="22" />
+            </svg>
+            <span>Desconectar</span>
+          </button>
+        {/if}
       </div>
 
       <!-- Gamer Performance Telemetry HUD (Diferencial Exclusivo Loqui) -->
@@ -52,6 +78,20 @@
       </div>
 
       <div class="voice-stage-controls">
+        <!-- Botão Vermelho Permanente de Desconectar Chamada -->
+        <button
+          type="button"
+          class="stage-ctrl-btn disconnect-call-btn"
+          title="Desconectar do canal de voz"
+          onclick={() => appState.leaveVoiceChannel()}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" />
+            <line x1="2" y1="2" x2="22" y2="22" />
+          </svg>
+          <span class="disconnect-label">Sair</span>
+        </button>
+
         <button
           type="button"
           class="stage-ctrl-btn"
@@ -428,6 +468,94 @@
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+
+  .channel-title-clickable {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 4px 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .channel-title-clickable:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .v-chevron-hint {
+    font-size: 11px;
+    color: #64748b;
+    transition: transform 0.2s ease;
+  }
+
+  .v-chevron-hint.open {
+    transform: rotate(180deg);
+    color: #ef4444;
+  }
+
+  /* BOTÃO VERMELHO AO CLICAR NO NOME */
+  .header-red-leave-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(239, 68, 68, 0.2);
+    border: 1px solid rgba(239, 68, 68, 0.6);
+    color: #f87171;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.3);
+    animation: leaveBtnPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.15s ease;
+  }
+
+  @keyframes leaveBtnPop {
+    from {
+      opacity: 0;
+      transform: scale(0.92) translateX(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateX(0);
+    }
+  }
+
+  .header-red-leave-btn:hover {
+    background: #ef4444;
+    border-color: #ef4444;
+    color: #ffffff;
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
+    transform: translateY(-1px);
+  }
+
+  .disconnect-call-btn {
+    width: auto !important;
+    padding: 0 10px !important;
+    gap: 6px !important;
+    background: rgba(239, 68, 68, 0.15) !important;
+    border-color: rgba(239, 68, 68, 0.4) !important;
+    color: #f87171 !important;
+  }
+
+  .disconnect-call-btn:hover {
+    background: #ef4444 !important;
+    border-color: #ef4444 !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 14px rgba(239, 68, 68, 0.5) !important;
+  }
+
+  .disconnect-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
   }
 
   .v-icon {
