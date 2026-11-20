@@ -69,7 +69,8 @@
   .server-sidebar {
     width: 72px;
     height: 100%;
-    background-color: var(--bg-sidebar-servers, #121316);
+    background: #07080b;
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -86,28 +87,29 @@
   .app-icon {
     width: 48px;
     height: 48px;
-    background-color: #1e2026;
-    border: 1px solid rgba(16, 185, 129, 0.3);
+    background: linear-gradient(135deg, #0d1117, #080a0e);
+    border: 1.5px solid rgba(0, 245, 155, 0.25);
     border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+    transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .server-pill:hover .app-icon,
   .server-pill.active .app-icon {
-    background-color: #0c0e12;
-    border-color: #10b981;
-    box-shadow: 0 0 16px rgba(16, 185, 129, 0.4);
+    background: linear-gradient(135deg, #0f171e, #06090d);
+    border-color: #00f59b;
+    box-shadow: 0 0 20px rgba(0, 245, 155, 0.45);
     border-radius: 14px;
+    transform: scale(1.04);
   }
 
   .divider {
     width: 32px;
     height: 2px;
-    background-color: #27272a;
+    background: linear-gradient(90deg, transparent, rgba(0, 245, 155, 0.3), transparent);
     border-radius: 1px;
     margin: 4px 0 10px 0;
   }
@@ -147,59 +149,68 @@
   .server-pill:hover .indicator {
     opacity: 1;
     height: 20px;
+    background-color: #00f59b;
+    box-shadow: 0 0 10px rgba(0, 245, 155, 0.6);
   }
 
   .server-pill.active .indicator {
     opacity: 1;
     height: 40px;
-    background-color: #10b981;
+    background-color: #00f59b;
+    box-shadow: 0 0 14px rgba(0, 245, 155, 0.8);
   }
 
   .server-avatar {
     width: 48px;
     height: 48px;
-    background-color: #1f2127;
-    color: #d1d5db;
+    background: #11141a;
+    color: #dbdee1;
     border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 700;
+    font-weight: 800;
     font-size: 15px;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .server-pill:hover .server-avatar {
-    background-color: #2d3139;
-    border-radius: 16px;
+    border-radius: 14px;
+    background: #181d26;
     color: #ffffff;
+    border-color: rgba(0, 245, 155, 0.4);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
   }
 
   .server-pill.active .server-avatar {
-    background-color: #10b981;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #10b981, #059669);
     color: #ffffff;
-    border-radius: 16px;
+    border-color: #00f59b;
+    box-shadow: 0 0 16px rgba(0, 245, 155, 0.4);
   }
 
   .add-server-btn {
     width: 48px;
     height: 48px;
-    background-color: #1f2127;
-    color: #10b981;
-    border: 1px dashed #374151;
+    background: #0f1217;
+    color: #00f59b;
+    border: 1px dashed rgba(0, 245, 155, 0.3);
     border-radius: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     transition: all 0.2s ease;
+    margin-top: 4px;
   }
 
   .add-server-btn:hover {
-    background-color: #10b981;
-    color: #ffffff;
+    background: #00f59b;
+    color: #07080b;
+    border-radius: 14px;
     border-style: solid;
-    border-color: #10b981;
-    border-radius: 16px;
+    box-shadow: 0 0 16px rgba(0, 245, 155, 0.5);
   }
 </style>

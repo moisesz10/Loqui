@@ -37,11 +37,11 @@
       {/if}
     </div>
 
-    <!-- Monitor de Desempenho em Tempo Real (O diferencial gamer) -->
-    <div class="perf-badge" title="Telemetria de performance local">
+    <!-- Monitor de Desempenho Gamer em Tempo Real (Diferencial Loqui) -->
+    <div class="perf-badge" title="Telemetria de performance local Loqui">
       <span class="perf-dot"></span>
       <span class="perf-text">
-        Loqui Core: <strong>~38 MB RAM</strong> • <strong>0.1% CPU</strong>
+        LOQUI ENGINE: <strong>~34 MB RAM</strong> • <strong>0.0% CPU</strong> • <strong>12ms</strong>
       </span>
     </div>
   </header>
@@ -119,8 +119,9 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid var(--border-subtle, #181a20);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    background: #090b0f;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
     flex-shrink: 0;
   }
 
@@ -132,28 +133,31 @@
   }
 
   .hash {
-    font-size: 20px;
-    color: #9ca3af;
-    font-weight: 600;
+    font-size: 18px;
+    color: #00f59b;
+    font-weight: 700;
+    text-shadow: 0 0 10px rgba(0, 245, 155, 0.4);
   }
 
   .channel-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 15px;
     font-weight: 700;
-    color: #f3f4f6;
+    color: #ffffff;
     margin: 0;
+    letter-spacing: -0.01em;
   }
 
   .topic-divider {
     width: 1px;
     height: 16px;
-    background-color: #374151;
+    background-color: rgba(255, 255, 255, 0.1);
     margin: 0 4px;
   }
 
   .channel-topic {
     font-size: 12px;
-    color: #9ca3af;
+    color: #94a3b8;
     margin: 0;
     white-space: nowrap;
     overflow: hidden;
@@ -163,25 +167,35 @@
   .perf-badge {
     display: flex;
     align-items: center;
-    gap: 6px;
-    background-color: #16181f;
-    border: 1px solid #2e3442;
-    padding: 4px 10px;
-    border-radius: 9999px;
+    gap: 7px;
+    background: rgba(0, 245, 155, 0.06);
+    border: 1px solid rgba(0, 245, 155, 0.25);
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
-    color: #9ca3af;
+    color: #cbd5e1;
     user-select: none;
+    box-shadow: 0 0 12px rgba(0, 245, 155, 0.08);
   }
 
   .perf-dot {
     width: 6px;
     height: 6px;
-    background-color: #10b981;
+    background-color: #00f59b;
     border-radius: 50%;
+    box-shadow: 0 0 8px #00f59b;
+    animation: emeraldPulse 2s infinite ease-in-out;
+  }
+
+  @keyframes emeraldPulse {
+    0%, 100% { opacity: 0.6; transform: scale(0.9); }
+    50% { opacity: 1; transform: scale(1.15); box-shadow: 0 0 12px #00f59b; }
   }
 
   .perf-text strong {
-    color: #10b981;
+    color: #00f59b;
+    font-weight: 600;
   }
 
   .messages-area {
@@ -276,45 +290,56 @@
 
   .input-container {
     padding: 0 16px 16px 16px;
-    background-color: var(--bg-chat, #21242d);
+    background-color: var(--bg-chat, #090b0f);
     flex-shrink: 0;
   }
 
   .input-wrapper {
-    background-color: var(--bg-input, #2c303c);
-    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(8px);
+    border-radius: 10px;
     display: flex;
     align-items: center;
-    padding: 0 12px;
+    padding: 0 14px;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .input-wrapper:focus-within {
+    border-color: rgba(0, 245, 155, 0.45);
+    background: rgba(0, 245, 155, 0.02);
+    box-shadow: 0 0 16px rgba(0, 245, 155, 0.12);
   }
 
   .input-wrapper input {
     flex: 1;
     background: transparent;
     border: none;
-    color: #f3f4f6;
+    color: #f1f5f9;
     font-size: 14px;
-    padding: 11px 0;
+    padding: 12px 0;
     outline: none;
   }
 
   .input-wrapper input::placeholder {
-    color: #6b7280;
+    color: #64748b;
   }
 
   .send-btn {
     background: transparent;
     border: none;
-    color: #9ca3af;
+    color: #64748b;
     cursor: pointer;
     padding: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: color 0.15s;
+    transition: all 0.2s ease;
   }
 
   .send-btn:hover {
-    color: #10b981;
+    color: #00f59b;
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 6px rgba(0, 245, 155, 0.6));
   }
 </style>

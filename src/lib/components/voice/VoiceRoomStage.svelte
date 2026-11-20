@@ -28,7 +28,7 @@
 <div class="voice-stage-layout">
   <!-- Centro: Palco Principal de Voz & Vídeo (Voice Grid) -->
   <section class="voice-main-stage">
-    <!-- Topbar do Canal de Voz -->
+    <!-- Topbar do Canal de Voz com HUD Integrado Gamer -->
     <header class="voice-stage-header">
       <div class="channel-info-col">
         <svg class="v-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -37,14 +37,25 @@
           <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
         </svg>
         <h1 class="v-title">{appState.activeVoiceChannel?.name || 'Jogos'}</h1>
-        <span class="v-badge">18:38</span>
+        <span class="v-badge">ARENA DE VOZ</span>
+      </div>
+
+      <!-- Gamer Performance Telemetry HUD (Diferencial Exclusivo Loqui) -->
+      <div class="voice-telemetry-hud" title="Monitor Gamer Loqui em Tempo Real">
+        <span class="hud-item fps">🎮 CS2: 240 FPS</span>
+        <span class="hud-sep">•</span>
+        <span class="hud-item ram">⚡ Loqui: 34 MB</span>
+        <span class="hud-sep">•</span>
+        <span class="hud-item ping">📡 12ms</span>
+        <span class="hud-sep">•</span>
+        <span class="hud-item audio-rate">🔊 48kHz HD</span>
       </div>
 
       <div class="voice-stage-controls">
         <button
           type="button"
           class="stage-ctrl-btn"
-          title="Compartilhar Tela"
+          title="Compartilhar Tela em 60 FPS"
           onclick={() => alert('Compartilhamento de tela ultra-rápido ativado!')}
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -81,11 +92,20 @@
       </div>
     </header>
 
-    <!-- Grid de Participantes de Voz (Conforme Imagem 6) -->
+    <!-- Grid de Participantes de Voz com Radar de Áudio e Molduras Cibernéticas -->
     <div class="participants-grid">
-      <!-- Participante 1: MACABRO -->
-      <div class="participant-card">
+      <!-- Participante 1: MACABRO (Falando - com Radar de Áudio Waveform) -->
+      <div class="participant-card speaking-card">
+        <div class="cyber-corner top-left"></div>
+        <div class="cyber-corner top-right"></div>
+        <div class="cyber-corner bottom-left"></div>
+        <div class="cyber-corner bottom-right"></div>
+
         <div class="participant-avatar-container">
+          <!-- Anéis de Radar de Áudio Ondulante -->
+          <div class="audio-radar-ring ring-1"></div>
+          <div class="audio-radar-ring ring-2"></div>
+
           <div class="big-avatar-ring speaking">
             <img
               src="https://api.dicebear.com/7.x/bottts/svg?seed=macabro"
@@ -94,16 +114,32 @@
             />
           </div>
         </div>
+
+        <!-- Barras de Equalizador de Áudio em Tempo Real (Visualizador Waveform) -->
+        <div class="audio-waveform-bars" title="Detectando voz em tempo real">
+          <span class="wave-bar bar-1"></span>
+          <span class="wave-bar bar-2"></span>
+          <span class="wave-bar bar-3"></span>
+          <span class="wave-bar bar-4"></span>
+          <span class="wave-bar bar-5"></span>
+        </div>
+
         <div class="participant-bottom-tag">
           <span class="user-display">MACABRO</span>
           <span class="user-role-badge skin-badge">SKIN</span>
+          <span class="audio-active-dot"></span>
         </div>
       </div>
 
       <!-- Participante 2: Moisés (Usuário Conectado) -->
-      <div class="participant-card local-user-card">
+      <div class="participant-card local-user-card" class:speaking-card={appState.currentUser.isSpeaking}>
+        <div class="cyber-corner top-left"></div>
+        <div class="cyber-corner top-right"></div>
+        <div class="cyber-corner bottom-left"></div>
+        <div class="cyber-corner bottom-right"></div>
+
         <div class="participant-avatar-container">
-          <div class="big-avatar-ring">
+          <div class="big-avatar-ring" class:speaking={appState.currentUser.isSpeaking}>
             <img
               src={appState.currentUser.avatarUrl}
               alt={appState.currentUser.displayName}
@@ -111,6 +147,17 @@
             />
           </div>
         </div>
+
+        {#if appState.currentUser.isSpeaking}
+          <div class="audio-waveform-bars">
+            <span class="wave-bar bar-1"></span>
+            <span class="wave-bar bar-2"></span>
+            <span class="wave-bar bar-3"></span>
+            <span class="wave-bar bar-4"></span>
+            <span class="wave-bar bar-5"></span>
+          </div>
+        {/if}
+
         <div class="participant-bottom-tag">
           <span class="user-display">{appState.currentUser.displayName}</span>
           <span class="user-role-badge cs-badge">CS2</span>
@@ -335,11 +382,46 @@
   .voice-stage-header {
     height: 48px;
     padding: 0 16px;
-    background: #1e1f22;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.4);
+    background: #090b0f;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     display: flex;
     align-items: center;
     justify-content: space-between;
+  }
+
+  /* Telemetria HUD Gamer Integrada */
+  .voice-telemetry-hud {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(13, 17, 23, 0.85);
+    border: 1px solid rgba(0, 245, 155, 0.25);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    box-shadow: 0 0 16px rgba(0, 245, 155, 0.1);
+  }
+
+  .hud-item.fps {
+    color: #f59e0b;
+  }
+
+  .hud-item.ram {
+    color: #00f59b;
+  }
+
+  .hud-item.ping {
+    color: #38bdf8;
+  }
+
+  .hud-item.audio-rate {
+    color: #a855f7;
+  }
+
+  .hud-sep {
+    color: rgba(255, 255, 255, 0.2);
   }
 
   .channel-info-col {
@@ -349,23 +431,25 @@
   }
 
   .v-icon {
-    color: #10b981;
+    color: #00f59b;
   }
 
   .v-title {
     font-size: 15px;
-    font-weight: 700;
+    font-weight: 800;
     color: #f2f3f5;
     margin: 0;
   }
 
   .v-badge {
-    font-size: 11px;
-    color: #949ba4;
-    background: #2b2d31;
+    font-size: 9px;
+    color: #00f59b;
+    background: rgba(0, 245, 155, 0.1);
+    border: 1px solid rgba(0, 245, 155, 0.3);
     padding: 2px 6px;
     border-radius: 4px;
-    font-weight: 600;
+    font-weight: 800;
+    letter-spacing: 0.05em;
   }
 
   .voice-stage-controls {
@@ -377,9 +461,9 @@
   .stage-ctrl-btn {
     width: 32px;
     height: 32px;
-    border-radius: 4px;
-    background: transparent;
-    border: none;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     color: #b5bac1;
     display: flex;
     align-items: center;
@@ -389,13 +473,16 @@
   }
 
   .stage-ctrl-btn:hover {
-    background: #35373c;
-    color: #ffffff;
+    background: rgba(0, 245, 155, 0.15);
+    border-color: rgba(0, 245, 155, 0.4);
+    color: #00f59b;
   }
 
   .stage-ctrl-btn.chat-toggle.active {
-    background: rgba(16, 185, 129, 0.2);
-    color: #10b981;
+    background: rgba(0, 245, 155, 0.2);
+    border-color: #00f59b;
+    color: #00f59b;
+    box-shadow: 0 0 10px rgba(0, 245, 155, 0.3);
   }
 
   /* Grid de Vídeo / Voz */
@@ -411,19 +498,96 @@
   .participant-card {
     flex: 1;
     min-height: 220px;
-    background: #111214;
+    background: #0c0e14;
+    border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 8px;
     position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+  }
+
+  .participant-card.speaking-card {
+    border-color: rgba(0, 245, 155, 0.5);
+    box-shadow: 0 0 30px rgba(0, 245, 155, 0.15), inset 0 0 40px rgba(0, 245, 155, 0.04);
+  }
+
+  /* Cantoneiras Estilo HUD Gamer */
+  .cyber-corner {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+    border-color: rgba(0, 245, 155, 0.5);
+  }
+
+  .cyber-corner.top-left {
+    top: 6px;
+    left: 6px;
+    border-top: 2px solid #00f59b;
+    border-left: 2px solid #00f59b;
+  }
+
+  .cyber-corner.top-right {
+    top: 6px;
+    right: 6px;
+    border-top: 2px solid #00f59b;
+    border-right: 2px solid #00f59b;
+  }
+
+  .cyber-corner.bottom-left {
+    bottom: 6px;
+    left: 6px;
+    border-bottom: 2px solid #00f59b;
+    border-left: 2px solid #00f59b;
+  }
+
+  .cyber-corner.bottom-right {
+    bottom: 6px;
+    right: 6px;
+    border-bottom: 2px solid #00f59b;
+    border-right: 2px solid #00f59b;
   }
 
   .participant-avatar-container {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  /* Radar de Áudio Ondulante */
+  .audio-radar-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1.5px solid #00f59b;
+    animation: radarPulse 2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    pointer-events: none;
+  }
+
+  .audio-radar-ring.ring-1 {
+    width: 110px;
+    height: 110px;
+    animation-delay: 0s;
+  }
+
+  .audio-radar-ring.ring-2 {
+    width: 140px;
+    height: 140px;
+    animation-delay: 0.8s;
+  }
+
+  @keyframes radarPulse {
+    0% {
+      transform: scale(0.85);
+      opacity: 0.8;
+    }
+    100% {
+      transform: scale(1.35);
+      opacity: 0;
+    }
   }
 
   .big-avatar-ring {
@@ -433,12 +597,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #2b2d31;
-    transition: box-shadow 0.15s ease;
+    background: #181d26;
+    transition: all 0.2s ease;
+    z-index: 2;
   }
 
   .big-avatar-ring.speaking {
-    box-shadow: 0 0 0 3px #10b981, 0 0 16px rgba(16, 185, 129, 0.6);
+    box-shadow: 0 0 0 3px #00f59b, 0 0 24px rgba(0, 245, 155, 0.7);
   }
 
   .stage-big-avatar {
@@ -449,7 +614,50 @@
   }
 
   .user-photo {
-    border: 2px solid #23a55a;
+    border: 2px solid #00f59b;
+  }
+
+  /* Barras Equalizadoras Waveform de Áudio */
+  .audio-waveform-bars {
+    position: absolute;
+    bottom: 48px;
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 20px;
+    z-index: 3;
+  }
+
+  .wave-bar {
+    width: 3px;
+    background: linear-gradient(180deg, #00f59b, #06b6d4);
+    border-radius: 2px;
+    animation: waveBounce 0.8s ease-in-out infinite alternate;
+  }
+
+  .wave-bar.bar-1 { height: 8px; animation-delay: 0.1s; }
+  .wave-bar.bar-2 { height: 16px; animation-delay: 0.3s; }
+  .wave-bar.bar-3 { height: 20px; animation-delay: 0.05s; }
+  .wave-bar.bar-4 { height: 12px; animation-delay: 0.25s; }
+  .wave-bar.bar-5 { height: 6px; animation-delay: 0.4s; }
+
+  @keyframes waveBounce {
+    0% { height: 4px; }
+    100% { height: 18px; }
+  }
+
+  .audio-active-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #00f59b;
+    box-shadow: 0 0 6px #00f59b;
+    animation: blink 1s infinite alternate;
+  }
+
+  @keyframes blink {
+    from { opacity: 0.4; }
+    to { opacity: 1; }
   }
 
   .participant-bottom-tag {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
+  import ZipGem from '../common/ZipGem.svelte';
 </script>
 
 <footer class="user-bar" aria-label="Controles do Usuário">
@@ -22,10 +23,24 @@
     <div class="user-names">
       <div class="display-name-row">
         <span class="display-name">{appState.currentUser.displayName}</span>
-        <span class="status-indicator-tag">🪨</span>
+        <span class="status-indicator-tag">🌙</span>
       </div>
       <span class="username">{appState.currentUser.username}</span>
     </div>
+  </button>
+
+  <!-- Zip Quick Vault Pill (Identidade Exclusiva Loqui) -->
+  <button
+    type="button"
+    class="zip-quick-pill"
+    onclick={() => {
+      appState.toggleUserPopout(true);
+      appState.setUserPopoutSubmenu('zip');
+    }}
+    title="Cofre de Zip (Moeda do Loqui)"
+  >
+    <ZipGem size={14} glow={true} />
+    <span class="zip-amount">{appState.currentUser.zip ?? 0}</span>
   </button>
 
   <div class="controls">
@@ -130,17 +145,41 @@
 
 <style>
   .user-bar {
-    height: 54px;
-    background-color: var(--bg-userbar, #16181d);
+    height: 56px;
+    background: #080a0e;
     padding: 0 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-top: 1px solid var(--border-subtle, #23272f);
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
     flex-shrink: 0;
-    transition:
-      background-color 0.2s ease,
-      border-color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .zip-quick-pill {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(0, 245, 155, 0.1);
+    border: 1px solid rgba(0, 245, 155, 0.25);
+    border-radius: 12px;
+    padding: 3px 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .zip-quick-pill:hover {
+    background: rgba(0, 245, 155, 0.2);
+    border-color: #00f59b;
+    box-shadow: 0 0 10px rgba(0, 245, 155, 0.35);
+    transform: scale(1.05);
+  }
+
+  .zip-amount {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 800;
+    color: #00f59b;
   }
 
   .user-info-btn {

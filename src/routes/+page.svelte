@@ -58,19 +58,41 @@
 
 <style>
   :global(:root),
-  :global([data-theme='midnight']) {
-    --bg-sidebar-servers: #000000;
-    --bg-sidebar-channels: #0a0b0e;
-    --bg-chat: #101115;
-    --bg-members: #0a0b0e;
-    --bg-userbar: #050608;
-    --bg-input: #181920;
-    --bg-settings-sidebar: #0a0b0e;
-    --bg-settings-content: #101115;
-    --bg-card: #181920;
-    --text-primary: #f3f4f6;
-    --text-muted: #8e9297;
-    --border-subtle: #1a1c22;
+  :global([data-theme='midnight']),
+  :global([data-theme='emerald-onyx']) {
+    --bg-sidebar-servers: #07080b;
+    --bg-sidebar-channels: #0c0e13;
+    --bg-chat: #11141a;
+    --bg-members: #0c0e13;
+    --bg-userbar: #080a0e;
+    --bg-input: #151821;
+    --bg-settings-sidebar: #0c0e13;
+    --bg-settings-content: #11141a;
+    --bg-card: #151821;
+    --text-primary: #f9fafb;
+    --text-muted: #8e95a5;
+    --border-subtle: rgba(255, 255, 255, 0.07);
+    --brand-emerald: #00f59b;
+    --brand-emerald-dark: #059669;
+    --brand-emerald-glow: rgba(0, 245, 155, 0.35);
+    --brand-pro: #8b5cf6;
+    --brand-cyan: #06b6d4;
+  }
+
+  :global(body) {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--text-primary);
+    background-color: var(--bg-sidebar-servers);
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+
+  :global(.loqui-app-layout) {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #07080b;
   }
 
   :global([data-theme='dark']) {

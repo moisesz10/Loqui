@@ -189,7 +189,7 @@
       <!-- Seção de Canais de Texto -->
       <div class="category">
         <div class="category-header">
-          <span class="category-title">Canais de Texto</span>
+          <span class="category-title">// CANAIS DE TEXTO</span>
           <button
             class="add-channel-btn"
             onclick={() => appState.openCreateChannel('text')}
@@ -265,12 +265,12 @@
       <!-- Seção de Canais de Voz -->
       <div class="category">
         <div class="category-header">
-          <span class="category-title">Canais de Voz</span>
+          <span class="category-title">// ARENAS DE VOZ</span>
           <button
             class="add-channel-btn"
             onclick={() => appState.openCreateChannel('voice')}
-            title="Criar Canal de Voz"
-            aria-label="Criar Canal de Voz"
+            title="Criar Arena de Voz"
+            aria-label="Criar Arena de Voz"
           >
             <svg
               width="14"
@@ -423,12 +423,12 @@
   .channel-sidebar {
     width: 240px;
     height: 100%;
-    background-color: var(--bg-sidebar-channels, #1a1c23);
+    background-color: var(--bg-sidebar-channels, #0b0d13);
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
     user-select: none;
-    border-right: 1px solid var(--border-subtle, #23272f);
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
     transition:
       background-color 0.2s ease,
       border-color 0.2s ease;
@@ -440,13 +440,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid #14161a;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    background: #0b0d13;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
     color: #f3f4f6;
     cursor: pointer;
   }
 
   .server-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 15px;
     font-weight: 700;
     margin: 0;
@@ -473,31 +475,30 @@
 
   .category-title {
     display: block;
-    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
     font-weight: 700;
-    color: #9ca3af;
+    color: rgba(255, 255, 255, 0.45);
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.08em;
   }
 
   .add-channel-btn {
     background: transparent;
     border: none;
-    color: #9ca3af;
+    color: #64748b;
     cursor: pointer;
     padding: 2px;
     border-radius: 4px;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition:
-      color 0.15s,
-      background-color 0.15s;
+    transition: all 0.15s ease;
   }
 
   .add-channel-btn:hover {
-    color: #ffffff;
-    background-color: #2b2e38;
+    color: #00f59b;
+    background-color: rgba(0, 245, 155, 0.1);
   }
 
   .channel-group {
@@ -511,15 +512,24 @@
     display: flex;
     align-items: center;
     border-radius: 6px;
-    transition: background 0.15s ease;
+    transition: all 0.15s ease;
+    border-left: 2px solid transparent;
   }
 
   .channel-item-wrap:hover {
-    background-color: #262934;
+    background-color: rgba(255, 255, 255, 0.04);
   }
 
   .channel-item-wrap.active {
-    background-color: #2e3340;
+    background: rgba(0, 245, 155, 0.08);
+    border-left: 2px solid #00f59b;
+    border-top-left-radius: 2px;
+    border-bottom-left-radius: 2px;
+  }
+
+  .channel-item-wrap.in-call {
+    background: rgba(0, 245, 155, 0.12);
+    border-left: 2px solid #00f59b;
   }
 
   .channel-actions-hover {
@@ -530,13 +540,16 @@
     display: none;
     align-items: center;
     gap: 3px;
-    background: #262934;
-    padding-left: 4px;
-    border-radius: 4px;
+    background: #0f1218;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 2px 4px;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   }
 
   .channel-item-wrap.active .channel-actions-hover {
-    background: #2e3340;
+    background: #11141c;
+    border-color: rgba(0, 245, 155, 0.2);
   }
 
   .channel-item-wrap:hover .channel-actions-hover {
@@ -546,7 +559,7 @@
   .chan-action-btn {
     background: transparent;
     border: none;
-    color: #949ba4;
+    color: #94a3b8;
     cursor: pointer;
     padding: 3px;
     border-radius: 4px;
@@ -557,8 +570,8 @@
   }
 
   .chan-action-btn:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.12);
+    color: #00f59b;
+    background: rgba(0, 245, 155, 0.15);
   }
 
   .voice-channel-time {
