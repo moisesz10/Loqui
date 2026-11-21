@@ -1,49 +1,56 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
 
+  interface FriendItem {
+    id: string;
+    name: string;
+    tag: string;
+    avatar: string;
+    status: 'online' | 'idle' | 'offline';
+    activity: string;
+    game?: string;
+  }
+
   let activeSubTab = $state<'online' | 'all' | 'pending' | 'add'>('online');
   let friendSearchQuery = $state('');
-
-  const mockFriends = [
-    {
-      id: 'f_1',
-      name: 'FallenFan',
-      tag: '#1020',
-      avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=fallen',
-      status: 'online',
-      activity: 'Jogando Counter-Strike 2 • Competitivo',
-      game: 'CS2',
-    },
-    {
-      id: 'f_2',
-      name: 'ShadowNinja',
-      tag: '#8512',
-      avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=shadow',
-      status: 'idle',
-      activity: 'No Lobby de Valorant • Ausente 15m',
-      game: 'Valorant',
-    },
-    {
-      id: 'f_3',
-      name: 'GaulesBR',
-      tag: '#7777',
-      avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=gaules',
-      status: 'online',
-      activity: 'Em chamada de voz tática no Loqui Hub',
-      game: 'CS2',
-    },
-  ];
+  let addFriendInput = $state('');
+  let addFriendFeedback = $state('');
+  let friends = $state<FriendItem[]>([]);
 
   let filteredFriends = $derived(
-    mockFriends.filter((f) => {
-      if (activeSubTab === 'online') return f.status === 'online' || f.status === 'idle';
-      return true;
-    }).filter((f) => f.name.toLowerCase().includes(friendSearchQuery.toLowerCase()))
+    friends
+      .filter((f) => {
+        if (activeSubTab === 'online') return f.status === 'online' || f.status === 'idle';
+        return true;
+      })
+      .filter((f) => f.name.toLowerCase().includes(friendSearchQuery.toLowerCase()))
   );
+
+  function handleAddFriend(e: Event) {
+    e.preventDefault();
+    const clean = addFriendInput.trim().replace(/^@/, '');
+    if (!clean) return;
+
+    friends = [
+      ...friends,
+      {
+        id: `fr_${Date.now()}`,
+        name: clean,
+        tag: `#${Math.floor(1000 + Math.random() * 9000)}`,
+        avatar: '/loqui-logo.svg',
+        status: 'online',
+        activity: 'Online no Loqui',
+      },
+    ];
+    addFriendInput = '';
+    addFriendFeedback = `Convite enviado e ${clean} foi adicionado à sua lista!`;
+    setTimeout(() => {
+      addFriendFeedback = '';
+    }, 3000);
+  }
 </script>
 
 <main class="friends-view-container" aria-label="Lista de Amigos">
-  <!-- Top bar sub-abas -->
   <header class="friends-subbar">
     <div class="subtabs-group">
       <button
@@ -52,7 +59,7 @@
         class:active={activeSubTab === 'online'}
         onclick={() => (activeSubTab = 'online')}
       >
-        Online ({mockFriends.filter(f => f.status !== 'offline').length})
+        Online ({friends.filter((f) => f.status !== 'offline').length})
       </button>
 
       <button
@@ -61,7 +68,7 @@
         class:active={activeSubTab === 'all'}
         onclick={() => (activeSubTab = 'all')}
       >
-        Todos ({mockFriends.length})
+        Todos ({friends.length})
       </button>
 
       <button
@@ -83,7 +90,6 @@
       </button>
     </div>
 
-    <!-- Campo de Busca -->
     <div class="friends-search-box">
       <input
         type="text"
@@ -94,81 +100,77 @@
     </div>
   </header>
 
-  <!-- Corpo com Lista e Atividade -->
   <div class="friends-content-grid">
     <div class="friends-list-col">
-      <div class="list-section-header">
-        // {activeSubTab === 'online' ? 'AMIGOS ONLINE' : 'TODOS OS AMIGOS'} — {filteredFriends.length}
-      </div>
-
-      <div class="friends-rows">
-        {#each filteredFriends as friend (friend.id)}
-          <div class="friend-card-row">
-            <div class="friend-avatar-wrap">
-              <img src={friend.avatar} alt={friend.name} class="friend-avatar" />
-              <span class="status-pip {friend.status}"></span>
-            </div>
-
-            <div class="friend-details">
-              <div class="friend-name-line">
-                <strong class="friend-name">{friend.name}</strong>
-                <span class="friend-tag">{friend.tag}</span>
-                {#if friend.game}
-                  <span class="game-tag-chip">🎮 {friend.game}</span>
-                {/if}
-              </div>
-              <span class="friend-activity">{friend.activity}</span>
-            </div>
-
-            <div class="friend-actions">
-              <button
-                type="button"
-                class="action-circle-btn"
-                onclick={() => {
-                  appState.setHomeTab('dms');
-                  appState.selectServer('srv_1');
-                }}
-                title="Enviar Mensagem"
-              >
-                💬
-              </button>
-              <button
-                type="button"
-                class="action-circle-btn call"
-                onclick={() => {
-                  appState.toggleVoiceChat(true);
-                }}
-                title="Puxar para Arena de Voz"
-              >
-                🎙️
-              </button>
-            </div>
-          </div>
-        {/each}
-      </div>
-    </div>
-
-    <!-- Coluna Direita: Atividade Gamer Recente -->
-    <aside class="activity-feed-col">
-      <div class="feed-header">// ATIVIDADE ATUAL</div>
-      <div class="activity-card">
-        <div class="act-card-header">
-          <span class="act-icon">🎯</span>
-          <div>
-            <h4 class="act-title">Counter-Strike 2</h4>
-            <span class="act-time">FallenFan • 1h 24m em partida</span>
-          </div>
+      {#if activeSubTab === 'add'}
+        <div class="add-friend-panel">
+          <h3 class="add-title">Adicionar Amigo no Loqui</h3>
+          <p class="add-desc">Digite a Tag Gamer (@usuario) para adicionar à sua conexão tática.</p>
+          <form class="add-friend-form" onsubmit={handleAddFriend}>
+            <input
+              type="text"
+              class="add-friend-input"
+              placeholder="Ex: @jogador"
+              bind:value={addFriendInput}
+            />
+            <button type="submit" class="add-friend-submit">Adicionar</button>
+          </form>
+          {#if addFriendFeedback}
+            <p class="add-feedback">{addFriendFeedback}</p>
+          {/if}
         </div>
-        <p class="act-desc">Dust II • Competitivo Premier (Rank 18,450)</p>
-        <button
-          type="button"
-          class="spectate-btn"
-          onclick={() => alert('Entrando como espectador na partida')}
-        >
-          Assistir Partida
-        </button>
-      </div>
-    </aside>
+      {:else if filteredFriends.length === 0}
+        <div class="empty-friends-state">
+          <span class="empty-icon">👥</span>
+          <h4>Nenhum amigo na lista ainda</h4>
+          <p>Sua lista está limpa. Clique abaixo para adicionar amigos pelo usuário Loqui.</p>
+          <button
+            type="button"
+            class="empty-add-btn"
+            onclick={() => (activeSubTab = 'add')}
+          >
+            + Adicionar Amigo
+          </button>
+        </div>
+      {:else}
+        <div class="list-section-header">
+          // {activeSubTab === 'online' ? 'AMIGOS ONLINE' : 'TODOS OS AMIGOS'} — {filteredFriends.length}
+        </div>
+
+        <div class="friends-rows">
+          {#each filteredFriends as friend (friend.id)}
+            <div class="friend-card-row">
+              <div class="friend-avatar-wrap">
+                <img src={friend.avatar} alt={friend.name} class="friend-avatar" />
+                <span class="status-pip {friend.status}"></span>
+              </div>
+
+              <div class="friend-details">
+                <div class="friend-name-line">
+                  <strong class="friend-name">{friend.name}</strong>
+                  <span class="friend-tag">{friend.tag}</span>
+                </div>
+                <span class="friend-activity">{friend.activity}</span>
+              </div>
+
+              <div class="friend-actions">
+                <button
+                  type="button"
+                  class="action-circle-btn"
+                  onclick={() => {
+                    appState.setHomeTab('dms');
+                    appState.selectServer('srv_1');
+                  }}
+                  title="Enviar Mensagem"
+                >
+                  💬
+                </button>
+              </div>
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </div>
   </div>
 </main>
 
@@ -219,61 +221,139 @@
   }
 
   .friend-tab-btn.active {
-    background: #181d26;
-    color: #00f59b;
-    border: 1px solid rgba(0, 245, 155, 0.25);
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
   }
 
   .friend-tab-btn.add-btn {
-    background: rgba(0, 245, 155, 0.1);
-    color: #00f59b;
-    border: 1px solid rgba(0, 245, 155, 0.3);
-  }
-
-  .friend-tab-btn.add-btn:hover {
-    background: #00f59b;
-    color: #07080b;
-  }
-
-  .friends-search-box {
-    width: 220px;
+    background: rgba(16, 185, 129, 0.14);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.3);
   }
 
   .friends-search-input {
-    width: 100%;
-    background: #11141c;
+    background: #0d1117;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 6px;
-    padding: 6px 12px;
+    color: #f8fafc;
     font-size: 12px;
-    color: #f1f5f9;
+    padding: 6px 12px;
+    border-radius: 7px;
     outline: none;
-  }
-
-  .friends-search-input:focus {
-    border-color: rgba(0, 245, 155, 0.4);
   }
 
   .friends-content-grid {
     flex: 1;
     display: flex;
-    overflow: hidden;
+    padding: 24px;
+    overflow-y: auto;
   }
 
   .friends-list-col {
     flex: 1;
-    overflow-y: auto;
-    padding: 20px 24px;
+    max-width: 720px;
+  }
+
+  .empty-friends-state {
+    background: #0b0f17;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 14px;
+    padding: 48px 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .empty-icon {
+    font-size: 2rem;
+  }
+
+  .empty-friends-state h4 {
+    margin: 0;
+    font-size: 1rem;
+    color: #f8fafc;
+  }
+
+  .empty-friends-state p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #64748b;
+  }
+
+  .empty-add-btn {
+    margin-top: 8px;
+    background: #10b981;
+    color: #042f22;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .add-friend-panel {
+    background: #0b0f17;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 14px;
+    padding: 24px;
     display: flex;
     flex-direction: column;
     gap: 12px;
   }
 
-  .list-section-header {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
+  .add-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+  }
+
+  .add-desc {
+    margin: 0;
+    font-size: 0.8rem;
+    color: #94a3b8;
+  }
+
+  .add-friend-form {
+    display: flex;
+    gap: 10px;
+  }
+
+  .add-friend-input {
+    flex: 1;
+    background: #06090e;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: #f8fafc;
+    font-size: 0.84rem;
+    outline: none;
+  }
+
+  .add-friend-submit {
+    background: #10b981;
+    color: #042f22;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .add-feedback {
+    margin: 0;
+    color: #34d399;
+    font-size: 0.78rem;
     font-weight: 700;
-    color: rgba(255, 255, 255, 0.4);
+  }
+
+  .list-section-header {
+    font-size: 11px;
+    font-weight: 800;
+    color: #64748b;
+    margin-bottom: 12px;
     letter-spacing: 0.06em;
   }
 
@@ -284,191 +364,66 @@
   }
 
   .friend-card-row {
+    background: #0b0f17;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 10px 14px;
     display: flex;
     align-items: center;
-    gap: 14px;
-    background: rgba(17, 20, 28, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 10px;
-    padding: 12px 16px;
-    transition: all 0.15s ease;
-  }
-
-  .friend-card-row:hover {
-    background: rgba(22, 26, 36, 0.9);
-    border-color: rgba(0, 245, 155, 0.25);
-    transform: translateY(-1px);
+    gap: 12px;
   }
 
   .friend-avatar-wrap {
     position: relative;
-    width: 42px;
-    height: 42px;
-    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
   }
 
   .friend-avatar {
     width: 100%;
     height: 100%;
     border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.1);
   }
 
   .status-pip {
     position: absolute;
-    bottom: -1px;
-    right: -1px;
+    bottom: 0;
+    right: 0;
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    border: 2px solid #07080b;
+    background: #10b981;
+    border: 2px solid #0b0f17;
   }
-
-  .status-pip.online { background: #10b981; }
-  .status-pip.idle { background: #f59e0b; }
 
   .friend-details {
     flex: 1;
-    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-  }
-
-  .friend-name-line {
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
 
   .friend-name {
-    font-size: 14px;
-    font-weight: 700;
-    color: #ffffff;
+    font-size: 0.85rem;
+    color: #f8fafc;
   }
 
   .friend-tag {
-    font-size: 11px;
+    font-size: 0.72rem;
     color: #64748b;
-  }
-
-  .game-tag-chip {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
-    background: rgba(0, 245, 155, 0.1);
-    color: #00f59b;
-    padding: 1px 6px;
-    border-radius: 4px;
-    border: 1px solid rgba(0, 245, 155, 0.25);
+    margin-left: 4px;
   }
 
   .friend-activity {
-    font-size: 12px;
+    font-size: 0.72rem;
     color: #94a3b8;
-  }
-
-  .friend-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
 
   .action-circle-btn {
-    width: 36px;
-    height: 36px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    background: rgba(255, 255, 255, 0.06);
+    border: none;
+    border-radius: 8px;
+    width: 32px;
+    height: 32px;
     cursor: pointer;
-    font-size: 15px;
-    transition: all 0.15s;
-  }
-
-  .action-circle-btn:hover {
-    background: rgba(0, 245, 155, 0.2);
-    border-color: #00f59b;
-    transform: scale(1.08);
-  }
-
-  .action-circle-btn.call:hover {
-    background: rgba(6, 182, 212, 0.2);
-    border-color: #06b6d4;
-  }
-
-  .activity-feed-col {
-    width: 300px;
-    border-left: 1px solid rgba(255, 255, 255, 0.06);
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    background: #080a0e;
-  }
-
-  .feed-header {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.4);
-    letter-spacing: 0.06em;
-  }
-
-  .activity-card {
-    background: #11141c;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .act-card-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .act-icon {
-    font-size: 24px;
-  }
-
-  .act-title {
-    font-size: 14px;
-    font-weight: 700;
-    color: #ffffff;
-    margin: 0;
-  }
-
-  .act-time {
-    font-size: 11px;
-    color: #64748b;
-  }
-
-  .act-desc {
-    font-size: 12px;
-    color: #94a3b8;
-    margin: 0;
-  }
-
-  .spectate-btn {
-    background: rgba(0, 245, 155, 0.1);
-    border: 1px solid rgba(0, 245, 155, 0.3);
-    color: #00f59b;
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    align-self: flex-start;
-  }
-
-  .spectate-btn:hover {
-    background: #00f59b;
-    color: #07080b;
   }
 </style>

@@ -34,47 +34,9 @@
         </div>
 
         <div class="channel-group">
-          <button
-            class="channel-btn dm-user-btn"
-            onclick={() => {
-              appState.selectServer('srv_1');
-              appState.activeChannelId = 'ch_1';
-            }}
-          >
-            <div class="dm-avatar-wrap">
-              <img
-                src="https://api.dicebear.com/7.x/bottts/svg?seed=fallen"
-                alt="Avatar"
-                class="dm-avatar"
-              />
-              <span class="dm-status online"></span>
-            </div>
-            <div class="dm-info">
-              <span class="dm-name">FallenFan</span>
-              <span class="dm-sub">Online no CS2</span>
-            </div>
-          </button>
-
-          <button
-            class="channel-btn dm-user-btn"
-            onclick={() => {
-              appState.selectServer('srv_1');
-              appState.activeChannelId = 'ch_1';
-            }}
-          >
-            <div class="dm-avatar-wrap">
-              <img
-                src="https://api.dicebear.com/7.x/bottts/svg?seed=ninja"
-                alt="Avatar"
-                class="dm-avatar"
-              />
-              <span class="dm-status idle"></span>
-            </div>
-            <div class="dm-info">
-              <span class="dm-name">ShadowNinja</span>
-              <span class="dm-sub">Ausente</span>
-            </div>
-          </button>
+          <div class="empty-dms-box">
+            <span class="empty-dms-text">Nenhuma mensagem direta recente.</span>
+          </div>
         </div>
       </div>
     </div>
@@ -651,62 +613,13 @@
     margin-top: 4px;
   }
 
-  .dm-user-btn {
-    padding: 6px 10px;
+  .empty-dms-box {
+    padding: 16px 12px;
+    text-align: center;
   }
 
-  .dm-avatar-wrap {
-    position: relative;
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-  }
-
-  .dm-avatar {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background-color: #2b2d31;
-  }
-
-  .dm-status {
-    position: absolute;
-    bottom: -1px;
-    right: -1px;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    border: 2px solid var(--bg-sidebar-channels, #1a1c23);
-  }
-
-  .dm-status.online {
-    background-color: #10b981;
-  }
-
-  .dm-status.idle {
-    background-color: #f59e0b;
-  }
-
-  .dm-info {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .dm-name {
-    font-size: 14px;
-    font-weight: 500;
-    color: #f2f3f5;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .dm-sub {
-    font-size: 11px;
-    color: var(--text-muted, #949ba4);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .empty-dms-text {
+    font-size: 12px;
+    color: var(--text-muted, #64748b);
   }
 </style>

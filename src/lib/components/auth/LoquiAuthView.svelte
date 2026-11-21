@@ -3,625 +3,857 @@
   import LoquiLogo from '../common/LoquiLogo.svelte';
 
   let mode = $state<'login' | 'register'>('login');
-  let email = $state('');
-  let password = $state('');
-  let username = $state('');
-  let displayName = $state('');
+  let loginIdentifier = $state('');
+  let loginPassword = $state('');
+
+  let regDisplayName = $state('');
+  let regUsername = $state('');
+  let regEmail = $state('');
+  let regPassword = $state('');
+  let regConfirmPassword = $state('');
   let playStyle = $state<'competitive' | 'audiophile' | 'creator'>('competitive');
+
   let errorMessage = $state('');
+  let successMessage = $state('');
   let rememberMe = $state(true);
+  let showPassword = $state(false);
+
+  function fillAdminCredentials() {
+    mode = 'login';
+    loginIdentifier = 'moises';
+    loginPassword = 'admin';
+    errorMessage = '';
+  }
 
   function handleLogin(e: Event) {
     e.preventDefault();
-    if (!email || !password) {
-      errorMessage = 'Por favor, preencha o e-mail/usuário e a senha.';
+    errorMessage = '';
+
+    const id = loginIdentifier.trim();
+    const pass = loginPassword.trim();
+
+    if (!id || !pass) {
+      errorMessage = 'Informe seu usuário/e-mail e sua senha para entrar.';
       return;
     }
-    // Se for moises ou admin, entra como fundador
-    if (email.toLowerCase().includes('moises') || email.toLowerCase().includes('admin')) {
-      appState.loginAsFounder();
-    } else {
-      appState.registerAccount({
-        username: email.split('@')[0],
-        displayName: email.split('@')[0],
-        email,
-        playStyle: 'Gamer Loqui',
-      });
+
+    const result = appState.authenticateUser(id, pass);
+    if (!result.success) {
+      errorMessage = result.error || 'Credenciais inválidas.';
     }
   }
 
   function handleRegister(e: Event) {
     e.preventDefault();
-    if (!username || !displayName || !password) {
-      errorMessage = 'Preencha o Nickname, Tag Gamer e Senha para continuar.';
+    errorMessage = '';
+
+    const cleanUser = regUsername.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+    const cleanName = regDisplayName.trim();
+    const cleanEmail = regEmail.trim();
+
+    if (!cleanName || !cleanUser || !cleanEmail || !regPassword) {
+      errorMessage = 'Preencha todos os campos obrigatórios para criar sua conta.';
+      return;
+    }
+
+    if (regPassword.length < 4) {
+      errorMessage = 'A senha deve ter pelo menos 4 caracteres.';
+      return;
+    }
+
+    if (regConfirmPassword && regPassword !== regConfirmPassword) {
+      errorMessage = 'As senhas digitadas não coincidem.';
       return;
     }
 
     const styleLabels = {
-      competitive: 'Competitivo FPS (CS2 / Valorant)',
-      audiophile: 'Audiófilo & Som Hi-Fi',
-      creator: 'Criador de Conteúdo / Streamer',
+      competitive: 'Competitivo FPS',
+      audiophile: 'Audiófilo Hi-Fi',
+      creator: 'Streamer & Creator',
     };
 
     appState.registerAccount({
-      username,
-      displayName,
-      email: email || `${username}@loqui.gg`,
+      username: cleanUser,
+      displayName: cleanName,
+      email: cleanEmail,
+      password: regPassword,
       playStyle: styleLabels[playStyle],
     });
   }
 </script>
 
-<div class="auth-viewport">
-  <!-- Efeito de Fundo: Malha Cyberpunk & Brilho Esmeralda -->
-  <div class="auth-ambient-glow"></div>
-  <div class="auth-grid-pattern"></div>
+<div class="loqui-auth-screen">
+  <!-- Ambient Background -->
+  <div class="ambient-emerald-orb orb-1"></div>
+  <div class="ambient-emerald-orb orb-2"></div>
+  <div class="tactical-grid-overlay"></div>
 
-  <div class="auth-card-container">
-    <!-- Cabeçalho com Logo -->
-    <header class="auth-header">
-      <div class="logo-wrap">
-        <LoquiLogo size={48} glow={true} />
-      </div>
-      <h1 class="auth-brand-title">LOQUI</h1>
-      <p class="auth-brand-sub">Comunicação Gamer de Alta Performance • Codec Opus 384k</p>
-    </header>
-
-    <!-- Card de Acesso Rápido: Fundador & Admin -->
-    <div class="founder-quick-access-banner">
-      <div class="founder-badge-meta">
-        <span class="crown-icon">👑</span>
-        <div>
-          <span class="founder-title">Acesso Master do Fundador</span>
-          <span class="founder-desc">Entrar como Moisés (Root Admin & Super Privilégios)</span>
-        </div>
-      </div>
-      <button
-        type="button"
-        class="founder-login-btn"
-        onclick={() => appState.loginAsFounder()}
-      >
-        ⚡ Entrar como Fundador
-      </button>
-    </div>
-
-    <!-- Divisor Elegante -->
-    <div class="auth-divider">
-      <span class="divider-line"></span>
-      <span class="divider-text">OU ACESSE SUA CONTA</span>
-      <span class="divider-line"></span>
-    </div>
-
-    <!-- Alternador Login / Cadastro -->
-    <div class="mode-switch-tabs">
-      <button
-        type="button"
-        class="mode-tab-btn"
-        class:active={mode === 'login'}
-        onclick={() => {
-          mode = 'login';
-          errorMessage = '';
-        }}
-      >
-        Entrar na Conta
-      </button>
-      <button
-        type="button"
-        class="mode-tab-btn"
-        class:active={mode === 'register'}
-        onclick={() => {
-          mode = 'register';
-          errorMessage = '';
-        }}
-      >
-        Criar Nova Conta
-      </button>
-    </div>
-
-    {#if errorMessage}
-      <div class="error-toast-banner">
-        <span>⚠️ {errorMessage}</span>
-      </div>
-    {/if}
-
-    <!-- Formulário de Login -->
-    {#if mode === 'login'}
-      <form class="auth-form" onsubmit={handleLogin}>
-        <div class="form-group">
-          <label for="auth-login-id" class="form-label">E-mail ou Usuário</label>
-          <div class="input-wrap">
-            <span class="input-icon">👤</span>
-            <input
-              id="auth-login-id"
-              type="text"
-              class="auth-input"
-              placeholder="ex: moises ou moises@loqui.gg"
-              bind:value={email}
-            />
+  <div class="auth-studio-shell">
+    <!-- COLUNA ESQUERDA: IDENTIDADE VISUAL LOQUI -->
+    <aside class="auth-brand-showcase">
+      <div class="showcase-top">
+        <div class="brand-badge-row">
+          <div class="logo-squircle">
+            <LoquiLogo size={34} glow={true} />
+          </div>
+          <div class="brand-name-stack">
+            <span class="brand-title">LOQUI</span>
+            <span class="brand-version">STUDIO ENGINE v2.4</span>
           </div>
         </div>
 
-        <div class="form-group">
-          <div class="label-row">
-            <label for="auth-login-pass" class="form-label">Senha</label>
-            <span class="forgot-link">Esqueceu a senha?</span>
-          </div>
-          <div class="input-wrap">
-            <span class="input-icon">🔒</span>
-            <input
-              id="auth-login-pass"
-              type="password"
-              class="auth-input"
-              placeholder="••••••••••••"
-              bind:value={password}
-            />
+        <h2 class="showcase-headline">
+          Voz cristalina.<br />
+          <span>Latência invisível.</span>
+        </h2>
+        <p class="showcase-lead">
+          Arquitetura nativa ultraleve criada para jogadores competitivos e entusiastas de áudio de alta fidelidade.
+        </p>
+      </div>
+
+      <!-- Cards de Telemetria da Identidade Loqui -->
+      <div class="showcase-specs-list">
+        <div class="spec-feature-card">
+          <span class="spec-feat-icon">🎧</span>
+          <div class="spec-feat-text">
+            <strong>Codec Opus 384kbps Hi-Fi</strong>
+            <span>Fidelidade acústica de estúdio sem compressão agressiva</span>
           </div>
         </div>
 
-        <div class="form-options-row">
-          <label class="remember-wrap">
-            <input type="checkbox" bind:checked={rememberMe} />
-            <span>Lembrar de mim neste dispositivo</span>
-          </label>
+        <div class="spec-feature-card">
+          <span class="spec-feat-icon">⚡</span>
+          <div class="spec-feat-text">
+            <strong>34 MB RAM • Zero Impacto de FPS</strong>
+            <span>Motor nativo em Rust + Svelte 5 para máxima performance</span>
+          </div>
         </div>
 
-        <button type="submit" class="submit-action-btn">
-          <span>Entrar no Loqui</span>
-          <span class="btn-arrow">→</span>
+        <div class="spec-feature-card">
+          <span class="spec-feat-icon">🧠</span>
+          <div class="spec-feat-text">
+            <strong>Isolamento Neural AudioNet</strong>
+            <span>Filtro de ruído mecânico em tempo real com 11ms de rota</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="showcase-footer">
+        <span class="status-led"></span>
+        <span>Servidores São Paulo (LATAM Edge) • 11ms Online</span>
+      </div>
+    </aside>
+
+    <!-- COLUNA DIREITA: FORMULÁRIO DE LOGIN & CRIAÇÃO DE CONTA -->
+    <main class="auth-form-panel">
+      <div class="form-panel-header">
+        <h1 class="panel-main-title">
+          {mode === 'login' ? 'Entrar na sua conta' : 'Criar nova conta'}
+        </h1>
+        <p class="panel-subtitle">
+          {mode === 'login'
+            ? 'Acesse o Loqui com suas credenciais de jogador ou administrador.'
+            : 'Configure sua identidade gamer no Loqui em segundos.'}
+        </p>
+      </div>
+
+      <!-- Abas Entrar / Criar Conta -->
+      <div class="auth-mode-switcher" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'login'}
+          class="switcher-btn"
+          class:active={mode === 'login'}
+          onclick={() => {
+            mode = 'login';
+            errorMessage = '';
+          }}
+        >
+          Fazer Login
         </button>
-      </form>
-    {:else}
-      <!-- Formulário de Registro -->
-      <form class="auth-form" onsubmit={handleRegister}>
-        <div class="form-columns-row">
-          <div class="form-group flex-1">
-            <label for="auth-reg-name" class="form-label">Nome de Exibição</label>
-            <input
-              id="auth-reg-name"
-              type="text"
-              class="auth-input no-icon"
-              placeholder="ex: Moisés"
-              bind:value={displayName}
-            />
-          </div>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'register'}
+          class="switcher-btn"
+          class:active={mode === 'register'}
+          onclick={() => {
+            mode = 'register';
+            errorMessage = '';
+          }}
+        >
+          Criar Conta
+        </button>
+      </div>
 
-          <div class="form-group flex-1">
-            <label for="auth-reg-user" class="form-label">Tag Gamer (Handle)</label>
-            <div class="input-wrap">
-              <span class="input-icon">@</span>
+      {#if errorMessage}
+        <div class="auth-alert error">
+          <span>⚠️ {errorMessage}</span>
+        </div>
+      {/if}
+
+      {#if successMessage}
+        <div class="auth-alert success">
+          <span>✓ {successMessage}</span>
+        </div>
+      {/if}
+
+      {#if mode === 'login'}
+        <!-- FORMULÁRIO DE LOGIN -->
+        <form class="loqui-form" onsubmit={handleLogin}>
+          <div class="field-block">
+            <label for="login-user" class="field-label">USUÁRIO OU E-MAIL</label>
+            <div class="field-input-box">
+              <span class="field-prefix">@</span>
               <input
-                id="auth-reg-user"
+                id="login-user"
                 type="text"
-                class="auth-input"
-                placeholder="moises"
-                bind:value={username}
+                class="field-input"
+                placeholder="moises ou moises@loqui.gg"
+                autocomplete="username"
+                bind:value={loginIdentifier}
               />
             </div>
           </div>
-        </div>
 
-        <div class="form-group">
-          <label for="auth-reg-email" class="form-label">E-mail</label>
-          <div class="input-wrap">
-            <span class="input-icon">✉️</span>
-            <input
-              id="auth-reg-email"
-              type="email"
-              class="auth-input"
-              placeholder="seu.email@exemplo.com"
-              bind:value={email}
-            />
+          <div class="field-block">
+            <div class="field-label-row">
+              <label for="login-pass" class="field-label">SENHA</label>
+              <button
+                type="button"
+                class="toggle-pass-btn"
+                onclick={() => (showPassword = !showPassword)}
+              >
+                {showPassword ? 'Ocultar' : 'Mostrar'}
+              </button>
+            </div>
+            <div class="field-input-box">
+              <input
+                id="login-pass"
+                type={showPassword ? 'text' : 'password'}
+                class="field-input"
+                placeholder="Digite sua senha"
+                autocomplete="current-password"
+                bind:value={loginPassword}
+              />
+            </div>
           </div>
-        </div>
 
-        <div class="form-group">
-          <label for="auth-reg-pass" class="form-label">Senha de Acesso</label>
-          <div class="input-wrap">
-            <span class="input-icon">🔒</span>
-            <input
-              id="auth-reg-pass"
-              type="password"
-              class="auth-input"
-              placeholder="Mínimo 8 caracteres"
-              bind:value={password}
-            />
+          <div class="login-meta-row">
+            <label class="checkbox-label">
+              <input type="checkbox" bind:checked={rememberMe} />
+              <span>Manter sessão conectada</span>
+            </label>
           </div>
-        </div>
 
-        <!-- Seleção de Estilo de Jogo -->
-        <div class="form-group">
-          <span class="form-label">Seu Foco Principal:</span>
-          <div class="playstyle-cards-grid">
+          <button type="submit" class="primary-submit-btn">
+            <span>Entrar no Loqui</span>
+            <span class="btn-icon">→</span>
+          </button>
+
+          <!-- Credencial Admin pré-configurada para o Moisés -->
+          <div class="admin-hint-card">
+            <div class="admin-hint-info">
+              <span class="admin-tag">ADMIN CRIADO</span>
+              <span class="admin-cred-text">Usuário: <strong>moises</strong> • Senha: <strong>admin</strong></span>
+            </div>
             <button
               type="button"
-              class="playstyle-pill"
-              class:active={playStyle === 'competitive'}
-              onclick={() => (playStyle = 'competitive')}
+              class="fill-admin-btn"
+              onclick={fillAdminCredentials}
             >
-              <span class="pill-emoji">🎯</span>
-              <span>Competitivo FPS</span>
-            </button>
-            <button
-              type="button"
-              class="playstyle-pill"
-              class:active={playStyle === 'audiophile'}
-              onclick={() => (playStyle = 'audiophile')}
-            >
-              <span class="pill-emoji">🎧</span>
-              <span>Audiófilo</span>
-            </button>
-            <button
-              type="button"
-              class="playstyle-pill"
-              class:active={playStyle === 'creator'}
-              onclick={() => (playStyle = 'creator')}
-            >
-              <span class="pill-emoji">🚀</span>
-              <span>Streamer</span>
+              Preencher
             </button>
           </div>
-        </div>
+        </form>
+      {:else}
+        <!-- FORMULÁRIO DE CRIAÇÃO DE CONTA -->
+        <form class="loqui-form" onsubmit={handleRegister}>
+          <div class="field-grid-2">
+            <div class="field-block">
+              <label for="reg-display" class="field-label">NOME DE EXIBIÇÃO</label>
+              <div class="field-input-box">
+                <input
+                  id="reg-display"
+                  type="text"
+                  class="field-input"
+                  placeholder="Ex: Moisés"
+                  bind:value={regDisplayName}
+                />
+              </div>
+            </div>
 
-        <button type="submit" class="submit-action-btn">
-          <span>Criar Conta Gamer Grátis</span>
-          <span class="btn-arrow">⚡</span>
-        </button>
-      </form>
-    {/if}
+            <div class="field-block">
+              <label for="reg-username" class="field-label">USUÁRIO (TAG)</label>
+              <div class="field-input-box">
+                <span class="field-prefix">@</span>
+                <input
+                  id="reg-username"
+                  type="text"
+                  class="field-input"
+                  placeholder="moises"
+                  bind:value={regUsername}
+                />
+              </div>
+            </div>
+          </div>
 
-    <footer class="auth-footer-notes">
-      <span>Loqui Engine v2.4 • Criptografia P2P & Latência Sub-15ms</span>
-    </footer>
+          <div class="field-block">
+            <label for="reg-email" class="field-label">E-MAIL</label>
+            <div class="field-input-box">
+              <input
+                id="reg-email"
+                type="email"
+                class="field-input"
+                placeholder="voce@loqui.gg"
+                bind:value={regEmail}
+              />
+            </div>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field-block">
+              <label for="reg-pass" class="field-label">SENHA</label>
+              <div class="field-input-box">
+                <input
+                  id="reg-pass"
+                  type="password"
+                  class="field-input"
+                  placeholder="Mín. 4 caracteres"
+                  bind:value={regPassword}
+                />
+              </div>
+            </div>
+
+            <div class="field-block">
+              <label for="reg-confirm" class="field-label">CONFIRMAR SENHA</label>
+              <div class="field-input-box">
+                <input
+                  id="reg-confirm"
+                  type="password"
+                  class="field-input"
+                  placeholder="Repita a senha"
+                  bind:value={regConfirmPassword}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <span class="field-label">PERFIL DE ÁUDIO & JOGO</span>
+            <div class="profile-type-grid">
+              <button
+                type="button"
+                class="profile-type-btn"
+                class:active={playStyle === 'competitive'}
+                onclick={() => (playStyle = 'competitive')}
+              >
+                <span>🎯</span>
+                <span>Competitivo</span>
+              </button>
+              <button
+                type="button"
+                class="profile-type-btn"
+                class:active={playStyle === 'audiophile'}
+                onclick={() => (playStyle = 'audiophile')}
+              >
+                <span>🎧</span>
+                <span>Audiófilo</span>
+              </button>
+              <button
+                type="button"
+                class="profile-type-btn"
+                class:active={playStyle === 'creator'}
+                onclick={() => (playStyle = 'creator')}
+              >
+                <span>🎙️</span>
+                <span>Streamer</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="primary-submit-btn">
+            <span>Criar Minha Conta</span>
+            <span class="btn-icon">⚡</span>
+          </button>
+        </form>
+      {/if}
+    </main>
   </div>
 </div>
 
 <style>
-  .auth-viewport {
+  .loqui-auth-screen {
     position: fixed;
     inset: 0;
-    background: #080b10;
+    background: #06080c;
+    color: #f8fafc;
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 24px;
     z-index: 9999;
-    padding: 20px;
     overflow-y: auto;
   }
 
-  .auth-ambient-glow {
+  .ambient-emerald-orb {
     position: absolute;
-    width: 600px;
-    height: 600px;
-    background: radial-gradient(circle, rgba(16, 185, 129, 0.12) 0%, rgba(0, 0, 0, 0) 70%);
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    filter: blur(110px);
     pointer-events: none;
-    z-index: 1;
   }
 
-  .auth-grid-pattern {
+  .orb-1 {
+    width: 480px;
+    height: 480px;
+    background: rgba(16, 185, 129, 0.14);
+    top: -120px;
+    left: -100px;
+  }
+
+  .orb-2 {
+    width: 420px;
+    height: 420px;
+    background: rgba(5, 150, 105, 0.1);
+    bottom: -120px;
+    right: -80px;
+  }
+
+  .tactical-grid-overlay {
     position: absolute;
     inset: 0;
-    background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-    background-size: 40px 40px;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
+    background-size: 36px 36px;
     pointer-events: none;
-    z-index: 1;
   }
 
-  .auth-card-container {
+  .auth-studio-shell {
     position: relative;
     z-index: 2;
-    background: #0d1219;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 20px;
     width: 100%;
-    max-width: 480px;
-    padding: 32px;
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(16, 185, 129, 0.06);
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+    max-width: 920px;
+    min-height: 560px;
+    background: #0b0f17;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 22px;
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    overflow: hidden;
+    box-shadow:
+      0 30px 80px rgba(0, 0, 0, 0.85),
+      0 0 40px rgba(16, 185, 129, 0.07);
   }
 
-  .auth-header {
-    text-align: center;
+  /* COLUNA ESQUERDA: BRAND SHOWCASE */
+  .auth-brand-showcase {
+    background: linear-gradient(160deg, #0d151d 0%, #070a0f 100%);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 38px 34px;
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
+    gap: 28px;
+  }
+
+  .brand-badge-row {
+    display: flex;
     align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .logo-squircle {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 24px rgba(16, 185, 129, 0.25);
+  }
+
+  .brand-name-stack {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand-title {
+    font-size: 1.35rem;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: #ffffff;
+  }
+
+  .brand-version {
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: #10b981;
+  }
+
+  .showcase-headline {
+    font-size: 1.85rem;
+    font-weight: 900;
+    line-height: 1.15;
+    color: #f8fafc;
+    margin: 0 0 12px 0;
+    letter-spacing: -0.02em;
+  }
+
+  .showcase-headline span {
+    color: #10b981;
+    text-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+  }
+
+  .showcase-lead {
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: #94a3b8;
+    margin: 0;
+  }
+
+  .showcase-specs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .spec-feature-card {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .spec-feat-icon {
+    font-size: 1.25rem;
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: rgba(16, 185, 129, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .spec-feat-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .spec-feat-text strong {
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #f1f5f9;
+  }
+
+  .spec-feat-text span {
+    font-size: 0.71rem;
+    color: #64748b;
+  }
+
+  .showcase-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #64748b;
+  }
+
+  .status-led {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 10px #10b981;
+  }
+
+  /* COLUNA DIREITA: FORMULÁRIO */
+  .auth-form-panel {
+    padding: 38px 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+    background: #0b0f17;
+  }
+
+  .form-panel-header {
+    display: flex;
+    flex-direction: column;
     gap: 6px;
   }
 
-  .logo-wrap {
-    filter: drop-shadow(0 0 16px rgba(16, 185, 129, 0.5));
-    margin-bottom: 4px;
-  }
-
-  .auth-brand-title {
-    font-size: 1.8rem;
+  .panel-main-title {
+    font-size: 1.45rem;
     font-weight: 900;
-    letter-spacing: 0.12em;
     color: #f8fafc;
     margin: 0;
+    letter-spacing: -0.01em;
   }
 
-  .auth-brand-sub {
-    font-size: 0.76rem;
+  .panel-subtitle {
+    font-size: 0.8rem;
     color: #64748b;
     margin: 0;
   }
 
-  /* CARD FUNDADOR */
-  .founder-quick-access-banner {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(6, 78, 59, 0.25));
-    border: 1px solid rgba(16, 185, 129, 0.4);
-    border-radius: 12px;
-    padding: 14px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .founder-badge-meta {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .crown-icon {
-    font-size: 1.5rem;
-  }
-
-  .founder-title {
-    display: block;
-    font-size: 0.85rem;
-    font-weight: 800;
-    color: #34d399;
-    letter-spacing: 0.02em;
-  }
-
-  .founder-desc {
-    display: block;
-    font-size: 0.68rem;
-    color: #94a3b8;
-  }
-
-  .founder-login-btn {
-    background: #10b981;
-    color: #042f22;
-    border: none;
-    border-radius: 8px;
-    padding: 8px 14px;
-    font-size: 0.75rem;
-    font-weight: 800;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.2s;
-    box-shadow: 0 0 14px rgba(16, 185, 129, 0.4);
-  }
-
-  .founder-login-btn:hover {
-    background: #34d399;
-    transform: translateY(-1px);
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
-  }
-
-  /* DIVISOR */
-  .auth-divider {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .divider-line {
-    flex: 1;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.08);
-  }
-
-  .divider-text {
-    font-size: 0.65rem;
-    font-weight: 700;
-    color: #475569;
-    letter-spacing: 0.08em;
-  }
-
-  /* TABS */
-  .mode-switch-tabs {
-    display: flex;
-    background: #080b10;
-    border: 1px solid rgba(255, 255, 255, 0.06);
+  .auth-mode-switcher {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #06090e;
+    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 10px;
     padding: 4px;
+    gap: 4px;
   }
 
-  .mode-tab-btn {
-    flex: 1;
+  .switcher-btn {
     background: transparent;
     border: none;
     color: #64748b;
-    padding: 8px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    padding: 9px 12px;
+    border-radius: 7px;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: all 0.18s ease;
   }
 
-  .mode-tab-btn.active {
-    background: rgba(255, 255, 255, 0.08);
-    color: #f8fafc;
+  .switcher-btn:hover {
+    color: #cbd5e1;
   }
 
-  .error-toast-banner {
-    background: rgba(239, 68, 68, 0.15);
-    border: 1px solid rgba(239, 68, 68, 0.3);
+  .switcher-btn.active {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+  }
+
+  .auth-alert {
+    padding: 10px 14px;
+    border-radius: 9px;
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+
+  .auth-alert.error {
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.35);
     color: #fca5a5;
-    padding: 8px 12px;
-    border-radius: 8px;
-    font-size: 0.75rem;
   }
 
-  /* FORMULÁRIO */
-  .auth-form {
+  .auth-alert.success {
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #6ee7b7;
+  }
+
+  .loqui-form {
     display: flex;
     flex-direction: column;
     gap: 14px;
   }
 
-  .form-group {
+  .field-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .field-block {
     display: flex;
     flex-direction: column;
     gap: 6px;
   }
 
-  .form-columns-row {
-    display: flex;
-    gap: 12px;
-  }
-
-  .flex-1 {
-    flex: 1;
-  }
-
-  .form-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: #94a3b8;
-    letter-spacing: 0.03em;
-  }
-
-  .label-row {
+  .field-label-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
 
-  .forgot-link {
-    font-size: 0.7rem;
-    color: #10b981;
-    cursor: pointer;
+  .field-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #94a3b8;
   }
 
-  .input-wrap {
+  .toggle-pass-btn {
+    background: transparent;
+    border: none;
+    color: #10b981;
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .field-input-box {
     display: flex;
     align-items: center;
     background: #06090e;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 9px;
     padding: 0 12px;
-    transition: border-color 0.2s;
+    transition: all 0.18s ease;
   }
 
-  .input-wrap:focus-within {
+  .field-input-box:focus-within {
     border-color: #10b981;
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
   }
 
-  .input-icon {
-    font-size: 0.85rem;
+  .field-prefix {
     color: #64748b;
-    margin-right: 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-right: 6px;
   }
 
-  .auth-input {
-    flex: 1;
+  .field-input {
+    width: 100%;
     background: transparent;
     border: none;
     color: #f8fafc;
-    font-size: 0.82rem;
-    padding: 10px 0;
+    font-size: 0.84rem;
+    padding: 11px 0;
     outline: none;
   }
 
-  .auth-input.no-icon {
-    background: #06090e;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-    padding: 10px 12px;
-  }
-
-  .auth-input.no-icon:focus {
-    border-color: #10b981;
-  }
-
-  .form-options-row {
+  .login-meta-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
 
-  .remember-wrap {
+  .checkbox-label {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.72rem;
-    color: #64748b;
-    cursor: pointer;
-  }
-
-  .playstyle-cards-grid {
-    display: flex;
-    gap: 8px;
-  }
-
-  .playstyle-pill {
-    flex: 1;
-    background: #06090e;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 8px;
-    padding: 8px 6px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
+    font-size: 0.75rem;
     color: #94a3b8;
-    font-size: 0.68rem;
-    font-weight: 700;
     cursor: pointer;
-    transition: all 0.2s;
   }
 
-  .playstyle-pill.active {
-    background: rgba(16, 185, 129, 0.12);
+  .profile-type-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .profile-type-btn {
+    background: #06090e;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px;
+    padding: 9px 8px;
+    color: #94a3b8;
+    font-size: 0.73rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .profile-type-btn.active {
+    background: rgba(16, 185, 129, 0.14);
     border-color: #10b981;
     color: #34d399;
   }
 
-  .pill-emoji {
-    font-size: 1.1rem;
-  }
-
-  .submit-action-btn {
+  .primary-submit-btn {
     background: #10b981;
-    color: #042f22;
+    color: #032219;
     border: none;
-    border-radius: 8px;
-    padding: 12px;
-    font-size: 0.85rem;
-    font-weight: 800;
+    border-radius: 10px;
+    padding: 13px 18px;
+    font-size: 0.86rem;
+    font-weight: 900;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    margin-top: 6px;
-    transition: all 0.2s;
+    margin-top: 4px;
+    transition: all 0.2s ease;
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.28);
   }
 
-  .submit-action-btn:hover {
+  .primary-submit-btn:hover {
     background: #34d399;
-    box-shadow: 0 0 16px rgba(16, 185, 129, 0.4);
     transform: translateY(-1px);
+    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
   }
 
-  .auth-footer-notes {
-    text-align: center;
-    font-size: 0.68rem;
-    color: #475569;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-    padding-top: 14px;
+  .admin-hint-card {
+    margin-top: 6px;
+    background: rgba(16, 185, 129, 0.06);
+    border: 1px dashed rgba(16, 185, 129, 0.3);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .admin-hint-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .admin-tag {
+    font-size: 0.62rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #10b981;
+  }
+
+  .admin-cred-text {
+    font-size: 0.74rem;
+    color: #cbd5e1;
+  }
+
+  .fill-admin-btn {
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #34d399;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .fill-admin-btn:hover {
+    background: #10b981;
+    color: #032219;
+  }
+
+  @media (max-width: 820px) {
+    .auth-studio-shell {
+      grid-template-columns: 1fr;
+    }
+
+    .auth-brand-showcase {
+      display: none;
+    }
   }
 </style>

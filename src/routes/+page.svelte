@@ -22,7 +22,6 @@
   import FriendsView from '$lib/components/friends/FriendsView.svelte';
   import AudioCalibrationModal from '$lib/components/modals/AudioCalibrationModal.svelte';
   import LoquiAuthView from '$lib/components/auth/LoquiAuthView.svelte';
-  import AdminPanelModal from '$lib/components/admin/AdminPanelModal.svelte';
   import { audioManager } from '$lib/services/audio-manager';
   import { appState } from '$lib/services/app-state.svelte';
 
@@ -76,7 +75,6 @@
     <AchievementToast />
     <FloatingVoiceHUD />
     <AudioCalibrationModal />
-    <AdminPanelModal />
   </div>
 {/if}
 

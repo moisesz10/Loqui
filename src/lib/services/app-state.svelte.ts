@@ -85,7 +85,7 @@ class AppStateManager {
   activeVoiceChannelId = $state<string | null>(null);
 
   // Autenticação & Administração Master
-  isAuthenticated = $state<boolean>(true);
+  isAuthenticated = $state<boolean>(false);
   isAdminPanelOpen = $state<boolean>(false);
   globalBroadcastAlert = $state<string | null>(null);
 
@@ -93,18 +93,7 @@ class AppStateManager {
     return this.currentUser.isAdmin === true || this.currentUser.role === 'founder' || this.currentUser.role === 'admin';
   }
 
-  messages = $state<Record<string, ChatMessage[]>>({
-    ch_1: [
-      {
-        id: 'msg_sys_1',
-        channelId: 'ch_1',
-        author: FOUNDER_USER,
-        content:
-          '⚡ Bem-vindo ao Loqui! O cliente de comunicação de alto desempenho projetado para gamers competitivos e entusiastas de áudio. Latência ultrabaixa, áudio cristalino Opus 384k e consumo mínimo de memória.',
-        createdAt: new Date(),
-      },
-    ],
-  });
+  messages = $state<Record<string, ChatMessage[]>>({});
 
   audioSettings = $state<AudioSettings>(DEFAULT_AUDIO_SETTINGS);
   isSettingsOpen = $state<boolean>(false);
@@ -274,30 +263,89 @@ class AppStateManager {
     }
   }
 
-  registerAccount(params: { username: string; displayName: string; email: string; playStyle: string }): void {
+  authenticateUser(identifier: string, password: string): { success: boolean; error?: string } {
+    const cleanId = identifier.trim().toLowerCase().replace(/^@/, '');
+
+    // Conta Admin do Moisés pré-cadastrada
+    if (
+      (cleanId === 'moises' || cleanId === 'moises@loqui.gg' || cleanId === 'admin') &&
+      (password === 'admin' || password === '123456' || password === 'moises')
+    ) {
+      this.login(FOUNDER_USER);
+      return { success: true };
+    }
+
+    // Verifica contas criadas no dispositivo
+    if (typeof window !== 'undefined') {
+      try {
+        const storedAccountsRaw = localStorage.getItem('loqui_registered_accounts');
+        const accounts: Array<{ user: User; email: string; password: string }> = storedAccountsRaw
+          ? JSON.parse(storedAccountsRaw)
+          : [];
+        const match = accounts.find(
+          (a) =>
+            (a.user.username.toLowerCase() === cleanId || a.email.toLowerCase() === cleanId) &&
+            a.password === password
+        );
+        if (match) {
+          this.login(match.user);
+          return { success: true };
+        }
+      } catch {}
+    }
+
+    return {
+      success: false,
+      error: 'Usuário ou senha incorretos. Para acessar o Admin, use usuário "moises" e senha "admin".',
+    };
+  }
+
+  registerAccount(params: {
+    username: string;
+    displayName: string;
+    email: string;
+    password?: string;
+    playStyle: string;
+  }): void {
     const newUser: User = {
       id: `usr_${Date.now()}`,
       username: params.username.toLowerCase().replace(/[^a-z0-9_]/g, ''),
       displayName: params.displayName || params.username,
-      avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${params.username}`,
+      avatarUrl: '/loqui-logo.svg',
       status: 'online',
       role: 'user',
       isAdmin: false,
-      customStatus: `🎮 Jogando no Loqui • ${params.playStyle}`,
-      bio: `Membro da comunidade Loqui. Perfil: ${params.playStyle}.`,
+      customStatus: `${params.playStyle}`,
+      bio: '',
       bannerColor: '#0a0d14',
       displayNameStyle: 'cyber-neon',
-      orbs: 500,
-      zip: 1200,
+      orbs: 0,
+      zip: 0,
       isMuted: false,
       isDeafened: false,
       isSpeaking: false,
       isSpeedSubscriber: false,
       speedTier: 'none',
       profileLinks: [],
-      gamesLiked: ['Counter-Strike 2', 'Valorant'],
-      badges: ['early-supporter'],
+      gamesLiked: [],
+      badges: [],
     };
+
+    if (typeof window !== 'undefined' && params.password) {
+      try {
+        const storedAccountsRaw = localStorage.getItem('loqui_registered_accounts');
+        const accounts: Array<{ user: User; email: string; password: string }> = storedAccountsRaw
+          ? JSON.parse(storedAccountsRaw)
+          : [];
+        accounts.push({
+          user: newUser,
+          email: params.email,
+          password: params.password,
+        });
+        localStorage.setItem('loqui_registered_accounts', JSON.stringify(accounts));
+      } catch {}
+    }
+
     this.login(newUser);
   }
 
