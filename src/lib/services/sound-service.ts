@@ -5,7 +5,7 @@
  */
 class SoundService {
   private ctx: AudioContext | null = null;
-  public soundEffectsEnabled: boolean = true;
+  public soundEffectsEnabled: boolean = false;
 
   private getAudioContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
-  import { soundService } from '../../services/sound-service';
   import LoquiLogo from '../common/LoquiLogo.svelte';
 
   let activeTab = $state<'activity' | 'board' | 'wishlist'>('activity');
@@ -52,7 +51,6 @@
   function generateAIBio() {
     aiBioIndex = (aiBioIndex + 1) % aiBioPresets.length;
     editBio = aiBioPresets[aiBioIndex];
-    soundService.playAchievement();
   }
 
   // Presets de IA para Status
@@ -67,16 +65,13 @@
   function generateAIStatus() {
     aiStatusIndex = (aiStatusIndex + 1) % aiStatusPresets.length;
     editCustomStatus = aiStatusPresets[aiStatusIndex];
-    soundService.playMessage();
   }
 
   function handleOptimizeWithAI() {
     isAiOptimizing = true;
-    soundService.playMessage();
     setTimeout(() => {
       isAiOptimizing = false;
       aiOptimizedMessage = '✓ Rota calibrada por IA: -4ms e 0% perda de pacotes.';
-      soundService.playAchievement();
     }, 700);
   }
 
@@ -371,7 +366,6 @@
                   class:checked={isAiNoiseFilterActive}
                   onclick={() => {
                     isAiNoiseFilterActive = !isAiNoiseFilterActive;
-                    soundService.playMessage();
                   }}
                   role="switch"
                   aria-checked={isAiNoiseFilterActive}

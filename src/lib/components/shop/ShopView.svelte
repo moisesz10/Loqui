@@ -37,15 +37,12 @@
     }
     if (item.soundSampleId) {
       playSoundPreview(item);
-    } else {
-      soundService.playMessage();
     }
   }
 
   function clearFittingRoom() {
     fittedFrame = null;
     fittedEffect = null;
-    soundService.playLeaveVoice();
   }
 
   function playSoundPreview(item: ShopItem, e?: Event) {
@@ -79,7 +76,6 @@
       appState.updateProfile({ zip: currentZip - cost });
       persistenceService.saveUserProfile(appState.currentUser);
       purchaseSuccess = true;
-      soundService.playAchievement();
     } else {
       alert(
         `Saldo insuficiente: você possui ${currentZip} Zip e este item custa ${cost.toLocaleString()} Zip.\nComplete Quests para ganhar Zip gratuitamente!`
@@ -89,7 +85,6 @@
 
   function handleBuyWithMoney(item: ShopItem) {
     purchaseSuccess = true;
-    soundService.playAchievement();
   }
 
   function filterItems(items: ShopItem[]) {
