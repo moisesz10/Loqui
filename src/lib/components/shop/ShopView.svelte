@@ -190,30 +190,6 @@
         </div>
       </section>
 
-      <!-- BANNERS PROMOCIONAIS DUPLOS: DEADPOOL/WOLVERINE E DEAD BY DAYLIGHT (Conforme Captura 4) -->
-      <div class="promo-duo-banners">
-        <div class="duo-banner deadpool-banner">
-          <div class="duo-content">
-            <span class="duo-brand">MARVEL</span>
-            <h2 class="duo-title">DEADPOOL / WOLVERINE</h2>
-            <button class="take-me-there-btn" onclick={() => alert('Coleção Deadpool & Wolverine')}>
-              Take me there
-            </button>
-          </div>
-          <div class="duo-art">⚔️ 🟡</div>
-        </div>
-
-        <div class="duo-banner dbd-banner">
-          <div class="duo-content">
-            <span class="duo-brand">BEHAVIOUR</span>
-            <h2 class="duo-title">DEAD BY DAYLIGHT</h2>
-            <button class="take-me-there-btn" onclick={() => alert('Coleção Dead by Daylight')}>
-              Take me there
-            </button>
-          </div>
-          <div class="duo-art">🪓 🕸️</div>
-        </div>
-      </div>
 
       <!-- SEÇÃO FIND YOUR STYLE (Conforme Capturas 5 a 8) -->
       <section class="find-style-section">
@@ -798,67 +774,6 @@
     border-radius: 4px;
   }
 
-  /* PROMO DUO BANNERS */
-  .promo-duo-banners {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-  }
-
-  @media (max-width: 860px) {
-    .promo-duo-banners {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .duo-banner {
-    border-radius: 14px;
-    padding: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-  }
-
-  .deadpool-banner {
-    background: linear-gradient(135deg, #7f1d1d 0%, #450a0a 100%);
-    border: 1px solid #b91c1c;
-  }
-
-  .dbd-banner {
-    background: linear-gradient(135deg, #431407 0%, #1c1917 100%);
-    border: 1px solid #78350f;
-  }
-
-  .duo-brand {
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
-    color: rgba(255, 255, 255, 0.7);
-  }
-
-  .duo-title {
-    font-size: 20px;
-    font-weight: 900;
-    color: #ffffff;
-    margin: 4px 0 14px 0;
-  }
-
-  .take-me-there-btn {
-    background: #ffffff;
-    color: #09090b;
-    font-size: 12px;
-    font-weight: 700;
-    border: none;
-    border-radius: 6px;
-    padding: 8px 16px;
-    cursor: pointer;
-  }
-
-  .duo-art {
-    font-size: 48px;
-    opacity: 0.85;
-  }
 
   /* FIND YOUR STYLE SECTION */
   .find-style-section {
