@@ -9,7 +9,7 @@ const INITIAL_USER: User = {
   id: 'usr_me',
   username: 'cherny8599',
   displayName: 'Moisés',
-  avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=cherny8599',
+  avatarUrl: '/loqui-logo.svg',
   status: 'dnd',
   customStatus: 'Hit a high score in...',
   bio: 'Describe yourself in a haiku',

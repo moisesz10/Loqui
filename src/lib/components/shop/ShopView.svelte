@@ -169,8 +169,11 @@
           {#each FEATURED_ZZZ_ITEMS as item}
             <button class="shop-item-card zzz-card" onclick={() => openPreview(item)}>
               <div class="item-preview-box" style="background: {item.colorAccent}15;">
-                <div class="mock-avatar-preview">
-                  <span class="deco-emoji">{item.iconEmoji}</span>
+                <div class="avatar-ring-mock">
+                  <div class="avatar-inner-circle">
+                    <LoquiLogo size={28} glow={false} />
+                  </div>
+                  <span class="avatar-overlay-deco">{item.iconEmoji}</span>
                 </div>
               </div>
               <div class="item-info">
@@ -295,7 +298,12 @@
             <button class="shop-item-card zip-exclusive-card" onclick={() => openPreview(item)}>
               <span class="exclusive-pill">{item.badgeLabel}</span>
               <div class="item-preview-box">
-                <span class="deco-emoji large">{item.iconEmoji}</span>
+                <div class="avatar-ring-mock">
+                  <div class="avatar-inner-circle">
+                    <LoquiLogo size={28} glow={false} />
+                  </div>
+                  <span class="avatar-overlay-deco">{item.iconEmoji}</span>
+                </div>
               </div>
               <div class="item-info">
                 <span class="item-title">{item.title}</span>
@@ -440,15 +448,17 @@
         <button class="close-modal-btn" onclick={() => (previewItem = null)}>✕</button>
 
         <div class="modal-body-layout">
-          <!-- Lado Esquerdo: Preview no Avatar do Usuário -->
+          <!-- Lado Esquerdo: Preview no Avatar do Usuário com Logo Loqui -->
           <div class="modal-left-preview">
             <div class="avatar-preview-stage">
-              <img src={appState.currentUser.avatarUrl} alt="Avatar" class="stage-avatar-img" />
+              <div class="stage-logo-wrap">
+                <LoquiLogo size={54} glow={true} />
+              </div>
               <div class="stage-deco-overlay">
                 <span class="stage-emoji">{previewItem.iconEmoji}</span>
               </div>
             </div>
-            <span class="stage-hint">Preview ao vivo no seu perfil</span>
+            <span class="stage-hint">Preview oficial com o logo Loqui</span>
           </div>
 
           <!-- Lado Direito: Informações e Compra -->
@@ -751,24 +761,6 @@
     justify-content: center;
   }
 
-  .mock-avatar-preview {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    background: #2b2d31;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid #475569;
-  }
-
-  .deco-emoji {
-    font-size: 32px;
-  }
-
-  .deco-emoji.large {
-    font-size: 48px;
-  }
 
   .item-info {
     display: flex;
@@ -1266,19 +1258,26 @@
     width: 110px;
     height: 110px;
     border-radius: 50%;
-    background: #23272f;
+    background: #11141a;
+    border: 2px solid #23272f;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
   }
 
-  .stage-avatar-img {
-    width: 90px;
-    height: 90px;
+  .stage-logo-wrap {
+    width: 86px;
+    height: 86px;
     border-radius: 50%;
-    object-fit: cover;
+    background: radial-gradient(circle, #15221c 0%, #0a0d0c 100%);
+    border: 1.5px solid rgba(16, 185, 129, 0.4);
+    box-shadow: 0 0 16px rgba(16, 185, 129, 0.25), inset 0 0 12px rgba(16, 185, 129, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
+
 
   .stage-deco-overlay {
     position: absolute;
