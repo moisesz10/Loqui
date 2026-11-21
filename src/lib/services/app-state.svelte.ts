@@ -4,6 +4,8 @@ import type { ProfileLink, User, UserStatus } from '../domain/models/user';
 import type { ChatMessage } from '../domain/models/message';
 import { type AudioSettings, DEFAULT_AUDIO_SETTINGS } from '../domain/models/audio-settings';
 import { achievementService } from './achievement-service.svelte';
+import { soundService } from './sound-service';
+import { persistenceService } from './persistence-service';
 
 const INITIAL_USER: User = {
   id: 'usr_me',
@@ -195,7 +197,7 @@ class AppStateManager {
           status: 'online',
         },
         content:
-          'https://www.threads.com/@yasmin_cu_3/post/DV2GHwTKeLv?xmt=AQF0Bmbc2yLBJs0kUqxurPdpb1Z5TsvtL4ATat rH1lJ1EbRBMp7qbcsm3kYKiB3QZhAuvbo&slof=1',
+          'Galera, clipei aquele clutch insano no CS2! Quem quiser ver tá no canal de destaques.',
         createdAt: new Date(Date.now() - 1000 * 60 * 120),
       },
       {
@@ -270,6 +272,54 @@ class AppStateManager {
 
   // Chat de Texto no Canal de Voz ("E UM TEXTO DO LADO" - Imagem 6)
   isVoiceChatOpen = $state<boolean>(true);
+
+  // Modal de Calibração de Áudio & Mini Game Overlay
+  isAudioCalibrationOpen = $state<boolean>(false);
+  isGameOverlayPinned = $state<boolean>(false);
+
+  constructor() {
+    this.loadPersistedData();
+  }
+
+  private loadPersistedData(): void {
+    const savedUser = persistenceService.loadUserProfile();
+    if (savedUser) {
+      this.currentUser = { ...INITIAL_USER, ...savedUser };
+    }
+
+    const savedAudio = persistenceService.loadAudioSettings();
+    if (savedAudio) {
+      this.audioSettings = { ...DEFAULT_AUDIO_SETTINGS, ...savedAudio };
+    }
+
+    const savedServers = persistenceService.loadServers();
+    if (savedServers && savedServers.length > 0) {
+      this.servers = savedServers;
+    }
+
+    const savedMessages = persistenceService.loadMessages();
+    if (savedMessages) {
+      this.messages = { ...this.messages, ...savedMessages };
+    }
+
+    const savedTheme = persistenceService.loadTheme();
+    if (savedTheme) {
+      this.currentTheme = (savedTheme.theme as ThemeMode) || 'midnight';
+      this.sameAsDeviceTheme = !!savedTheme.sameAsDevice;
+    }
+  }
+
+  openAudioCalibration(): void {
+    this.isAudioCalibrationOpen = true;
+  }
+
+  closeAudioCalibration(): void {
+    this.isAudioCalibrationOpen = false;
+  }
+
+  toggleGameOverlayPin(): void {
+    this.isGameOverlayPinned = !this.isGameOverlayPinned;
+  }
 
   get activeServer(): Server | undefined {
     return this.servers.find((s) => s.id === this.activeServerId);
@@ -366,6 +416,7 @@ class AppStateManager {
       ...srv,
       channels: srv.channels.map((ch) => (ch.id === channelId ? { ...ch, ...updates } : ch)),
     }));
+    persistenceService.saveServers(this.servers);
   }
 
   deleteChannel(channelId: string): void {
@@ -373,6 +424,7 @@ class AppStateManager {
       ...srv,
       channels: srv.channels.filter((ch) => ch.id !== channelId),
     }));
+    persistenceService.saveServers(this.servers);
     if (this.activeChannelId === channelId) {
       const activeSrv = this.activeServer;
       if (activeSrv && activeSrv.channels.length > 0) {
@@ -444,11 +496,13 @@ class AppStateManager {
   joinVoiceChannel(channelId: string): void {
     if (this.activeVoiceChannelId === channelId) return;
     this.activeVoiceChannelId = channelId;
+    soundService.playJoinVoice();
   }
 
   leaveVoiceChannel(): void {
     this.activeVoiceChannelId = null;
     this.isVoiceChatOpen = false;
+    soundService.playLeaveVoice();
 
     // Se estiver visualizando o canal de voz, volta para o canal de texto do servidor (ex: geral)
     if (this.activeChannel?.type === 'voice') {
@@ -463,11 +517,17 @@ class AppStateManager {
   }
 
   toggleMute(): void {
+    const nextMuted = !this.currentUser.isMuted;
     this.currentUser = {
       ...this.currentUser,
-      isMuted: !this.currentUser.isMuted,
+      isMuted: nextMuted,
       isSpeaking: false,
     };
+    if (nextMuted) {
+      soundService.playMute();
+    } else {
+      soundService.playUnmute();
+    }
   }
 
   toggleDeafen(): void {
@@ -478,6 +538,11 @@ class AppStateManager {
       isMuted: nextDeafened ? true : this.currentUser.isMuted,
       isSpeaking: false,
     };
+    if (nextDeafened) {
+      soundService.playDeafen();
+    } else {
+      soundService.playUnmute();
+    }
   }
 
   setSpeaking(speaking: boolean): void {
@@ -504,6 +569,8 @@ class AppStateManager {
       this.messages[this.activeChannelId] = [];
     }
     this.messages[this.activeChannelId] = [...this.messages[this.activeChannelId], newMessage];
+    soundService.playMessage();
+    persistenceService.saveMessages(this.messages);
     achievementService.trackMessageSent();
   }
 
@@ -607,6 +674,7 @@ class AppStateManager {
       ...this.currentUser,
       ...updates,
     };
+    persistenceService.saveUserProfile(this.currentUser);
   }
 
   openCreateChannel(type: 'text' | 'voice' = 'text'): void {
@@ -650,6 +718,8 @@ class AppStateManager {
       return server;
     });
 
+    persistenceService.saveServers(this.servers);
+
     if (type === 'text') {
       this.activeChannelId = newChannel.id;
     }
@@ -689,6 +759,7 @@ class AppStateManager {
     };
 
     this.servers = [...this.servers, newServer];
+    persistenceService.saveServers(this.servers);
     this.selectServer(newServer.id);
     this.closeCreateServer();
     achievementService.trackServerJoined();
@@ -699,16 +770,19 @@ class AppStateManager {
       ...this.audioSettings,
       ...settings,
     };
+    persistenceService.saveAudioSettings(this.audioSettings);
   }
 
   setTheme(theme: ThemeMode): void {
     this.currentTheme = theme;
     this.applyTheme();
+    persistenceService.saveTheme(this.currentTheme, this.sameAsDeviceTheme);
   }
 
   toggleSameAsDeviceTheme(): void {
     this.sameAsDeviceTheme = !this.sameAsDeviceTheme;
     this.applyTheme();
+    persistenceService.saveTheme(this.currentTheme, this.sameAsDeviceTheme);
   }
 
   applyTheme(): void {

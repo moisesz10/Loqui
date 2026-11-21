@@ -29,7 +29,11 @@
 </script>
 
 {#if shouldShowHUD && activeChannel}
-  <aside class="floating-voice-hud" aria-label="Controle de Voz Flutuante Gaming">
+  <aside
+    class="floating-voice-hud"
+    class:pinned={appState.isGameOverlayPinned}
+    aria-label="Controle de Voz Flutuante Gaming"
+  >
     <div class="hud-capsule">
       <!-- Indicador de Status RTC & Canal -->
       <button
@@ -160,6 +164,17 @@
           <span class="stage-btn-label">Palco</span>
         </button>
 
+        <!-- Botão Fixar Overlay Gamer -->
+        <button
+          type="button"
+          class="hud-action-btn pin-btn"
+          class:pin-active={appState.isGameOverlayPinned}
+          onclick={() => appState.toggleGameOverlayPin()}
+          title={appState.isGameOverlayPinned ? 'Desafixar Game Overlay' : 'Fixar Game Overlay no Topo'}
+        >
+          📌
+        </button>
+
         <!-- Botão Desconectar de Voz (Vermelho Neon) -->
         <button
           type="button"
@@ -186,6 +201,26 @@
     z-index: 9990;
     pointer-events: auto;
     animation: hudSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: all 0.25s ease;
+  }
+
+  .floating-voice-hud.pinned {
+    top: 80px;
+    bottom: auto;
+    right: 24px;
+    left: auto;
+    transform: none;
+    box-shadow: 0 0 24px rgba(16, 185, 129, 0.35);
+  }
+
+  .floating-voice-hud.pinned .hud-capsule {
+    border-color: #10b981;
+    background: rgba(10, 13, 18, 0.94);
+  }
+
+  .pin-btn.pin-active {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: #10b981;
   }
 
   @keyframes hudSlideUp {

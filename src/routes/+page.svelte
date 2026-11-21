@@ -20,6 +20,7 @@
   import AchievementToast from '$lib/components/achievements/AchievementToast.svelte';
   import TopHeaderBar from '$lib/components/navigation/TopHeaderBar.svelte';
   import FriendsView from '$lib/components/friends/FriendsView.svelte';
+  import AudioCalibrationModal from '$lib/components/modals/AudioCalibrationModal.svelte';
   import { audioManager } from '$lib/services/audio-manager';
   import { appState } from '$lib/services/app-state.svelte';
 
@@ -69,6 +70,7 @@
   <InviteFriendsModal />
   <AchievementToast />
   <FloatingVoiceHUD />
+  <AudioCalibrationModal />
 </div>
 
 <style>

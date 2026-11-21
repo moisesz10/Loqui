@@ -1242,6 +1242,13 @@
                 >
                   {isTestingMic ? 'Stop Testing' : 'Mic Test'}
                 </button>
+                <button
+                  type="button"
+                  class="calib-btn-emerald"
+                  onclick={() => appState.openAudioCalibration()}
+                >
+                  ⚡ Calibração Avançada de Microfone
+                </button>
                 <div class="bars-equalizer-track">
                   {#each Array(50) as _, i}
                     <div class="eq-bar" class:active={isTestingMic && i < micVolumeMeter / 2}></div>
@@ -1275,7 +1282,7 @@
                   <div class="radio-item-texts">
                     <span class="radio-main-title">Voice Isolation</span>
                     <span class="radio-sub-desc">
-                      Just your beautiful voice: let Discord cut through the noise
+                      Just your beautiful voice: let Loqui cut through the noise
                     </span>
                   </div>
                 </label>
@@ -1316,8 +1323,8 @@
                 <div class="switch-info">
                   <span class="switch-title">Automatically Adjust Input Sensitivity</span>
                   <span class="switch-desc">
-                    Controls how much sound Discord transmits from your mic. Speak to test your mic
-                    — if the meter is filled, Discord is transmitting your beautiful voice.
+                    Controls how much sound Loqui transmits from your mic. Speak to test your mic
+                    — if the meter is filled, Loqui is transmitting your crystal clear voice.
                   </span>
                 </div>
                 <button
@@ -6077,6 +6084,25 @@
 
   .discord-btn-primary.testing {
     background-color: #da373c;
+  }
+
+  .calib-btn-emerald {
+    background-color: #10b981;
+    color: #000000;
+    border: none;
+    border-radius: 4px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+  }
+
+  .calib-btn-emerald:hover {
+    background-color: #34d399;
+    box-shadow: 0 0 16px rgba(16, 185, 129, 0.5);
   }
 
   /* Equalizer de barrinhas da Imagem 4 */

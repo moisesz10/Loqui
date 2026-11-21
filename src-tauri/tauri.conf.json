@@ -5,18 +5,20 @@
   "identifier": "com.loqui.app",
   "build": {
     "beforeDevCommand": "npm run dev",
-    "devUrl": "http://localhost:1420",
+    "devUrl": "http://localhost:5173",
     "beforeBuildCommand": "npm run build",
     "frontendDist": "../build"
   },
   "app": {
     "windows": [
       {
-        "title": "Loqui - Ultra-light Voice & Chat",
-        "width": 1080,
-        "height": 720,
-        "minWidth": 800,
-        "minHeight": 540
+        "title": "Loqui - Ultra-light Gaming Voice & Chat",
+        "width": 1200,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 600,
+        "decorations": true,
+        "center": true
       }
     ],
     "security": {
