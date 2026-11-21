@@ -1,9 +1,10 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
+  import { soundService } from '../../services/sound-service';
   import LoquiLogo from '../common/LoquiLogo.svelte';
   import ZipGem from '../common/ZipGem.svelte';
 
-  let activeTab = $state<'board' | 'activity' | 'wishlist'>('board');
+  let activeTab = $state<'board' | 'activity' | 'wishlist'>('activity');
   let editBio = $state(
     appState.currentUser.bio ||
       'Gamer competitivo de CS2 & entusiasta de áudio de alta fidelidade no Loqui.'
@@ -17,6 +18,11 @@
   let selectedFontStyle = $state<'cyber-neon' | 'speed-gold' | 'emerald-pro' | 'stealth-dark'>('cyber-neon');
   let isSteamLinked = $state(true);
   let isRiotLinked = $state(true);
+
+  // IA Neural States
+  let isAiNoiseFilterActive = $state(true);
+  let isAiOptimizing = $state(false);
+  let aiOptimizedMessage = $state('');
 
   const fontStyles = [
     { id: 'cyber-neon', name: 'Cyber Neon', class: 'font-cyber-neon', desc: 'Brilho cyan e esmeralda' },
@@ -33,6 +39,47 @@
     '#450a0a',
     '#18181b',
   ];
+
+  // Presets de IA para Bio
+  const aiBioPresets = [
+    '🎯 Entry Fragger nato no CS2. 100% foco, 0% tilt e fã de áudio 384k no Loqui.',
+    '⚡ Gamer competitivo de FPS e simuladores. Setup calibrado e microfone com cancelamento IA.',
+    '🎧 Audiófilo exigente & estrategista de clutch. Se não for Opus em baixa latência, nem entro em call.',
+    '👑 Colecionador de vitórias e explorador de RPGs de 200h. Cyberpunk, Elden Ring e CS2.',
+    '🚀 Streamer e entusiasta de tecnologia de ponta. Testando a engine ultraleve do Loqui.',
+  ];
+  let aiBioIndex = $state(0);
+
+  function generateAIBio() {
+    aiBioIndex = (aiBioIndex + 1) % aiBioPresets.length;
+    editBio = aiBioPresets[aiBioIndex];
+    soundService.playAchievement();
+  }
+
+  // Presets de IA para Status
+  const aiStatusPresets = [
+    'Jogando CS2 com os guris 🎧',
+    '⚡ Loqui AI Engine ativo • 12ms',
+    'Focado no clutch (Opus 384k) 🎯',
+    'Otimizado pelo Loqui EcoEngine 🚀',
+  ];
+  let aiStatusIndex = $state(0);
+
+  function generateAIStatus() {
+    aiStatusIndex = (aiStatusIndex + 1) % aiStatusPresets.length;
+    editCustomStatus = aiStatusPresets[aiStatusIndex];
+    soundService.playMessage();
+  }
+
+  function handleOptimizeWithAI() {
+    isAiOptimizing = true;
+    soundService.playMessage();
+    setTimeout(() => {
+      isAiOptimizing = false;
+      aiOptimizedMessage = '✓ Calibrado por IA: Rota otimizada em -4ms e 0% perda de pacotes.';
+      soundService.playAchievement();
+    }, 900);
+  }
 
   interface GameLikedItem {
     id: string;
@@ -88,6 +135,7 @@
     const nextGame = moreGamesPool.find((g) => !favoriteGames.some((f) => f.id === g.id));
     if (nextGame) {
       favoriteGames.push(nextGame);
+      soundService.playMessage();
     }
   }
 
@@ -128,6 +176,10 @@
             <span class="chip-text">Perfil Principal</span>
           </div>
           <span class="header-breadcrumb">/ Customização Loqui Gamer</span>
+          <div class="ai-powered-pill">
+            <span class="ai-sparkle">✨</span>
+            <span>Loqui AI Engine v2.4</span>
+          </div>
         </div>
         <button
           class="close-modal-btn"
@@ -138,9 +190,9 @@
         </button>
       </header>
 
-      <!-- Corpo com 3 Colunas -->
+      <!-- Corpo com 3 Colunas Perfeitamente Proporcionais -->
       <div class="editor-three-columns">
-        <!-- COLUNA 1: CUSTOMIZAÇÕES & ESTILOS -->
+        <!-- COLUNA 1: CUSTOMIZAÇÕES & ESTILOS (290px) -->
         <div class="col-controls">
           <!-- Nameplate -->
           <div class="ctrl-group">
@@ -163,7 +215,10 @@
 
           <!-- Avatar & Moldura -->
           <div class="ctrl-group">
-            <span class="ctrl-title">Avatar & Moldura</span>
+            <div class="style-title-row">
+              <span class="ctrl-title">Avatar & Moldura</span>
+              <span class="ai-badge-mini">IA STYLED</span>
+            </div>
             <div class="avatar-decor-slots">
               <div class="avatar-preview-box">
                 <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar-img" />
@@ -261,7 +316,7 @@
           </div>
         </div>
 
-        <!-- COLUNA 2: PREVIEW AO VIVO DO PERFIL -->
+        <!-- COLUNA 2: PREVIEW AO VIVO DO PERFIL (340px) -->
         <div class="col-profile-card">
           <div class="card-inner-box">
             <!-- Banner com cor selecionada e gradiente -->
@@ -285,6 +340,14 @@
                     bind:value={editCustomStatus}
                     placeholder="Defina seu status de jogo..."
                   />
+                  <button
+                    type="button"
+                    class="ai-mini-action-btn"
+                    onclick={generateAIStatus}
+                    title="Sugerir status com IA"
+                  >
+                    ✨
+                  </button>
                 </div>
               </div>
 
@@ -331,9 +394,19 @@
                 <button class="profile-action-btn icon-only-btn" title="Mais Opções"> ··· </button>
               </div>
 
-              <!-- Bio -->
+              <!-- Bio com Gerador de IA Integrado -->
               <div class="live-section">
-                <span class="live-section-title">Sobre Mim</span>
+                <div class="section-title-row">
+                  <span class="live-section-title">Sobre Mim</span>
+                  <button
+                    type="button"
+                    class="ai-sparkle-btn"
+                    onclick={generateAIBio}
+                    title="Gerar nova bio gamer com IA"
+                  >
+                    ✨ Gerar com IA
+                  </button>
+                </div>
                 <textarea
                   class="live-bio-textarea"
                   rows="2"
@@ -405,23 +478,24 @@
           </div>
         </div>
 
-        <!-- COLUNA 3: WIDGETS & SETUP GAMER -->
+        <!-- COLUNA 3: HARDWARE, IA NEURAL & GAMING (1fr - Totalmente Preenchida) -->
         <div class="col-widgets">
           <!-- Abas Superiores -->
           <div class="widgets-tabs-header">
+            <button
+              class="w-tab-btn"
+              class:active={activeTab === 'activity'}
+              onclick={() => (activeTab = 'activity')}
+            >
+              <span>Setup & Hardware</span>
+              <span class="tab-ai-dot" title="Recurso IA ativo"></span>
+            </button>
             <button
               class="w-tab-btn"
               class:active={activeTab === 'board'}
               onclick={() => (activeTab = 'board')}
             >
               Painel Gamer
-            </button>
-            <button
-              class="w-tab-btn"
-              class:active={activeTab === 'activity'}
-              onclick={() => (activeTab = 'activity')}
-            >
-              Setup & Hardware
             </button>
             <button
               class="w-tab-btn"
@@ -432,77 +506,169 @@
             </button>
           </div>
 
-          {#if activeTab === 'board'}
-            <!-- Seção: Widgets Loqui do Perfil -->
-            <div class="widget-group">
-              <div class="widget-group-header">
-                <div>
-                  <span class="wg-title">Widget de Performance Loqui</span>
-                  <span class="wg-sub">Telemetria ao vivo da sua máquina</span>
+          <!-- CONTEÚDO DA ABA SETUP & HARDWARE (COM MONITOR DE IA NEURAL COMPLETO) -->
+          {#if activeTab === 'activity'}
+            <!-- MÓDULO 1: MONITOR DE IA NEURAL DE ÁUDIO -->
+            <div class="ai-neural-monitor-card">
+              <div class="neural-header">
+                <div class="neural-title-block">
+                  <span class="neural-brain-icon">🧠</span>
+                  <div>
+                    <h3 class="neural-title">Loqui AI Neural Engine</h3>
+                    <span class="neural-subtitle">Isolamento Vocal e Redução de Ruído por Deep Learning</span>
+                  </div>
                 </div>
-                <div class="wg-badge-verified">
-                  <span class="verified-dot"></span>
-                  <span>Engine Ativa</span>
+                <div class="neural-status-badge" class:active={isAiNoiseFilterActive}>
+                  <span class="pulse-dot"></span>
+                  <span>{isAiNoiseFilterActive ? 'IA ATIVA' : 'DESATIVADA'}</span>
                 </div>
               </div>
 
-              <!-- Card Widget: Loqui Gaming Rig & Telemetria -->
-              <div class="game-widget-card">
-                <div class="gw-banner-art">
-                  <div class="gw-title-badge">
-                    <LoquiLogo size={18} glow={true} />
-                    <span>Loqui Ultra Engine • Hardware & Rig</span>
+              <!-- Espectro de Ondas Sonoras da IA Neural -->
+              <div class="neural-spectrum-box">
+                <div class="spectrum-bars-row">
+                  {#each [35, 65, 45, 85, 95, 75, 40, 60, 90, 80, 50, 70, 88, 62, 48, 76] as h, i}
+                    <div
+                      class="neural-bar"
+                      style="height: {isAiNoiseFilterActive ? h : 15}%; animation-delay: {i * 0.06}s;"
+                    ></div>
+                  {/each}
+                </div>
+                <div class="spectrum-overlay-tag">
+                  <span>-38.4 dB de ruído mecânico eliminado pela IA</span>
+                </div>
+              </div>
+
+              <!-- Métricas Técnicas da IA -->
+              <div class="neural-metrics-row">
+                <div class="neural-metric-item">
+                  <span class="nm-label">CLAREZA VOCAL IA</span>
+                  <span class="nm-val highlight">99.8%</span>
+                </div>
+                <div class="neural-metric-item">
+                  <span class="nm-label">LATÊNCIA DO MODELO</span>
+                  <span class="nm-val highlight">&lt; 1.8 ms</span>
+                </div>
+                <div class="neural-metric-item">
+                  <span class="nm-label">ALGORITMO</span>
+                  <span class="nm-val">AudioNet v2.4</span>
+                </div>
+              </div>
+
+              <div class="neural-toggle-action">
+                <span class="toggle-desc">Ativar filtro neural contínuo durante a transmissão</span>
+                <button
+                  type="button"
+                  class="neural-switch-btn"
+                  class:checked={isAiNoiseFilterActive}
+                  onclick={() => {
+                    isAiNoiseFilterActive = !isAiNoiseFilterActive;
+                    soundService.playMessage();
+                  }}
+                  role="switch"
+                  aria-checked={isAiNoiseFilterActive}
+                  aria-label="Ativar cancelamento neural Loqui IA"
+                >
+                  <span class="switch-handle"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- MÓDULO 2: ESPECIFICAÇÕES COMPLETAS DO RIG GAMER -->
+            <div class="widget-group">
+              <div class="widget-group-header">
+                <div>
+                  <span class="wg-title">Hardware & Periféricos do Rig</span>
+                  <span class="wg-sub">Sincronizado automaticamente com o Loqui Desktop</span>
+                </div>
+                <button
+                  type="button"
+                  class="ai-optimize-btn"
+                  disabled={isAiOptimizing}
+                  onclick={handleOptimizeWithAI}
+                  title="Otimizar roteamento e latência de hardware com IA"
+                >
+                  {isAiOptimizing ? 'Otimizando...' : '⚡ Otimizar com IA'}
+                </button>
+              </div>
+
+              {#if aiOptimizedMessage}
+                <div class="ai-feedback-banner">
+                  <span>{aiOptimizedMessage}</span>
+                </div>
+              {/if}
+
+              <!-- Grid Completo de Hardware Sem Espaços Vazios -->
+              <div class="rig-specs-grid">
+                <div class="rig-spec-box">
+                  <div class="rig-spec-icon">🎧</div>
+                  <div class="rig-spec-info">
+                    <span class="rig-label">HEADSET & ÁUDIO</span>
+                    <span class="rig-val">Loqui Studio Pro Wireless</span>
+                    <span class="rig-sub">Cancelamento IA Ativo • Opus 384k</span>
                   </div>
-                  <div class="gw-speed-badge">⚡ 12ms Ping</div>
+                  <span class="rig-chip-status">Ativo</span>
                 </div>
 
-                <!-- Grid de Estatísticas Técnicas da Máquina -->
-                <div class="gw-stats-grid">
-                  <div class="gw-stat-item">
-                    <span class="gw-stat-label">PLACA DE VÍDEO (GPU)</span>
-                    <span class="gw-stat-val">RTX 4080 Super 16GB</span>
+                <div class="rig-spec-box">
+                  <div class="rig-spec-icon">🎮</div>
+                  <div class="rig-spec-info">
+                    <span class="rig-label">PLACA DE VÍDEO (GPU)</span>
+                    <span class="rig-val">GeForce RTX 4080 Super</span>
+                    <span class="rig-sub">16GB GDDR6X • 42°C</span>
                   </div>
-                  <div class="gw-stat-item">
-                    <span class="gw-stat-label">PROCESSADOR (CPU)</span>
-                    <span class="gw-stat-val">Ryzen 7 7800X3D</span>
-                  </div>
-                  <div class="gw-stat-item">
-                    <span class="gw-stat-label">CÓDEC DE ÁUDIO</span>
-                    <span class="gw-stat-val highlight-emerald">Opus 384kbps Studio</span>
-                  </div>
-                  <div class="gw-stat-item">
-                    <span class="gw-stat-label">DISPLAY REFRESH</span>
-                    <span class="gw-stat-val">240Hz Ultra-Sync</span>
-                  </div>
-                  <div class="gw-stat-item">
-                    <span class="gw-stat-label">USO DA CPU LOQUI</span>
-                    <span class="gw-stat-val highlight-emerald">&lt; 0.8% (EcoEngine)</span>
-                  </div>
-                  <div class="gw-stat-item">
-                    <span class="gw-stat-label">PERDA DE PACOTES</span>
-                    <span class="gw-stat-val highlight-emerald">0.00% Perfeita</span>
-                  </div>
+                  <span class="rig-chip-status">Otimizada</span>
                 </div>
 
-                <!-- Barra de Status Sincronizado -->
-                <div class="gw-sync-bar">
-                  <span class="sync-text">✓ Hardware sincronizado com o Loqui Desktop Client</span>
-                  <button
-                    class="sync-action-btn"
-                    onclick={() => alert('Telemetria atualizada com sucesso!')}
-                  >
-                    Atualizar Specs
-                  </button>
+                <div class="rig-spec-box">
+                  <div class="rig-spec-icon">⚡</div>
+                  <div class="rig-spec-info">
+                    <span class="rig-label">PROCESSADOR (CPU)</span>
+                    <span class="rig-val">Ryzen 7 7800X3D</span>
+                    <span class="rig-sub">8 Cores 5.0GHz • EcoEngine &lt;0.8%</span>
+                  </div>
+                  <span class="rig-chip-status">Calibrado</span>
+                </div>
+
+                <div class="rig-spec-box">
+                  <div class="rig-spec-icon">🧠</div>
+                  <div class="rig-spec-info">
+                    <span class="rig-label">MEMÓRIA RAM</span>
+                    <span class="rig-val">32GB Kingston Fury DDR5</span>
+                    <span class="rig-sub">6000MHz Dual Channel</span>
+                  </div>
+                  <span class="rig-chip-status">XMP Ativo</span>
+                </div>
+
+                <div class="rig-spec-box">
+                  <div class="rig-spec-icon">🖥️</div>
+                  <div class="rig-spec-info">
+                    <span class="rig-label">MONITOR GAMER</span>
+                    <span class="rig-val">240Hz Fast IPS 1ms</span>
+                    <span class="rig-sub">G-Sync Compatible Ativo</span>
+                  </div>
+                  <span class="rig-chip-status">240 FPS</span>
+                </div>
+
+                <div class="rig-spec-box">
+                  <div class="rig-spec-icon">🌐</div>
+                  <div class="rig-spec-info">
+                    <span class="rig-label">REDE & ROTA GAMER</span>
+                    <span class="rig-val">Fibra 1000Mbps • Rota IA</span>
+                    <span class="rig-sub">12ms SP • 0.0% Perda de Pacotes</span>
+                  </div>
+                  <span class="rig-chip-status highlight-emerald">Ultra Low</span>
                 </div>
               </div>
             </div>
 
-            <!-- Seção: Jogos Favoritos -->
+          <!-- CONTEÚDO DA ABA PAINEL GAMER -->
+          {:else if activeTab === 'board'}
             <div class="widget-group">
               <div class="widget-group-header">
-                <div class="games-like-titles">
-                  <span class="wg-title">Jogos Favoritos</span>
-                  <span class="wg-sub">Exibidos no seu perfil para seus amigos</span>
+                <div>
+                  <span class="wg-title">Jogos Favoritos & Maestria</span>
+                  <span class="wg-sub">Títulos exibidos no seu perfil público</span>
                 </div>
                 <button
                   class="add-widget-btn"
@@ -546,67 +712,35 @@
                 {/if}
               </div>
             </div>
-          {:else if activeTab === 'activity'}
-            <!-- Tab Setup & Hardware Detalhado -->
-            <div class="widget-group">
-              <div class="widget-group-header">
-                <span class="wg-title">Configuração do Setup Gamer</span>
-                <span class="wg-sub">Periféricos e Áudio Conectados</span>
-              </div>
 
-              <div class="setup-items-list">
-                <div class="setup-item-card">
-                  <div class="setup-icon">🎧</div>
-                  <div class="setup-details">
-                    <span class="setup-title">Headset & Microfone</span>
-                    <span class="setup-desc">Loqui Studio Pro Wireless • Cancelamento de Ruído IA Ativo</span>
-                  </div>
-                  <span class="setup-status active">Conectado</span>
-                </div>
-
-                <div class="setup-item-card">
-                  <div class="setup-icon">⚡</div>
-                  <div class="setup-details">
-                    <span class="setup-title">Rede & Latência</span>
-                    <span class="setup-desc">Fibra 1000Mbps • Rota Gamer Loqui Otimizada</span>
-                  </div>
-                  <span class="setup-status active">12ms SP</span>
-                </div>
-
-                <div class="setup-item-card">
-                  <div class="setup-icon">🖱️</div>
-                  <div class="setup-details">
-                    <span class="setup-title">Mouse & Teclado</span>
-                    <span class="setup-desc">8000Hz Polling Rate • Switch Óptico</span>
-                  </div>
-                  <span class="setup-status active">Calibrado</span>
-                </div>
-              </div>
-            </div>
+          <!-- CONTEÚDO DA ABA ESTATÍSTICAS DE VOZ -->
           {:else}
-            <!-- Tab Estatísticas de Voz Loqui -->
             <div class="widget-group">
               <div class="widget-group-header">
-                <span class="wg-title">Estatísticas Loqui Voice</span>
-                <span class="wg-sub">Histórico nos servidores</span>
+                <span class="wg-title">Estatísticas Loqui Voice & Chamadas</span>
+                <span class="wg-sub">Histórico nos servidores e latência</span>
               </div>
 
               <div class="stats-cards-grid">
                 <div class="metric-card">
                   <span class="metric-num">482h</span>
                   <span class="metric-label">Tempo em Chamada</span>
+                  <span class="metric-sub">Desde Janeiro de 2024</span>
                 </div>
                 <div class="metric-card">
                   <span class="metric-num">99.98%</span>
                   <span class="metric-label">Uptime de Conexão</span>
+                  <span class="metric-sub">0 quedas registradas</span>
                 </div>
                 <div class="metric-card">
                   <span class="metric-num">384 kbps</span>
                   <span class="metric-label">Taxa de Bits Opus</span>
+                  <span class="metric-sub">Fidelidade Estúdio HD</span>
                 </div>
                 <div class="metric-card">
                   <span class="metric-num">0.0 ms</span>
                   <span class="metric-label">Jitter Médio</span>
+                  <span class="metric-sub">Otimizado pela Rota IA</span>
                 </div>
               </div>
             </div>
@@ -617,7 +751,7 @@
       <!-- Rodapé com Botão Salvar -->
       <footer class="editor-footer">
         <div class="footer-left-info">
-          <span class="footer-save-tip">Todas as alterações de perfil são sincronizadas em tempo real.</span>
+          <span class="footer-save-tip">Todas as alterações de perfil e calibrações de IA são sincronizadas em tempo real.</span>
         </div>
         <div class="footer-actions">
           <button class="cancel-editor-btn" onclick={() => appState.closeProfileEditor()}>
@@ -666,7 +800,7 @@
     position: fixed;
     inset: 0;
     z-index: 10000;
-    background: rgba(0, 0, 0, 0.82);
+    background: rgba(0, 0, 0, 0.85);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -676,10 +810,10 @@
 
   .editor-modal-container {
     width: 100%;
-    max-width: 1140px;
+    max-width: 1200px;
     height: 90vh;
-    max-height: 860px;
-    background: #111215;
+    max-height: 850px;
+    background: #0f1115;
     border-radius: 14px;
     border: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
@@ -693,14 +827,14 @@
     align-items: center;
     justify-content: space-between;
     padding: 16px 24px;
-    background: #0d0e11;
+    background: #0b0d10;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
 
   .header-left {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
   }
 
   .profile-title-chip {
@@ -733,19 +867,36 @@
     font-weight: 500;
   }
 
+  .ai-powered-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.15) 0%, rgba(16, 185, 129, 0.15) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #34d399;
+  }
+
+  .ai-sparkle {
+    font-size: 12px;
+  }
+
   .close-modal-btn {
     background: transparent;
     border: none;
     color: #949ba4;
     font-size: 18px;
     cursor: pointer;
-    transition: color 0.15s ease;
     width: 32px;
     height: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
     border-radius: 6px;
+    transition: color 0.15s ease;
   }
 
   .close-modal-btn:hover {
@@ -753,16 +904,16 @@
     background: rgba(255, 255, 255, 0.08);
   }
 
-  /* 3 Colunas */
+  /* 3 Colunas Proporcionais */
   .editor-three-columns {
     flex: 1;
     display: grid;
-    grid-template-columns: 260px 360px 1fr;
+    grid-template-columns: 280px 340px 1fr;
     overflow-y: auto;
-    background: #141519;
+    background: #121419;
   }
 
-  @media (max-width: 980px) {
+  @media (max-width: 1024px) {
     .editor-three-columns {
       grid-template-columns: 1fr;
     }
@@ -770,7 +921,7 @@
 
   /* Coluna 1: Controls */
   .col-controls {
-    background: #111215;
+    background: #0f1115;
     padding: 20px 16px;
     display: flex;
     flex-direction: column;
@@ -802,7 +953,7 @@
   .slot-badge-placeholder {
     flex: 1;
     height: 38px;
-    background: #1a1c22;
+    background: #16181f;
     border: 1px solid rgba(255, 255, 255, 0.05);
     border-radius: 6px;
     display: flex;
@@ -828,7 +979,7 @@
     width: 38px;
     height: 38px;
     border-radius: 6px;
-    background: #1a1c22;
+    background: #16181f;
     border: 1px dashed rgba(255, 255, 255, 0.2);
     color: #f2f3f5;
     font-size: 18px;
@@ -856,7 +1007,7 @@
     width: 48px;
     height: 48px;
     border-radius: 8px;
-    background: #0d0e11;
+    background: #0b0d10;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -930,7 +1081,7 @@
   }
 
   .effect-card-btn {
-    background: #1a1c22;
+    background: #16181f;
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 6px;
     padding: 8px;
@@ -973,6 +1124,16 @@
     border: 1px solid rgba(16, 185, 129, 0.3);
   }
 
+  .ai-badge-mini {
+    background: rgba(6, 182, 212, 0.15);
+    color: #06b6d4;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(6, 182, 212, 0.3);
+  }
+
   .font-style-selector {
     display: flex;
     flex-direction: column;
@@ -980,7 +1141,7 @@
   }
 
   .font-opt-btn {
-    background: #1a1c22;
+    background: #16181f;
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 6px;
     padding: 8px 10px;
@@ -1057,10 +1218,10 @@
 
   /* Coluna 2: Live Profile Card */
   .col-profile-card {
-    padding: 24px 20px;
+    padding: 24px 18px;
     display: flex;
     justify-content: center;
-    background: #16181d;
+    background: #14161c;
     border-right: 1px solid rgba(255, 255, 255, 0.05);
     overflow-y: auto;
   }
@@ -1130,13 +1291,13 @@
   }
 
   .live-thought-pill {
-    background: #1a1c22;
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    background: #181a20;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 16px;
-    padding: 4px 10px;
+    padding: 4px 8px;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     flex: 1;
     margin-left: 10px;
     margin-bottom: 6px;
@@ -1153,6 +1314,20 @@
     color: #e2e8f0;
     font-size: 11px;
     width: 100%;
+  }
+
+  .ai-mini-action-btn {
+    background: transparent;
+    border: none;
+    color: #10b981;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 0 2px;
+    transition: transform 0.15s ease;
+  }
+
+  .ai-mini-action-btn:hover {
+    transform: scale(1.2);
   }
 
   .live-names-block {
@@ -1310,6 +1485,23 @@
     letter-spacing: 0.05em;
   }
 
+  .ai-sparkle-btn {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #10b981;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .ai-sparkle-btn:hover {
+    background: rgba(16, 185, 129, 0.25);
+    box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+  }
+
   .conn-count-chip {
     font-size: 9px;
     font-weight: 700;
@@ -1435,14 +1627,14 @@
     border-color: rgba(255, 255, 255, 0.2);
   }
 
-  /* Coluna 3: Widgets & Gaming */
+  /* Coluna 3: Widgets & Hardware Gamer */
   .col-widgets {
     padding: 20px 24px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 18px;
     overflow-y: auto;
-    background: #111215;
+    background: #0f1115;
   }
 
   .widgets-tabs-header {
@@ -1462,6 +1654,9 @@
     padding: 4px 0;
     position: relative;
     transition: color 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
 
   .w-tab-btn:hover {
@@ -1482,6 +1677,14 @@
     background: #10b981;
     box-shadow: 0 0 8px #10b981;
     border-radius: 2px;
+  }
+
+  .tab-ai-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 6px #10b981;
   }
 
   .widget-group {
@@ -1508,150 +1711,283 @@
     margin-left: 8px;
   }
 
-  .wg-badge-verified {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(16, 185, 129, 0.25);
-    padding: 3px 8px;
-    border-radius: 12px;
-    font-size: 10px;
-    font-weight: 800;
+  .ai-optimize-btn {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.3);
     color: #10b981;
-  }
-
-  .verified-dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 6px #10b981;
-  }
-
-  .add-widget-btn {
-    background: #1a1c22;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    color: #f1f5f9;
     font-size: 11px;
-    font-weight: 700;
-    padding: 5px 12px;
+    font-weight: 800;
+    padding: 4px 12px;
     border-radius: 6px;
     cursor: pointer;
     transition: all 0.15s ease;
   }
 
-  .add-widget-btn:hover {
-    background: #252830;
-    border-color: #10b981;
+  .ai-optimize-btn:hover {
+    background: #10b981;
+    color: #000000;
+  }
+
+  .ai-feedback-banner {
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.3);
     color: #10b981;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 6px;
   }
 
-  /* Card Widget */
-  .game-widget-card {
-    background: #16181d;
+  /* CARD MONITOR DE IA NEURAL */
+  .ai-neural-monitor-card {
+    background: linear-gradient(135deg, #131720 0%, #0d1015 100%);
+    border: 1px solid rgba(16, 185, 129, 0.25);
     border-radius: 10px;
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(16, 185, 129, 0.04);
   }
 
-  .gw-banner-art {
-    height: 60px;
-    background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%);
-    position: relative;
-    padding: 12px 16px;
+  .neural-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
 
-  .gw-title-badge {
+  .neural-title-block {
     display: flex;
     align-items: center;
-    gap: 8px;
-    background: rgba(0, 0, 0, 0.5);
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 800;
-    padding: 4px 10px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    gap: 10px;
   }
 
-  .gw-speed-badge {
-    background: #10b981;
-    color: #000000;
-    font-size: 11px;
+  .neural-brain-icon {
+    font-size: 24px;
+  }
+
+  .neural-title {
+    font-size: 14px;
     font-weight: 900;
-    padding: 4px 8px;
-    border-radius: 4px;
+    color: #ffffff;
+    margin: 0;
   }
 
-  .gw-stats-grid {
+  .neural-subtitle {
+    font-size: 11px;
+    color: #8b929a;
+  }
+
+  .neural-status-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(239, 68, 68, 0.15);
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    font-size: 10px;
+    font-weight: 900;
+    padding: 3px 8px;
+    border-radius: 12px;
+  }
+
+  .neural-status-badge.active {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+    border-color: rgba(16, 185, 129, 0.35);
+  }
+
+  .pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+  }
+
+  /* Espectro Neural */
+  .neural-spectrum-box {
+    background: #090b0e;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .spectrum-bars-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 48px;
+  }
+
+  .neural-bar {
+    flex: 1;
+    background: linear-gradient(180deg, #10b981 0%, #0284c7 100%);
+    border-radius: 3px;
+    transition: height 0.15s ease;
+    animation: barPulse 1.8s infinite ease-in-out;
+  }
+
+  @keyframes barPulse {
+    0%, 100% {
+      opacity: 0.6;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  .spectrum-overlay-tag {
+    font-size: 10px;
+    font-weight: 700;
+    color: #10b981;
+    text-align: right;
+  }
+
+  .neural-metrics-row {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    padding: 16px;
+    gap: 8px;
   }
 
-  .gw-stat-item {
+  .neural-metric-item {
+    background: #0b0d10;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    border-radius: 6px;
+    padding: 8px 10px;
     display: flex;
     flex-direction: column;
     gap: 2px;
-    background: #111215;
-    padding: 8px 10px;
-    border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.04);
   }
 
-  .gw-stat-label {
+  .nm-label {
+    font-size: 9px;
+    font-weight: 800;
+    color: #8b929a;
+  }
+
+  .nm-val {
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .nm-val.highlight {
+    color: #10b981;
+    font-weight: 900;
+  }
+
+  .neural-toggle-action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .toggle-desc {
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+
+  .neural-switch-btn {
+    width: 38px;
+    height: 20px;
+    background: #252830;
+    border-radius: 10px;
+    border: none;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .neural-switch-btn.checked {
+    background: #10b981;
+  }
+
+  .switch-handle {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 0.15s ease;
+  }
+
+  .neural-switch-btn.checked .switch-handle {
+    transform: translateX(18px);
+  }
+
+  /* GRID DE HARDWARE */
+  .rig-specs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .rig-spec-box {
+    background: #14161c;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+    transition: border-color 0.15s ease;
+  }
+
+  .rig-spec-box:hover {
+    border-color: rgba(255, 255, 255, 0.15);
+  }
+
+  .rig-spec-icon {
+    font-size: 20px;
+  }
+
+  .rig-spec-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .rig-label {
     font-size: 9px;
     font-weight: 800;
     color: #8b929a;
     letter-spacing: 0.04em;
   }
 
-  .gw-stat-val {
+  .rig-val {
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 800;
     color: #f1f5f9;
   }
 
-  .gw-stat-val.highlight-emerald {
-    color: #10b981;
+  .rig-sub {
+    font-size: 10px;
+    color: #64748b;
   }
 
-  .gw-sync-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #0d0e11;
-    padding: 10px 16px;
-    border-top: 1px solid rgba(255, 255, 255, 0.04);
-  }
-
-  .sync-text {
-    font-size: 11px;
-    color: #8b929a;
-  }
-
-  .sync-action-btn {
-    background: #1a1c22;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    color: #10b981;
+  .rig-chip-status {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 6px;
     border-radius: 4px;
-    padding: 4px 10px;
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.15s ease;
+    background: rgba(255, 255, 255, 0.06);
+    color: #cbd5e1;
   }
 
-  .sync-action-btn:hover {
-    background: #10b981;
-    color: #000000;
+  .rig-chip-status.highlight-emerald {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
   }
 
   /* Jogos Favoritos */
@@ -1659,12 +1995,6 @@
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 10px;
-  }
-
-  @media (max-width: 800px) {
-    .games-like-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
   }
 
   .game-cover-card {
@@ -1761,56 +2091,22 @@
     color: #8b929a;
   }
 
-  /* Setup Detalhado */
-  .setup-items-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .setup-item-card {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: #16181d;
-    padding: 12px 14px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .setup-icon {
-    font-size: 22px;
-  }
-
-  .setup-details {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .setup-title {
-    font-size: 13px;
-    font-weight: 800;
-    color: #ffffff;
-  }
-
-  .setup-desc {
+  .add-widget-btn {
+    background: #1a1c22;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #f1f5f9;
     font-size: 11px;
-    color: #8b929a;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
   }
 
-  .setup-status {
-    font-size: 11px;
-    font-weight: 800;
-    padding: 4px 8px;
-    border-radius: 4px;
-  }
-
-  .setup-status.active {
-    background: rgba(16, 185, 129, 0.12);
+  .add-widget-btn:hover {
+    background: #252830;
+    border-color: #10b981;
     color: #10b981;
-    border: 1px solid rgba(16, 185, 129, 0.25);
   }
 
   /* Estatísticas de Voz */
@@ -1821,7 +2117,7 @@
   }
 
   .metric-card {
-    background: #16181d;
+    background: #14161c;
     border: 1px solid rgba(255, 255, 255, 0.05);
     border-radius: 8px;
     padding: 16px;
@@ -1843,13 +2139,18 @@
     text-transform: uppercase;
   }
 
+  .metric-sub {
+    font-size: 10px;
+    color: #64748b;
+  }
+
   /* Rodapé do Modal */
   .editor-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 14px 24px;
-    background: #0d0e11;
+    background: #0b0d10;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
   }
 
