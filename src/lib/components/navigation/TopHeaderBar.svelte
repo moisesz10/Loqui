@@ -104,7 +104,7 @@
     >
       <div class="brand-squircle {currentAppIcon.extraClass || ''}" style={currentAppIcon.bgStyle}>
         <LoquiLogo
-          size={26}
+          size={30}
           color={currentAppIcon.logoColor || '#ffffff'}
           glow={currentAppIcon.glow ?? true}
         />
@@ -139,7 +139,7 @@
           title={appState.currentUser.isMuted ? 'Desmutar Microfone' : 'Mutar Microfone'}
         >
           {#if appState.currentUser.isMuted}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="2" y1="2" x2="22" y2="22" />
               <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
               <path d="M5 10v2a7 7 0 0 0 12 5" />
@@ -147,7 +147,7 @@
               <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
             </svg>
           {:else}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
               <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
               <line x1="12" y1="19" x2="12" y2="22" />
@@ -163,12 +163,12 @@
           title={appState.currentUser.isDeafened ? 'Desativar Fone' : 'Ensurdecer'}
         >
           {#if appState.currentUser.isDeafened}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="2" y1="2" x2="22" y2="22" />
               <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
             </svg>
           {:else}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
               <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
             </svg>
@@ -189,7 +189,7 @@
         class:active={appState.activeServerId === 'home' && appState.homeTab === 'friends'}
         onclick={() => appState.setHomeTab('friends')}
       >
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
           <circle cx="9" cy="7" r="4" />
           <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
@@ -205,7 +205,7 @@
         class:active={appState.activeServerId === 'home' && appState.homeTab === 'speed'}
         onclick={() => appState.setHomeTab('speed')}
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
         </svg>
         <span>Loqui Speed</span>
@@ -219,7 +219,7 @@
         class:active={appState.activeServerId === 'home' && appState.homeTab === 'shop'}
         onclick={() => appState.setHomeTab('shop')}
       >
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
           <line x1="3" y1="6" x2="21" y2="6" />
           <path d="M16 10a4 4 0 0 1-8 0" />
@@ -234,7 +234,7 @@
         class:active={appState.activeServerId === 'home' && appState.homeTab === 'quests'}
         onclick={() => appState.setHomeTab('quests')}
       >
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="8" r="7" />
           <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
         </svg>
@@ -248,7 +248,7 @@
         class:active={appState.activeServerId === 'home' && appState.homeTab === 'dms'}
         onclick={() => appState.setHomeTab('dms')}
       >
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
         <span>Direct Messages</span>
@@ -370,7 +370,7 @@
           onclick={() => appState.openSettings('activity-privacy')}
           title="Configurações de Quests"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
@@ -415,7 +415,7 @@
       onclick={() => appState.openSettings('appearance')}
       title="Configurações do Loqui"
     >
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="3" />
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
       </svg>
@@ -428,7 +428,7 @@
       onclick={() => appState.setHomeTab('shop')}
       title="Seu saldo de Zip - Clique para acessar a Loja e Vault"
     >
-      <ZipGem size={16} glow={true} />
+      <ZipGem size={18} glow={true} />
       <span class="zip-amount">{appState.currentUser.zip ?? 0}</span>
       <span class="zip-tag">ZIP</span>
     </button>
@@ -443,18 +443,18 @@
 
 <style>
   .loqui-top-header {
-    height: 60px;
+    height: 70px;
     width: 100%;
     background-color: #07080b;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 18px;
+    padding: 0 24px;
     flex-shrink: 0;
     user-select: none;
     z-index: 1000;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
     gap: 16px;
   }
 
@@ -477,14 +477,14 @@
   }
 
   .brand-squircle {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     background: #00f59b;
-    border-radius: 11px;
+    border-radius: 13px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 18px rgba(0, 245, 155, 0.45);
+    box-shadow: 0 0 20px rgba(0, 245, 155, 0.45);
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
@@ -504,13 +504,13 @@
     background: transparent;
     border: none;
     color: #94a3b8;
-    font-size: 13.5px;
+    font-size: 14.5px;
     font-weight: 600;
-    padding: 8px 14px;
-    border-radius: 9px;
+    padding: 9px 15px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 9px;
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
@@ -538,22 +538,22 @@
 
   .speed-pill-tag {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 900;
     background: #00f59b;
     color: #07080b;
-    padding: 1px 6px;
+    padding: 2px 7px;
     border-radius: 4px;
     letter-spacing: 0.05em;
   }
 
   .dms-online-count {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 800;
     background: rgba(0, 245, 155, 0.15);
     color: #00f59b;
-    padding: 1px 6px;
+    padding: 2px 7px;
     border-radius: 999px;
   }
 
@@ -705,22 +705,22 @@
   }
 
   .top-search-container {
-    width: 220px;
+    width: 250px;
     flex-shrink: 0;
   }
 
   .top-search-input-mock {
     width: 100%;
-    height: 32px;
+    height: 38px;
     background: #11141c;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 6px;
-    padding: 0 10px;
+    border-radius: 8px;
+    padding: 0 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     color: #94a3b8;
-    font-size: 12px;
+    font-size: 13px;
     cursor: pointer;
     transition: all 0.15s ease;
   }
@@ -739,9 +739,9 @@
 
   .top-search-kbd {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
+    font-size: 11px;
     background: rgba(255, 255, 255, 0.08);
-    padding: 1px 4px;
+    padding: 2px 5px;
     border-radius: 4px;
     color: #64748b;
   }
@@ -750,7 +750,7 @@
   .quests-top-nav-cluster {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
   }
 
   .top-gear-icon-btn {
@@ -758,8 +758,9 @@
     border: none;
     color: #949ba4;
     cursor: pointer;
-    padding: 6px;
-    border-radius: 6px;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -775,10 +776,10 @@
     background: transparent;
     border: none;
     color: #949ba4;
-    font-size: 13px;
+    font-size: 13.5px;
     font-weight: 600;
-    padding: 5px 12px;
-    border-radius: 6px;
+    padding: 7px 15px;
+    border-radius: 8px;
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
@@ -799,33 +800,33 @@
   .top-right-section {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     flex-shrink: 0;
   }
 
   .top-perf-pill {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
     background: rgba(0, 245, 155, 0.06);
     border: 1px solid rgba(0, 245, 155, 0.2);
-    padding: 5px 11px;
-    border-radius: 8px;
+    padding: 7px 14px;
+    border-radius: 10px;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 11.5px;
+    font-size: 12px;
     color: #cbd5e1;
   }
 
   .perf-glow-dot {
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
     background-color: #00f59b;
     border-radius: 50%;
     box-shadow: 0 0 10px #00f59b;
   }
 
   .perf-stats {
-    font-size: 11.5px;
+    font-size: 12px;
     color: #cbd5e1;
   }
 
@@ -834,10 +835,10 @@
     border: 1px solid rgba(0, 245, 155, 0.4);
     box-shadow: 0 0 14px rgba(0, 245, 155, 0.15);
     border-radius: 20px;
-    padding: 5px 14px;
+    padding: 7px 16px;
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     cursor: pointer;
     transition: all 0.2s ease;
   }
@@ -850,14 +851,14 @@
 
   .zip-amount {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
+    font-size: 13.5px;
     font-weight: 800;
     color: #00f59b;
   }
 
   .zip-tag {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     color: #94a3b8;
   }
@@ -866,11 +867,11 @@
   .top-left-user-pod {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 999px;
-    padding: 3px 6px 3px 3px;
+    padding: 4px 10px 4px 5px;
     transition: all 0.15s ease;
   }
 
@@ -881,7 +882,7 @@
 
   .top-nav-cluster-separator {
     width: 1px;
-    height: 28px;
+    height: 36px;
     background: rgba(255, 255, 255, 0.1);
     margin: 0 4px;
     flex-shrink: 0;
@@ -891,10 +892,10 @@
   .top-user-pill {
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
     background: transparent;
     border: none;
-    padding: 3px 8px 3px 4px;
+    padding: 4px 10px 4px 4px;
     border-radius: 20px;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -906,8 +907,8 @@
 
   .user-avatar-mini-wrap {
     position: relative;
-    width: 28px;
-    height: 28px;
+    width: 34px;
+    height: 34px;
     flex-shrink: 0;
   }
 
@@ -923,10 +924,10 @@
     position: absolute;
     bottom: -1px;
     right: -1px;
-    width: 9px;
-    height: 9px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
-    border: 1.5px solid #07080b;
+    border: 2px solid #07080b;
   }
 
   .user-status-dot.online { background-color: #10b981; }
@@ -938,18 +939,18 @@
     display: flex;
     flex-direction: column;
     text-align: left;
-    line-height: 1.1;
+    line-height: 1.15;
   }
 
   .user-name-short {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     color: #f1f5f9;
     letter-spacing: -0.01em;
   }
 
   .user-status-label {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     color: #10b981;
   }
@@ -958,19 +959,19 @@
   .top-quick-audio-cluster {
     display: flex;
     align-items: center;
-    gap: 3px;
+    gap: 4px;
     background: rgba(0, 0, 0, 0.35);
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 999px;
-    padding: 2px 4px;
+    padding: 3px 5px;
   }
 
   .top-icon-action-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
     border: none;
     background: transparent;
@@ -999,14 +1000,21 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
     border: 1px solid rgba(255, 255, 255, 0.08);
     background: rgba(255, 255, 255, 0.04);
     color: #94a3b8;
     cursor: pointer;
     transition: all 0.15s ease;
+  }
+
+  .top-settings-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    transform: translateY(-1px);
   }
 
   .top-settings-icon-btn:hover {
