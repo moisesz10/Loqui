@@ -17,6 +17,23 @@
   let successMessage = $state('');
   let rememberMe = $state(true);
   let showPassword = $state(false);
+  let inputsUnlocked = $state(false);
+
+  function unlockInputs() {
+    inputsUnlocked = true;
+  }
+
+  function resetAllFields() {
+    inputsUnlocked = false;
+    loginIdentifier = '';
+    loginPassword = '';
+    regDisplayName = '';
+    regUsername = '';
+    regEmail = '';
+    regPassword = '';
+    regConfirmPassword = '';
+    errorMessage = '';
+  }
 
   function handleLogin(e: Event) {
     e.preventDefault();
@@ -160,7 +177,7 @@
           class:active={mode === 'login'}
           onclick={() => {
             mode = 'login';
-            errorMessage = '';
+            resetAllFields();
           }}
         >
           Fazer Login
@@ -173,7 +190,7 @@
           class:active={mode === 'register'}
           onclick={() => {
             mode = 'register';
-            errorMessage = '';
+            resetAllFields();
           }}
         >
           Criar Conta
@@ -194,16 +211,23 @@
 
       {#if mode === 'login'}
         <!-- FORMULÁRIO DE LOGIN -->
-        <form class="loqui-form" onsubmit={handleLogin}>
+        <form class="loqui-form" autocomplete="off" onsubmit={handleLogin}>
           <div class="field-block">
-            <label for="login-user" class="field-label">USUÁRIO OU E-MAIL</label>
+            <label for="loqui-l-usr" class="field-label">USUÁRIO OU E-MAIL</label>
             <div class="field-input-box">
               <span class="field-prefix">@</span>
               <input
-                id="login-user"
+                id="loqui-l-usr"
+                name="loqui_usr_input_off"
                 type="text"
                 class="field-input"
-                autocomplete="username"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                readonly={!inputsUnlocked}
+                onpointerdown={unlockInputs}
+                onfocus={unlockInputs}
                 bind:value={loginIdentifier}
               />
             </div>
@@ -211,7 +235,7 @@
 
           <div class="field-block">
             <div class="field-label-row">
-              <label for="login-pass" class="field-label">SENHA</label>
+              <label for="loqui-l-pwd" class="field-label">SENHA</label>
               <button
                 type="button"
                 class="toggle-pass-btn"
@@ -222,10 +246,14 @@
             </div>
             <div class="field-input-box">
               <input
-                id="login-pass"
+                id="loqui-l-pwd"
+                name="loqui_pwd_input_off"
                 type={showPassword ? 'text' : 'password'}
                 class="field-input"
-                autocomplete="current-password"
+                autocomplete="new-password"
+                readonly={!inputsUnlocked}
+                onpointerdown={unlockInputs}
+                onfocus={unlockInputs}
                 bind:value={loginPassword}
               />
             </div>
@@ -245,28 +273,42 @@
         </form>
       {:else}
         <!-- FORMULÁRIO DE CRIAÇÃO DE CONTA -->
-        <form class="loqui-form" onsubmit={handleRegister}>
+        <form class="loqui-form" autocomplete="off" onsubmit={handleRegister}>
           <div class="field-grid-2">
             <div class="field-block">
-              <label for="reg-display" class="field-label">NOME DE EXIBIÇÃO</label>
+              <label for="loqui-r-disp" class="field-label">NOME DE EXIBIÇÃO</label>
               <div class="field-input-box">
                 <input
-                  id="reg-display"
+                  id="loqui-r-disp"
+                  name="loqui_reg_disp_off"
                   type="text"
                   class="field-input"
+                  autocomplete="off"
+                  spellcheck="false"
+                  readonly={!inputsUnlocked}
+                  onpointerdown={unlockInputs}
+                  onfocus={unlockInputs}
                   bind:value={regDisplayName}
                 />
               </div>
             </div>
 
             <div class="field-block">
-              <label for="reg-username" class="field-label">USUÁRIO (TAG)</label>
+              <label for="loqui-r-tag" class="field-label">USUÁRIO (TAG)</label>
               <div class="field-input-box">
                 <span class="field-prefix">@</span>
                 <input
-                  id="reg-username"
+                  id="loqui-r-tag"
+                  name="loqui_reg_tag_off"
                   type="text"
                   class="field-input"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  readonly={!inputsUnlocked}
+                  onpointerdown={unlockInputs}
+                  onfocus={unlockInputs}
                   bind:value={regUsername}
                 />
               </div>
@@ -274,12 +316,19 @@
           </div>
 
           <div class="field-block">
-            <label for="reg-email" class="field-label">E-MAIL</label>
+            <label for="loqui-r-mail" class="field-label">E-MAIL</label>
             <div class="field-input-box">
               <input
-                id="reg-email"
-                type="email"
+                id="loqui-r-mail"
+                name="loqui_reg_mail_off"
+                type="text"
+                inputmode="email"
                 class="field-input"
+                autocomplete="off"
+                spellcheck="false"
+                readonly={!inputsUnlocked}
+                onpointerdown={unlockInputs}
+                onfocus={unlockInputs}
                 bind:value={regEmail}
               />
             </div>
@@ -287,24 +336,34 @@
 
           <div class="field-grid-2">
             <div class="field-block">
-              <label for="reg-pass" class="field-label">SENHA</label>
+              <label for="loqui-r-pwd" class="field-label">SENHA</label>
               <div class="field-input-box">
                 <input
-                  id="reg-pass"
+                  id="loqui-r-pwd"
+                  name="loqui_reg_pwd_off"
                   type="password"
                   class="field-input"
+                  autocomplete="new-password"
+                  readonly={!inputsUnlocked}
+                  onpointerdown={unlockInputs}
+                  onfocus={unlockInputs}
                   bind:value={regPassword}
                 />
               </div>
             </div>
 
             <div class="field-block">
-              <label for="reg-confirm" class="field-label">CONFIRMAR SENHA</label>
+              <label for="loqui-r-cpwd" class="field-label">CONFIRMAR SENHA</label>
               <div class="field-input-box">
                 <input
-                  id="reg-confirm"
+                  id="loqui-r-cpwd"
+                  name="loqui_reg_cpwd_off"
                   type="password"
                   class="field-input"
+                  autocomplete="new-password"
+                  readonly={!inputsUnlocked}
+                  onpointerdown={unlockInputs}
+                  onfocus={unlockInputs}
                   bind:value={regConfirmPassword}
                 />
               </div>
@@ -702,6 +761,14 @@
     font-size: 0.84rem;
     padding: 11px 0;
     outline: none;
+  }
+
+  .field-input:-webkit-autofill,
+  .field-input:-webkit-autofill:hover,
+  .field-input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #06090e inset !important;
+    -webkit-text-fill-color: #f8fafc !important;
+    caret-color: #f8fafc;
   }
 
   .login-meta-row {
