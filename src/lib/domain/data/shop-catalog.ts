@@ -12,8 +12,6 @@
     colorAccent?: string;
   }
 
-  let previewItem = $state<ShopItem | null>(null);
-  let purchaseSuccess = $state(false);
 
   export const FEATURED_ZZZ_ITEMS: ShopItem[] = [
     {
