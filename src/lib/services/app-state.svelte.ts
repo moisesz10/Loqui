@@ -6,6 +6,7 @@ import { type AudioSettings, DEFAULT_AUDIO_SETTINGS } from '../domain/models/aud
 import { achievementService } from './achievement-service.svelte';
 import { soundService } from './sound-service';
 import { persistenceService } from './persistence-service';
+import { webrtcVoiceService } from './webrtc-voice-service';
 
 const INITIAL_USER: User = {
   id: 'usr_me',
@@ -497,12 +498,17 @@ class AppStateManager {
     if (this.activeVoiceChannelId === channelId) return;
     this.activeVoiceChannelId = channelId;
     soundService.playJoinVoice();
+
+    // Inicia conexão real de WebRTC com Opus 384k
+    const channelName = this.activeVoiceChannel?.name || 'Voz';
+    webrtcVoiceService.joinChannel(channelId, channelName, this.currentUser.id, this.currentUser.displayName);
   }
 
   leaveVoiceChannel(): void {
     this.activeVoiceChannelId = null;
     this.isVoiceChatOpen = false;
     soundService.playLeaveVoice();
+    webrtcVoiceService.leaveChannel();
 
     // Se estiver visualizando o canal de voz, volta para o canal de texto do servidor (ex: geral)
     if (this.activeChannel?.type === 'voice') {
@@ -523,6 +529,7 @@ class AppStateManager {
       isMuted: nextMuted,
       isSpeaking: false,
     };
+    webrtcVoiceService.setMute(nextMuted);
     if (nextMuted) {
       soundService.playMute();
     } else {

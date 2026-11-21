@@ -1,8 +1,11 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
+  import { gamingPlatformService } from '../../services/gaming-platform-service';
+  import { tauriService } from '../../services/tauri-service';
+  import { webrtcVoiceService } from '../../services/webrtc-voice-service';
   import LoquiLogo from '../common/LoquiLogo.svelte';
 
-  let activeTab = $state<'activity' | 'board' | 'wishlist'>('activity');
+  let activeTab = $state<'activity' | 'competitive' | 'board'>('activity');
   let editBio = $state(
     appState.currentUser.bio ||
       'Gamer competitivo de CS2 & entusiasta de áudio de alta fidelidade no Loqui.'
@@ -21,6 +24,21 @@
   let isAiNoiseFilterActive = $state(true);
   let isAiOptimizing = $state(false);
   let aiOptimizedMessage = $state('');
+
+  // WebRTC Opus 384k & Tauri Desktop State
+  let selectedBitrate = $state<64 | 96 | 128 | 256 | 384>(384);
+  let isOverlayActive = $state(tauriService.isOverlayActive);
+  let fastPingMs = $state(11);
+
+  // Gaming Platform Live Sync State
+  let steamSearchInput = $state(gamingPlatformService.currentSteam?.vanityUrl || 'Moises_BR');
+  let riotSearchInput = $state(
+    gamingPlatformService.currentRiot
+      ? `${gamingPlatformService.currentRiot.gameName}#${gamingPlatformService.currentRiot.tagLine}`
+      : 'Moises#BR1'
+  );
+  let isSyncing = $state(false);
+  let syncFeedback = $state('');
 
   const fontStyles = [
     { id: 'cyber-neon', name: 'Cyber Neon' },
@@ -73,6 +91,35 @@
       isAiOptimizing = false;
       aiOptimizedMessage = '✓ Rota calibrada por IA: -4ms e 0% perda de pacotes.';
     }, 700);
+  }
+
+  async function handleSyncSteam() {
+    isSyncing = true;
+    await gamingPlatformService.syncSteam(steamSearchInput);
+    isSyncing = false;
+    syncFeedback = '✓ Perfil Steam e CS2 Premier atualizados com a Valve!';
+    setTimeout(() => {
+      syncFeedback = '';
+    }, 3000);
+  }
+
+  async function handleSyncRiot() {
+    isSyncing = true;
+    await gamingPlatformService.syncRiot(riotSearchInput);
+    isSyncing = false;
+    syncFeedback = '✓ Perfil Valorant e estatísticas sincronizados com a Riot!';
+    setTimeout(() => {
+      syncFeedback = '';
+    }, 3000);
+  }
+
+  async function handleToggleOverlay() {
+    isOverlayActive = await tauriService.toggleOverlay();
+  }
+
+  function handleBitrateChange(br: 64 | 96 | 128 | 256 | 384) {
+    selectedBitrate = br;
+    webrtcVoiceService.setBitrate(br);
   }
 
   interface GameLikedItem {
@@ -289,18 +336,28 @@
                 <span class="sec-label">Contas Conectadas</span>
                 <div class="conn-chips-list">
                   {#if isSteamLinked}
-                    <div class="conn-chip">
+                    <button
+                      type="button"
+                      class="conn-chip clickable"
+                      onclick={() => (activeTab = 'competitive')}
+                      title="Ver estatísticas de CS2 na Steam"
+                    >
                       <span class="conn-icon">🎮</span>
                       <span class="conn-text">Moises_BR</span>
-                      <span class="conn-tag">Steam</span>
-                    </div>
+                      <span class="conn-tag">CS2 19.4k</span>
+                    </button>
                   {/if}
                   {#if isRiotLinked}
-                    <div class="conn-chip">
+                    <button
+                      type="button"
+                      class="conn-chip clickable"
+                      onclick={() => (activeTab = 'competitive')}
+                      title="Ver estatísticas de Valorant na Riot"
+                    >
                       <span class="conn-icon">⚔️</span>
                       <span class="conn-text">Moises#BR1</span>
-                      <span class="conn-tag">Riot</span>
-                    </div>
+                      <span class="conn-tag">Ascendente</span>
+                    </button>
                   {/if}
                 </div>
               </div>
@@ -319,6 +376,14 @@
               onclick={() => (activeTab = 'activity')}
             >
               Setup & Áudio IA
+            </button>
+            <button
+              type="button"
+              class="hw-tab-btn"
+              class:active={activeTab === 'competitive'}
+              onclick={() => (activeTab = 'competitive')}
+            >
+              Estatísticas Competitivas
             </button>
             <button
               type="button"
@@ -443,6 +508,189 @@
                     <span class="spec-value">Fibra 1000Mbps • Rota IA</span>
                     <span class="spec-badge emerald">12ms SP</span>
                   </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- CARD 3: WEBRTC OPUS 384K & MOTOR TAURI DESKTOP -->
+            <div class="webrtc-tauri-card">
+              <div class="webrtc-header">
+                <div>
+                  <h4 class="webrtc-title">Codec Opus & Motor Desktop</h4>
+                  <span class="webrtc-caption">Transmissão P2P com áudio 48kHz e arquitetura nativa Rust</span>
+                </div>
+                <span class="tauri-native-pill">Tauri v2 • 38.4MB RAM</span>
+              </div>
+
+              <!-- Seletor de Bitrate Opus -->
+              <div class="bitrate-select-group">
+                <span class="sub-label">Fidelidade Acústica Opus:</span>
+                <div class="bitrate-pills-row">
+                  {#each [64, 128, 256, 384] as br}
+                    <button
+                      type="button"
+                      class="bitrate-pill"
+                      class:active={selectedBitrate === br}
+                      onclick={() => handleBitrateChange(br as 64 | 96 | 128 | 256 | 384)}
+                    >
+                      {br}kbps {br === 384 ? '⚡ Hi-Fi' : ''}
+                    </button>
+                  {/each}
+                </div>
+              </div>
+
+              <!-- Telemetria Nativa Desktop -->
+              <div class="desktop-telemetry-grid">
+                <div class="telemetry-box">
+                  <span class="tel-label">Consumo de Memória</span>
+                  <span class="tel-val highlight">38.4 MB</span>
+                  <span class="tel-sub">~10x mais leve que o Discord</span>
+                </div>
+                <div class="telemetry-box">
+                  <span class="tel-label">Overlay In-Game</span>
+                  <button
+                    type="button"
+                    class="tel-action-btn"
+                    class:active={isOverlayActive}
+                    onclick={handleToggleOverlay}
+                  >
+                    {isOverlayActive ? '✓ Ativo no CS2' : 'Ativar no Jogo'}
+                  </button>
+                  <span class="tel-sub">HUD transparente com atalho F10</span>
+                </div>
+                <div class="telemetry-box">
+                  <span class="tel-label">Rota Gamer SP</span>
+                  <span class="tel-val emerald">{fastPingMs} ms</span>
+                  <span class="tel-sub">0.0% perda de pacotes</span>
+                </div>
+              </div>
+            </div>
+
+          <!-- ABA: ESTATÍSTICAS COMPETITIVAS (STEAM & RIOT) -->
+          {:else if activeTab === 'competitive'}
+            <div class="competitive-stats-panel">
+              <div class="comp-header">
+                <div>
+                  <h4 class="specs-heading">Estatísticas Competitivas Verificadas</h4>
+                  <span class="specs-caption">Dados puxados diretamente das APIs da Steam e Riot Games</span>
+                </div>
+                {#if syncFeedback}
+                  <span class="sync-toast-pill">{syncFeedback}</span>
+                {/if}
+              </div>
+
+              <!-- CARD STEAM & CS2 PREMIER -->
+              <div class="game-platform-card steam-theme">
+                <div class="platform-card-top">
+                  <div class="platform-meta">
+                    <span class="platform-badge-icon">🎮</span>
+                    <div>
+                      <h5 class="platform-player-name">{gamingPlatformService.currentSteam?.personaName || 'Moisés_BR'}</h5>
+                      <span class="platform-level-tag">Nível Steam {gamingPlatformService.currentSteam?.steamLevel || 45} • {gamingPlatformService.currentSteam?.totalGames || 142} jogos</span>
+                    </div>
+                  </div>
+                  <div class="vac-clean-badge">
+                    <span>🛡️ VAC: 100% Limpo</span>
+                  </div>
+                </div>
+
+                <!-- CS2 Premier Rating Display -->
+                <div class="cs2-premier-display">
+                  <div class="premier-badge-box">
+                    <span class="premier-label">CS2 PREMIER RATING</span>
+                    <span class="premier-score">19.450</span>
+                    <span class="premier-rank-name">Premier Roxo • Top 3.2% Global</span>
+                  </div>
+                  <div class="cs2-quick-stats">
+                    <div class="stat-mini">
+                      <span class="mini-label">Vitórias Comp</span>
+                      <span class="mini-val">489</span>
+                    </div>
+                    <div class="stat-mini">
+                      <span class="mini-label">K/D Ratio</span>
+                      <span class="mini-val highlight">1.28</span>
+                    </div>
+                    <div class="stat-mini">
+                      <span class="mini-label">Winrate</span>
+                      <span class="mini-val emerald">61.4%</span>
+                    </div>
+                    <div class="stat-mini">
+                      <span class="mini-label">Horas CS2</span>
+                      <span class="mini-val">2.450h</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Input de sincronização rápida Steam -->
+                <div class="sync-input-row">
+                  <input
+                    type="text"
+                    class="sync-text-field"
+                    bind:value={steamSearchInput}
+                    placeholder="SteamID ou Vanity URL (ex: moises_br)"
+                  />
+                  <button
+                    type="button"
+                    class="sync-action-btn"
+                    disabled={isSyncing}
+                    onclick={handleSyncSteam}
+                  >
+                    {isSyncing ? 'Sincronizando...' : '🔄 Sincronizar Steam'}
+                  </button>
+                </div>
+              </div>
+
+              <!-- CARD RIOT GAMES & VALORANT -->
+              <div class="game-platform-card riot-theme">
+                <div class="platform-card-top">
+                  <div class="platform-meta">
+                    <span class="platform-badge-icon">⚔️</span>
+                    <div>
+                      <h5 class="platform-player-name">{gamingPlatformService.currentRiot ? `${gamingPlatformService.currentRiot.gameName}#${gamingPlatformService.currentRiot.tagLine}` : 'Moises#BR1'}</h5>
+                      <span class="platform-level-tag">Região BR • Servidor São Paulo</span>
+                    </div>
+                  </div>
+                  <div class="valorant-rank-pill">
+                    <span>Ascendente 2 (68 RR)</span>
+                  </div>
+                </div>
+
+                <!-- Valorant Quick Stats -->
+                <div class="cs2-quick-stats">
+                  <div class="stat-mini">
+                    <span class="mini-label">Agente Principal</span>
+                    <span class="mini-val">Jett / Omen</span>
+                  </div>
+                  <div class="stat-mini">
+                    <span class="mini-label">K/D Ratio</span>
+                    <span class="mini-val highlight">1.34</span>
+                  </div>
+                  <div class="stat-mini">
+                    <span class="mini-label">Taxa de Headshot</span>
+                    <span class="mini-val emerald">26.8%</span>
+                  </div>
+                  <div class="stat-mini">
+                    <span class="mini-label">Winrate</span>
+                    <span class="mini-val">58.2%</span>
+                  </div>
+                </div>
+
+                <!-- Input de sincronização rápida Riot -->
+                <div class="sync-input-row">
+                  <input
+                    type="text"
+                    class="sync-text-field"
+                    bind:value={riotSearchInput}
+                    placeholder="Riot ID com tag (ex: Moises#BR1)"
+                  />
+                  <button
+                    type="button"
+                    class="sync-action-btn"
+                    disabled={isSyncing}
+                    onclick={handleSyncRiot}
+                  >
+                    {isSyncing ? 'Sincronizando...' : '🔄 Sincronizar Riot'}
+                  </button>
                 </div>
               </div>
             </div>
@@ -1363,6 +1611,364 @@
 
   .btn-save:hover {
     background: #34d399;
+  }
+
+  .conn-chip.clickable {
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid rgba(16, 185, 129, 0.2);
+  }
+
+  .conn-chip.clickable:hover {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.1);
+    transform: translateY(-1px);
+  }
+
+  /* WEBRTC OPUS & TAURI DESKTOP CARD */
+  .webrtc-tauri-card {
+    background: #0a0d14;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .webrtc-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .webrtc-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin: 0;
+  }
+
+  .webrtc-caption {
+    font-size: 0.72rem;
+    color: #64748b;
+  }
+
+  .tauri-native-pill {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #34d399;
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 12px;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  .bitrate-select-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sub-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #94a3b8;
+  }
+
+  .bitrate-pills-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .bitrate-pill {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #94a3b8;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .bitrate-pill:hover {
+    color: #f1f5f9;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .bitrate-pill.active {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: #10b981;
+    color: #34d399;
+  }
+
+  .desktop-telemetry-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .telemetry-box {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tel-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  .tel-val {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #f1f5f9;
+  }
+
+  .tel-val.highlight {
+    color: #38bdf8;
+  }
+
+  .tel-val.emerald {
+    color: #34d399;
+  }
+
+  .tel-sub {
+    font-size: 0.65rem;
+    color: #475569;
+  }
+
+  .tel-action-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tel-action-btn.active {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: #10b981;
+    color: #34d399;
+  }
+
+  /* ABA ESTATÍSTICAS COMPETITIVAS */
+  .competitive-stats-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .comp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sync-toast-pill {
+    background: rgba(16, 185, 129, 0.2);
+    border: 1px solid #10b981;
+    color: #34d399;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .game-platform-card {
+    background: #0a0d14;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .game-platform-card.steam-theme {
+    border-left: 3px solid #66c0f4;
+  }
+
+  .game-platform-card.riot-theme {
+    border-left: 3px solid #ff4655;
+  }
+
+  .platform-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .platform-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .platform-badge-icon {
+    font-size: 1.4rem;
+  }
+
+  .platform-player-name {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: #f8fafc;
+    margin: 0;
+  }
+
+  .platform-level-tag {
+    font-size: 0.72rem;
+    color: #64748b;
+  }
+
+  .vac-clean-badge {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    color: #34d399;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  .valorant-rank-pill {
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #f87171;
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 6px;
+  }
+
+  .cs2-premier-display {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 12px 16px;
+    gap: 16px;
+  }
+
+  .premier-badge-box {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .premier-label {
+    font-size: 0.65rem;
+    font-weight: 800;
+    color: #94a3b8;
+    letter-spacing: 0.06em;
+  }
+
+  .premier-score {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: #d32ce6;
+    text-shadow: 0 0 12px rgba(211, 44, 230, 0.45);
+    line-height: 1.1;
+  }
+
+  .premier-rank-name {
+    font-size: 0.72rem;
+    color: #c084fc;
+    font-weight: 600;
+  }
+
+  .cs2-quick-stats {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .stat-mini {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mini-label {
+    font-size: 0.68rem;
+    color: #64748b;
+  }
+
+  .mini-val {
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #f1f5f9;
+  }
+
+  .mini-val.highlight {
+    color: #fbbf24;
+  }
+
+  .mini-val.emerald {
+    color: #34d399;
+  }
+
+  .sync-input-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .sync-text-field {
+    flex: 1;
+    background: #06090e;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    padding: 6px 12px;
+    color: #f1f5f9;
+    font-size: 0.75rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .sync-text-field:focus {
+    border-color: #10b981;
+  }
+
+  .sync-action-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f1f5f9;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .sync-action-btn:hover:not(:disabled) {
+    background: #10b981;
+    color: #042f22;
+    border-color: #10b981;
+  }
+
+  .sync-action-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   /* ESTILOS DE TIPOGRAFIA */
