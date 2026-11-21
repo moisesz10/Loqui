@@ -544,7 +544,7 @@
                 <div class="telemetry-box">
                   <span class="tel-label">Consumo de Memória</span>
                   <span class="tel-val highlight">38.4 MB</span>
-                  <span class="tel-sub">~10x mais leve que o Discord</span>
+                  <span class="tel-sub">~10x mais leve que apps legados</span>
                 </div>
                 <div class="telemetry-box">
                   <span class="tel-label">Overlay In-Game</span>

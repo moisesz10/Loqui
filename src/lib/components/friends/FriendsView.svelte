@@ -29,7 +29,7 @@
       tag: '#7777',
       avatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=gaules',
       status: 'online',
-      activity: 'Em chamada no Discord / Loqui Hub',
+      activity: 'Em chamada de voz tática no Loqui Hub',
       game: 'CS2',
     },
   ];

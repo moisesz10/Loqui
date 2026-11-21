@@ -21,6 +21,8 @@
   import TopHeaderBar from '$lib/components/navigation/TopHeaderBar.svelte';
   import FriendsView from '$lib/components/friends/FriendsView.svelte';
   import AudioCalibrationModal from '$lib/components/modals/AudioCalibrationModal.svelte';
+  import LoquiAuthView from '$lib/components/auth/LoquiAuthView.svelte';
+  import AdminPanelModal from '$lib/components/admin/AdminPanelModal.svelte';
   import { audioManager } from '$lib/services/audio-manager';
   import { appState } from '$lib/services/app-state.svelte';
 
@@ -34,44 +36,49 @@
   });
 </script>
 
-<div class="loqui-app-layout">
-  <!-- Barra Superior Unificada Gaming HUD (Imagem 2) -->
-  <TopHeaderBar />
+{#if !appState.isAuthenticated}
+  <LoquiAuthView />
+{:else}
+  <div class="loqui-app-layout">
+    <!-- Barra Superior Unificada Gaming HUD (Imagem 2) -->
+    <TopHeaderBar />
 
-  <!-- Espaço Principal de Trabalho (Abaixo da Top Bar) -->
-  <div class="loqui-main-workspace">
-    {#if appState.activeServerId !== 'home' || appState.homeTab === 'dms'}
-      <ChannelSidebar />
-    {/if}
-    {#if appState.activeServerId === 'home' && appState.homeTab === 'friends'}
-      <FriendsView />
-    {:else if appState.activeServerId === 'home' && appState.homeTab === 'speed'}
-      <SubscriptionView />
-    {:else if appState.activeServerId === 'home' && appState.homeTab === 'quests'}
-      <QuestsView />
-    {:else if appState.activeServerId === 'home' && appState.homeTab === 'shop'}
-      <ShopView />
-    {:else if appState.activeChannel?.type === 'voice'}
-      <VoiceRoomStage />
-    {:else}
-      <ChatArea />
-      <MemberList />
-    {/if}
+    <!-- Espaço Principal de Trabalho (Abaixo da Top Bar) -->
+    <div class="loqui-main-workspace">
+      {#if appState.activeServerId !== 'home' || appState.homeTab === 'dms'}
+        <ChannelSidebar />
+      {/if}
+      {#if appState.activeServerId === 'home' && appState.homeTab === 'friends'}
+        <FriendsView />
+      {:else if appState.activeServerId === 'home' && appState.homeTab === 'speed'}
+        <SubscriptionView />
+      {:else if appState.activeServerId === 'home' && appState.homeTab === 'quests'}
+        <QuestsView />
+      {:else if appState.activeServerId === 'home' && appState.homeTab === 'shop'}
+        <ShopView />
+      {:else if appState.activeChannel?.type === 'voice'}
+        <VoiceRoomStage />
+      {:else}
+        <ChatArea />
+        <MemberList />
+      {/if}
+    </div>
+
+    <SettingsModal />
+    <CreateChannelModal />
+    <CreateServerModal />
+    <UserProfilePopout />
+    <ProfileEditorModal />
+    <BadgesModal />
+    <AppIconsDrawer />
+    <EditChannelModal />
+    <InviteFriendsModal />
+    <AchievementToast />
+    <FloatingVoiceHUD />
+    <AudioCalibrationModal />
+    <AdminPanelModal />
   </div>
-
-  <SettingsModal />
-  <CreateChannelModal />
-  <CreateServerModal />
-  <UserProfilePopout />
-  <ProfileEditorModal />
-  <BadgesModal />
-  <AppIconsDrawer />
-  <EditChannelModal />
-  <InviteFriendsModal />
-  <AchievementToast />
-  <FloatingVoiceHUD />
-  <AudioCalibrationModal />
-</div>
+{/if}
 
 <style>
   .loqui-main-workspace > :global(*) {

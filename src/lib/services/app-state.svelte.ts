@@ -8,23 +8,25 @@ import { soundService } from './sound-service';
 import { persistenceService } from './persistence-service';
 import { webrtcVoiceService } from './webrtc-voice-service';
 
-const INITIAL_USER: User = {
-  id: 'usr_me',
+const FOUNDER_USER: User = {
+  id: 'usr_founder',
   username: 'moises',
   displayName: 'Moisés',
   avatarUrl: '/loqui-logo.svg',
-  status: 'dnd',
-  customStatus: 'Jogando CS2 com os guris 🎧',
-  bio: 'Gamer competitivo & entusiasta de áudio de alta fidelidade no Loqui.',
-  bannerColor: '#000000',
-  displayNameStyle: 'Cyber Neon',
-  orbs: 0,
-  zip: 0,
+  status: 'online',
+  role: 'founder',
+  isAdmin: true,
+  customStatus: '👑 Fundador & Arquiteto Loqui',
+  bio: 'Fundador do Loqui. Criando o cliente de comunicação gamer mais rápido e puro do mundo.',
+  bannerColor: '#064e3b',
+  displayNameStyle: 'cyber-neon',
+  orbs: 99999,
+  zip: 999999,
   isMuted: false,
   isDeafened: false,
   isSpeaking: false,
-  isSpeedSubscriber: false,
-  speedTier: 'none',
+  isSpeedSubscriber: true,
+  speedTier: 'speed_pro',
   profileLinks: [
     {
       id: 'lnk_1',
@@ -45,103 +47,27 @@ const INITIAL_USER: User = {
     'Cyberpunk 2077',
     'Elden Ring',
   ],
-  badges: ['speed-supporter', 'game-time', 'early-supporter', 'streaming', 'quests'],
+  badges: ['founder', 'admin', 'verified', 'speed-supporter', 'early-supporter'],
 };
 
 const INITIAL_SERVERS: Server[] = [
   {
     id: 'srv_1',
-    name: '🔥 INIMIGOS DO CS 2 🔥',
-    iconInitials: '🔥',
-    channels: [
-      { id: 'ch_1', name: 'geral', type: 'text', topic: 'Let everyone know how to use this channel!' },
-      { id: 'ch_2', name: 'music-play', type: 'text', topic: 'Comandos de música e bots' },
-      { id: 'ch_3', name: 'monza', type: 'text', topic: 'Canal do monza' },
-      {
-        id: 'ch_voice_jogos',
-        name: 'Jogos',
-        type: 'voice',
-        connectedUsers: [
-          {
-            id: 'usr_macabro',
-            username: 'macabro',
-            displayName: 'MACABRO',
-            avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=macabro',
-            status: 'online',
-            isMuted: false,
-            isDeafened: false,
-            isSpeaking: true,
-          },
-          INITIAL_USER,
-        ],
-      },
-      { id: 'ch_voice_gta', name: 'gta', type: 'voice', connectedUsers: [] },
-      { id: 'ch_voice_thehunter', name: 'TheHunter', type: 'voice', connectedUsers: [] },
-    ],
-    members: [
-      INITIAL_USER,
-      {
-        id: 'usr_macabro',
-        username: 'macabro',
-        displayName: 'MACABRO',
-        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=macabro',
-        status: 'online',
-        isMuted: false,
-        isDeafened: false,
-        isSpeaking: true,
-      },
-      {
-        id: 'usr_anderson',
-        username: 'anderson85ps',
-        displayName: 'Anderson Silva',
-        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=anderson',
-        status: 'online',
-      },
-      {
-        id: 'usr_nunes',
-        username: 'dev_nunes',
-        displayName: 'Nunes',
-        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=nunes',
-        status: 'online',
-      },
-      {
-        id: 'usr_depax',
-        username: 'iae_depax',
-        displayName: 'DEPAX',
-        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=depax',
-        status: 'online',
-      },
-      {
-        id: 'usr_eobrad',
-        username: 'cobrad6823',
-        displayName: 'EoBrad',
-        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=eobrad',
-        status: 'idle',
-      },
-      {
-        id: 'usr_monza',
-        username: 'monza#4138',
-        displayName: 'monza',
-        avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=monza',
-        status: 'offline',
-      },
-    ],
-  },
-  {
-    id: 'srv_2',
-    name: 'Loqui Devs & Community',
+    name: '⚡ Loqui Alpha HQ',
     iconInitials: 'LQ',
     channels: [
+      { id: 'ch_1', name: 'comunicados-oficiais', type: 'text', topic: 'Atualizações oficiais e novidades do ecossistema Loqui' },
+      { id: 'ch_2', name: 'chat-geral', type: 'text', topic: 'Comunidade gamer e bate-papo' },
+      { id: 'ch_3', name: 'setup-hardware', type: 'text', topic: 'Compartilhe seu setup, periféricos e calibração de áudio' },
       {
-        id: 'ch_5',
-        name: 'anúncios',
-        type: 'text',
-        topic: 'Atualizações de desempenho e notas da versão',
+        id: 'ch_voice_jogos',
+        name: 'Voz Tática CS2',
+        type: 'voice',
+        connectedUsers: [],
       },
-      { id: 'ch_6', name: 'bate-papo', type: 'text', topic: 'Canal da comunidade' },
-      { id: 'ch_7', name: '🔊 Lounge', type: 'voice', connectedUsers: [] },
+      { id: 'ch_voice_lounge', name: 'Lounge Hi-Fi (Opus 384k)', type: 'voice', connectedUsers: [] },
     ],
-    members: [INITIAL_USER],
+    members: [FOUNDER_USER],
   },
 ];
 
@@ -150,7 +76,7 @@ export type ThemeMode = 'light' | 'ash' | 'dark' | 'midnight' | 'system';
 class AppStateManager {
   currentTheme = $state<ThemeMode>('midnight');
   sameAsDeviceTheme = $state<boolean>(false);
-  currentUser = $state<User>(INITIAL_USER);
+  currentUser = $state<User>(FOUNDER_USER);
   servers = $state<Server[]>(INITIAL_SERVERS);
   activeServerId = $state<string>('home');
   homeTab = $state<'friends' | 'speed' | 'shop' | 'quests' | 'dms'>('shop');
@@ -158,74 +84,24 @@ class AppStateManager {
   activeChannelId = $state<string>('ch_1');
   activeVoiceChannelId = $state<string | null>(null);
 
+  // Autenticação & Administração Master
+  isAuthenticated = $state<boolean>(true);
+  isAdminPanelOpen = $state<boolean>(false);
+  globalBroadcastAlert = $state<string | null>(null);
+
+  get isAdmin(): boolean {
+    return this.currentUser.isAdmin === true || this.currentUser.role === 'founder' || this.currentUser.role === 'admin';
+  }
+
   messages = $state<Record<string, ChatMessage[]>>({
     ch_1: [
       {
-        id: 'msg_1',
+        id: 'msg_sys_1',
         channelId: 'ch_1',
-        author: {
-          id: 'usr_anderson',
-          username: 'anderson85ps',
-          displayName: 'Anderson Silva',
-          avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=anderson',
-          status: 'online',
-          isMuted: false,
-          isDeafened: false,
-          isSpeaking: false,
-        },
+        author: FOUNDER_USER,
         content:
-          'Galera, testando esse novo app! O FPS no jogo subiu muito em comparação com o Discord aberto.',
-        createdAt: new Date(Date.now() - 1000 * 60 * 15),
-      },
-      {
-        id: 'msg_2',
-        channelId: 'ch_1',
-        author: INITIAL_USER,
-        content:
-          'Exatamente! Ele usa Rust + Svelte com Tauri. Menos de 50MB de RAM e 0% de uso de CPU.',
-        createdAt: new Date(Date.now() - 1000 * 60 * 5),
-      },
-    ],
-    ch_voice_jogos: [
-      {
-        id: 'msg_v1',
-        channelId: 'ch_voice_jogos',
-        author: {
-          id: 'usr_anderson',
-          username: 'anderson85ps',
-          displayName: 'Anderson Silva',
-          avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=anderson',
-          status: 'online',
-        },
-        content:
-          'Galera, clipei aquele clutch insano no CS2! Quem quiser ver tá no canal de destaques.',
-        createdAt: new Date(Date.now() - 1000 * 60 * 120),
-      },
-      {
-        id: 'msg_v2',
-        channelId: 'ch_voice_jogos',
-        author: {
-          id: 'usr_anderson',
-          username: 'anderson85ps',
-          displayName: 'Anderson Silva',
-          avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=anderson',
-          status: 'online',
-        },
-        content: '🎬 Vídeo do TikTok compartilhado',
-        createdAt: new Date(Date.now() - 1000 * 60 * 60),
-      },
-      {
-        id: 'msg_v3',
-        channelId: 'ch_voice_jogos',
-        author: {
-          id: 'usr_macabro',
-          username: 'macabro',
-          displayName: 'MACABRO',
-          avatarUrl: 'https://api.dicebear.com/7.x/bottts/svg?seed=macabro',
-          status: 'online',
-        },
-        content: '@Moisés Stream Request: Counter-Strike 2',
-        createdAt: new Date(Date.now() - 1000 * 60 * 10),
+          '⚡ Bem-vindo ao Loqui! O cliente de comunicação de alto desempenho projetado para gamers competitivos e entusiastas de áudio. Latência ultrabaixa, áudio cristalino Opus 384k e consumo mínimo de memória.',
+        createdAt: new Date(),
       },
     ],
   });
@@ -285,7 +161,7 @@ class AppStateManager {
   private loadPersistedData(): void {
     const savedUser = persistenceService.loadUserProfile();
     if (savedUser) {
-      this.currentUser = { ...INITIAL_USER, ...savedUser };
+      this.currentUser = { ...FOUNDER_USER, ...savedUser };
     }
 
     const savedAudio = persistenceService.loadAudioSettings();
@@ -363,6 +239,78 @@ class AppStateManager {
   selectHome(tab: 'friends' | 'speed' | 'shop' | 'quests' | 'dms' = 'speed'): void {
     this.activeServerId = 'home';
     this.homeTab = tab;
+  }
+
+  openAdminPanel(): void {
+    this.isAdminPanelOpen = true;
+  }
+
+  closeAdminPanel(): void {
+    this.isAdminPanelOpen = false;
+  }
+
+  setGlobalBroadcast(alert: string | null): void {
+    this.globalBroadcastAlert = alert;
+  }
+
+  login(user: User): void {
+    this.currentUser = user;
+    this.isAuthenticated = true;
+    persistenceService.saveUserProfile(user);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('loqui_auth_session', JSON.stringify(user));
+    }
+  }
+
+  loginAsFounder(): void {
+    this.login(FOUNDER_USER);
+  }
+
+  logout(): void {
+    this.isAuthenticated = false;
+    this.isAdminPanelOpen = false;
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('loqui_auth_session');
+    }
+  }
+
+  registerAccount(params: { username: string; displayName: string; email: string; playStyle: string }): void {
+    const newUser: User = {
+      id: `usr_${Date.now()}`,
+      username: params.username.toLowerCase().replace(/[^a-z0-9_]/g, ''),
+      displayName: params.displayName || params.username,
+      avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${params.username}`,
+      status: 'online',
+      role: 'user',
+      isAdmin: false,
+      customStatus: `🎮 Jogando no Loqui • ${params.playStyle}`,
+      bio: `Membro da comunidade Loqui. Perfil: ${params.playStyle}.`,
+      bannerColor: '#0a0d14',
+      displayNameStyle: 'cyber-neon',
+      orbs: 500,
+      zip: 1200,
+      isMuted: false,
+      isDeafened: false,
+      isSpeaking: false,
+      isSpeedSubscriber: false,
+      speedTier: 'none',
+      profileLinks: [],
+      gamesLiked: ['Counter-Strike 2', 'Valorant'],
+      badges: ['early-supporter'],
+    };
+    this.login(newUser);
+  }
+
+  addZipToCurrent(amount: number): void {
+    const current = this.currentUser.zip || 0;
+    this.updateProfile({ zip: current + amount });
+    persistenceService.saveUserProfile(this.currentUser);
+  }
+
+  addOrbsToCurrent(amount: number): void {
+    const current = this.currentUser.orbs || 0;
+    this.updateProfile({ orbs: current + amount });
+    persistenceService.saveUserProfile(this.currentUser);
   }
 
   setHomeTab(tab: 'friends' | 'speed' | 'shop' | 'quests' | 'dms'): void {

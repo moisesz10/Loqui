@@ -406,8 +406,21 @@
     {/if}
   </div>
 
-  <!-- 3. DIREITA: CONFIGURAÇÕES + ZIP VAULT + TELEMETRIA -->
+  <!-- 3. DIREITA: CONFIGURAÇÕES + ADMIN + ZIP VAULT + TELEMETRIA -->
   <div class="top-right-section">
+    {#if appState.isAdmin}
+      <!-- Botão Painel do Fundador / Master Admin -->
+      <button
+        type="button"
+        class="top-admin-crown-btn"
+        onclick={() => appState.openAdminPanel()}
+        title="Painel do Fundador e Master Admin"
+      >
+        <span class="crown-icon">👑</span>
+        <span>Painel Admin</span>
+      </button>
+    {/if}
+
     <!-- Botão de Configurações do Loqui -->
     <button
       type="button"
@@ -438,8 +451,37 @@
       <span class="perf-glow-dot"></span>
       <span class="perf-stats">34 MB • 12ms</span>
     </div>
+
+    <!-- Botão de Desconectar / Sair -->
+    <button
+      type="button"
+      class="top-logout-icon-btn"
+      onclick={() => appState.logout()}
+      title="Sair da Conta (Trocar Usuário)"
+    >
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+        <polyline points="16 17 21 12 16 7" />
+        <line x1="21" y1="12" x2="9" y2="12" />
+      </svg>
+    </button>
   </div>
 </header>
+
+{#if appState.globalBroadcastAlert}
+  <div class="top-global-broadcast-ribbon">
+    <span class="ribbon-glow"></span>
+    <span class="ribbon-text">📢 {appState.globalBroadcastAlert}</span>
+    <button
+      type="button"
+      class="ribbon-dismiss-btn"
+      onclick={() => appState.setGlobalBroadcast(null)}
+      title="Fechar Alerta"
+    >
+      ✕
+    </button>
+  </div>
+{/if}
 
 <style>
   .loqui-top-header {
@@ -1227,5 +1269,83 @@
     .top-perf-pill .perf-stats {
       font-size: 11px;
     }
+  }
+  /* BOTÃO ADMIN CROWN */
+  .top-admin-crown-btn {
+    background: linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(16, 185, 129, 0.2));
+    border: 1px solid rgba(234, 179, 8, 0.5);
+    border-radius: 8px;
+    padding: 6px 12px;
+    color: #fef08a;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 0 12px rgba(234, 179, 8, 0.25);
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .top-admin-crown-btn:hover {
+    background: linear-gradient(135deg, rgba(234, 179, 8, 0.35), rgba(16, 185, 129, 0.35));
+    border-color: #facc15;
+    transform: translateY(-1px);
+    box-shadow: 0 0 18px rgba(234, 179, 8, 0.45);
+  }
+
+  .top-logout-icon-btn {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #94a3b8;
+    border-radius: 8px;
+    padding: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .top-logout-icon-btn:hover {
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.3);
+    background: rgba(239, 68, 68, 0.1);
+  }
+
+  /* GLOBAL BROADCAST RIBBON */
+  .top-global-broadcast-ribbon {
+    position: relative;
+    background: linear-gradient(90deg, #064e3b, #047857);
+    color: #ecfdf5;
+    padding: 8px 24px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    z-index: 999;
+  }
+
+  .ribbon-text {
+    letter-spacing: 0.02em;
+  }
+
+  .ribbon-dismiss-btn {
+    position: absolute;
+    right: 18px;
+    background: transparent;
+    border: none;
+    color: #a7f3d0;
+    font-size: 0.9rem;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .ribbon-dismiss-btn:hover {
+    color: #fff;
+    background: rgba(0, 0, 0, 0.2);
   }
 </style>

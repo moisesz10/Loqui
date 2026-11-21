@@ -1,9 +1,10 @@
 export type UserStatus = 'online' | 'idle' | 'dnd' | 'offline' | 'invisible';
 
+export type UserRole = 'founder' | 'admin' | 'moderator' | 'user';
+
 export type SocialPlatform =
   | 'steam'
   | 'riot'
-  | 'discord'
   | 'twitch'
   | 'youtube'
   | 'kick'
@@ -27,6 +28,8 @@ export interface User {
   readonly displayName: string;
   readonly avatarUrl: string;
   readonly status: UserStatus;
+  readonly role?: UserRole;
+  readonly isAdmin?: boolean;
   readonly customStatus?: string;
   readonly bio?: string;
   readonly bannerColor?: string;

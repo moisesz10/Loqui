@@ -396,7 +396,7 @@
     },
     {
       id: 'as_7',
-      name: 'Counter-Strike Discord | CSGO & CS2',
+      name: 'Counter-Strike Loqui Pro Hub',
       members: '471,894 members',
       enabled: true,
       initials: 'CS',
@@ -693,7 +693,7 @@
     aria-modal="true"
     aria-label="Configurações do Usuário"
   >
-    <!-- Sidebar de Navegação das Configurações (Estilo Discord) -->
+    <!-- Sidebar de Navegação das Configurações (Estilo Loqui) -->
     <aside class="settings-sidebar">
       <div class="sidebar-inner">
         <!-- Campo de Pesquisa -->
@@ -1166,7 +1166,7 @@
     <!-- Conteúdo Principal da Aba Selecionada -->
     <main class="settings-content">
       <div class="content-wrapper">
-        <!-- Botão de Fechar Estilo Discord (ESC) -->
+        <!-- Botão de Fechar Estilo Loqui (ESC) -->
         <div class="esc-wrapper">
           <button
             class="esc-btn"
@@ -1189,7 +1189,7 @@
         </div>
 
         {#if appState.activeSettingsTab === 'voice'}
-          <!-- ABA: VOZ & VÍDEO (COMPLETO CONFORME AS 4 IMAGENS DO DISCORD) -->
+          <!-- ABA: VOZ & VÍDEO (COMPLETO CONFORME AS 4 IMAGENS DO LOQUI) -->
           <section class="tab-pane">
             <h1 class="page-title">Voice</h1>
 
@@ -1236,7 +1236,7 @@
             <div class="mic-test-section">
               <div class="mic-test-top">
                 <button
-                  class="discord-btn-primary"
+                  class="loqui-btn-primary"
                   class:testing={isTestingMic}
                   onclick={toggleMicTest}
                 >
@@ -1810,7 +1810,7 @@
                   <div>
                     <span class="accordion-title">Show Diagnostic Settings</span>
                     <span class="accordion-desc">
-                      Settings that collect technical data for Discord Support to analyze, such as
+                      Settings that collect technical data for Loqui Support to analyze, such as
                       debug logging and audio recording
                     </span>
                   </div>
@@ -2535,7 +2535,7 @@
             </div>
           </section>
         {:else if appState.activeSettingsTab === 'accessibility'}
-          <!-- ABA: ACCESSIBILITY (DISCORD REPLICATION COMPLETA) -->
+          <!-- ABA: ACCESSIBILITY (LOQUI REPLICATION COMPLETA) -->
           <section class="tab-pane a11y-pane">
             <!-- CHAT PREVIEW BOX (TOPO - IMAGEM 1) -->
             <div class="a11y-preview-section">
@@ -2668,7 +2668,7 @@
                     min="12"
                     max="24"
                     step="1"
-                    class="discord-slider"
+                    class="loqui-slider"
                     bind:value={chatFontSize}
                   />
                 </div>
@@ -2840,7 +2840,7 @@
                     min="0"
                     max="24"
                     step="4"
-                    class="discord-slider"
+                    class="loqui-slider"
                     bind:value={spaceBetweenMessageGroups}
                   />
                 </div>
@@ -2938,7 +2938,7 @@
                     min="50"
                     max="200"
                     step="5"
-                    class="discord-slider"
+                    class="loqui-slider"
                     bind:value={zoomLevel}
                   />
                 </div>
@@ -3044,7 +3044,7 @@
                     min="0"
                     max="100"
                     step="10"
-                    class="discord-slider"
+                    class="loqui-slider"
                     bind:value={saturationLevel}
                   />
                 </div>
@@ -3205,7 +3205,7 @@
                       type="range"
                       min="3"
                       max="20"
-                      class="discord-slider"
+                      class="loqui-slider"
                       bind:value={minNotificationDuration}
                     />
                   </div>
@@ -3317,7 +3317,7 @@
                     min="0.5"
                     max="2.0"
                     step="0.1"
-                    class="discord-slider"
+                    class="loqui-slider"
                     bind:value={ttsRate}
                   />
                 </div>
@@ -3454,7 +3454,7 @@
                 </button>
               </div>
 
-              <!-- Alerts informativos do Discord -->
+              <!-- Alerts informativos do Loqui -->
               <div class="keybind-info-alert">
                 <svg
                   width="18"
@@ -3523,7 +3523,7 @@
                     <div class="keybind-row-item">
                       <span class="kb-action-label">{kb.action}</span>
                       <div class="kb-keys-wrap">
-                        <kbd class="discord-kbd">{kb.key}</kbd>
+                        <kbd class="loqui-kbd">{kb.key}</kbd>
                       </div>
                     </div>
                   {/each}
@@ -3541,8 +3541,8 @@
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Show Keyboard Shortcuts List</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">/</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">/</kbd>
                   </div>
                 </div>
               </div>
@@ -3556,49 +3556,49 @@
               <div class="keybind-rows-table">
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Edit Message</span>
-                  <div class="kb-keys-wrap"><kbd class="discord-kbd">E</kbd></div>
+                  <div class="kb-keys-wrap"><kbd class="loqui-kbd">E</kbd></div>
                 </div>
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Delete Message</span>
-                  <div class="kb-keys-wrap"><kbd class="discord-kbd">BACKSPACE</kbd></div>
+                  <div class="kb-keys-wrap"><kbd class="loqui-kbd">BACKSPACE</kbd></div>
                 </div>
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Pin Message</span>
-                  <div class="kb-keys-wrap"><kbd class="discord-kbd">P</kbd></div>
+                  <div class="kb-keys-wrap"><kbd class="loqui-kbd">P</kbd></div>
                 </div>
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Add Reaction</span>
-                  <div class="kb-keys-wrap"><kbd class="discord-kbd">+</kbd></div>
+                  <div class="kb-keys-wrap"><kbd class="loqui-kbd">+</kbd></div>
                 </div>
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Reply</span>
-                  <div class="kb-keys-wrap"><kbd class="discord-kbd">R</kbd></div>
+                  <div class="kb-keys-wrap"><kbd class="loqui-kbd">R</kbd></div>
                 </div>
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Forward Message</span>
-                  <div class="kb-keys-wrap"><kbd class="discord-kbd">F</kbd></div>
+                  <div class="kb-keys-wrap"><kbd class="loqui-kbd">F</kbd></div>
                 </div>
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Speak Message</span>
-                  <div class="kb-keys-wrap"><kbd class="discord-kbd">S</kbd></div>
+                  <div class="kb-keys-wrap"><kbd class="loqui-kbd">S</kbd></div>
                 </div>
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Copy Text</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">C</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">C</kbd>
                   </div>
                 </div>
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Mark Unread</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">ALT</kbd>
-                    <kbd class="discord-kbd">ENTER</kbd>
+                    <kbd class="loqui-kbd">ALT</kbd>
+                    <kbd class="loqui-kbd">ENTER</kbd>
                   </div>
                 </div>
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Focus text area</span>
-                  <div class="kb-keys-wrap"><kbd class="discord-kbd">ESC</kbd></div>
+                  <div class="kb-keys-wrap"><kbd class="loqui-kbd">ESC</kbd></div>
                 </div>
               </div>
             </div>
@@ -3612,14 +3612,14 @@
                   <span class="kb-action-label">Navigate between servers</span>
                   <div class="kb-keys-wrap multi-line">
                     <div class="keys-line">
-                      <kbd class="discord-kbd">CTRL</kbd>
-                      <kbd class="discord-kbd">ALT</kbd>
-                      <kbd class="discord-kbd">↑</kbd>
+                      <kbd class="loqui-kbd">CTRL</kbd>
+                      <kbd class="loqui-kbd">ALT</kbd>
+                      <kbd class="loqui-kbd">↑</kbd>
                     </div>
                     <div class="keys-line">
-                      <kbd class="discord-kbd">CTRL</kbd>
-                      <kbd class="discord-kbd">ALT</kbd>
-                      <kbd class="discord-kbd">↓</kbd>
+                      <kbd class="loqui-kbd">CTRL</kbd>
+                      <kbd class="loqui-kbd">ALT</kbd>
+                      <kbd class="loqui-kbd">↓</kbd>
                     </div>
                   </div>
                 </div>
@@ -3628,12 +3628,12 @@
                   <span class="kb-action-label">Navigate between channels</span>
                   <div class="kb-keys-wrap multi-line">
                     <div class="keys-line">
-                      <kbd class="discord-kbd">ALT</kbd>
-                      <kbd class="discord-kbd">↑</kbd>
+                      <kbd class="loqui-kbd">ALT</kbd>
+                      <kbd class="loqui-kbd">↑</kbd>
                     </div>
                     <div class="keys-line">
-                      <kbd class="discord-kbd">ALT</kbd>
-                      <kbd class="discord-kbd">↓</kbd>
+                      <kbd class="loqui-kbd">ALT</kbd>
+                      <kbd class="loqui-kbd">↓</kbd>
                     </div>
                   </div>
                 </div>
@@ -3642,12 +3642,12 @@
                   <span class="kb-action-label">Navigate forward and backward in page history</span>
                   <div class="kb-keys-wrap multi-line">
                     <div class="keys-line">
-                      <kbd class="discord-kbd">ALT</kbd>
-                      <kbd class="discord-kbd">←</kbd>
+                      <kbd class="loqui-kbd">ALT</kbd>
+                      <kbd class="loqui-kbd">←</kbd>
                     </div>
                     <div class="keys-line">
-                      <kbd class="discord-kbd">ALT</kbd>
-                      <kbd class="discord-kbd">→</kbd>
+                      <kbd class="loqui-kbd">ALT</kbd>
+                      <kbd class="loqui-kbd">→</kbd>
                     </div>
                   </div>
                 </div>
@@ -3656,14 +3656,14 @@
                   <span class="kb-action-label">Navigate between unread channels</span>
                   <div class="kb-keys-wrap multi-line">
                     <div class="keys-line">
-                      <kbd class="discord-kbd">ALT</kbd>
-                      <kbd class="discord-kbd">SHIFT</kbd>
-                      <kbd class="discord-kbd">↑</kbd>
+                      <kbd class="loqui-kbd">ALT</kbd>
+                      <kbd class="loqui-kbd">SHIFT</kbd>
+                      <kbd class="loqui-kbd">↑</kbd>
                     </div>
                     <div class="keys-line">
-                      <kbd class="discord-kbd">ALT</kbd>
-                      <kbd class="discord-kbd">SHIFT</kbd>
-                      <kbd class="discord-kbd">↓</kbd>
+                      <kbd class="loqui-kbd">ALT</kbd>
+                      <kbd class="loqui-kbd">SHIFT</kbd>
+                      <kbd class="loqui-kbd">↓</kbd>
                     </div>
                   </div>
                 </div>
@@ -3674,16 +3674,16 @@
                   </span>
                   <div class="kb-keys-wrap multi-line">
                     <div class="keys-line">
-                      <kbd class="discord-kbd">CTRL</kbd>
-                      <kbd class="discord-kbd">SHIFT</kbd>
-                      <kbd class="discord-kbd">ALT</kbd>
-                      <kbd class="discord-kbd">↑</kbd>
+                      <kbd class="loqui-kbd">CTRL</kbd>
+                      <kbd class="loqui-kbd">SHIFT</kbd>
+                      <kbd class="loqui-kbd">ALT</kbd>
+                      <kbd class="loqui-kbd">↑</kbd>
                     </div>
                     <div class="keys-line">
-                      <kbd class="discord-kbd">CTRL</kbd>
-                      <kbd class="discord-kbd">SHIFT</kbd>
-                      <kbd class="discord-kbd">ALT</kbd>
-                      <kbd class="discord-kbd">↓</kbd>
+                      <kbd class="loqui-kbd">CTRL</kbd>
+                      <kbd class="loqui-kbd">SHIFT</kbd>
+                      <kbd class="loqui-kbd">ALT</kbd>
+                      <kbd class="loqui-kbd">↓</kbd>
                     </div>
                   </div>
                 </div>
@@ -3691,36 +3691,36 @@
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Navigate to current call</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">ALT</kbd>
-                    <kbd class="discord-kbd">V</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">ALT</kbd>
+                    <kbd class="loqui-kbd">V</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Toggle between last server and DMs</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">ALT</kbd>
-                    <kbd class="discord-kbd">→</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">ALT</kbd>
+                    <kbd class="loqui-kbd">→</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Toggle QuickSwitcher</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">K</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">K</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Create or join a server</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">N</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">N</kbd>
                   </div>
                 </div>
               </div>
@@ -3735,8 +3735,8 @@
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Start Drag and Drop</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">D</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">D</kbd>
                   </div>
                 </div>
 
@@ -3744,20 +3744,20 @@
                   <span class="kb-action-label">Move</span>
                   <div class="kb-keys-wrap multi-line">
                     <div class="keys-line">
-                      <kbd class="discord-kbd">↑</kbd>
+                      <kbd class="loqui-kbd">↑</kbd>
                     </div>
                     <div class="keys-line">
-                      <kbd class="discord-kbd">↓</kbd>
+                      <kbd class="loqui-kbd">↓</kbd>
                     </div>
                     <div class="keys-line">
-                      <kbd class="discord-kbd">SPACEBAR</kbd>
+                      <kbd class="loqui-kbd">SPACEBAR</kbd>
                     </div>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Cancel</span>
-                  <div class="kb-keys-wrap"><kbd class="discord-kbd">ESC</kbd></div>
+                  <div class="kb-keys-wrap"><kbd class="loqui-kbd">ESC</kbd></div>
                 </div>
               </div>
             </div>
@@ -3770,128 +3770,128 @@
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Mark server read</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">ESC</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">ESC</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Mark channel as read</span>
-                  <div class="kb-keys-wrap"><kbd class="discord-kbd">ESC</kbd></div>
+                  <div class="kb-keys-wrap"><kbd class="loqui-kbd">ESC</kbd></div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Create a private group</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">T</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">T</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Create a thread</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">ALT</kbd>
-                    <kbd class="discord-kbd">N</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">ALT</kbd>
+                    <kbd class="loqui-kbd">N</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Toggle pins popout</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">P</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">P</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Toggle inbox popout</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">I</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">I</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Mark top inbox channel read</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">E</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">E</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Toggle channel member list or voice text chat</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">U</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">U</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Toggle emoji picker</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">E</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">E</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Toggle GIF picker</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">G</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">G</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Toggle sticker picker</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">S</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">S</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Jump to oldest unread message</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">PAGE UP</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">PAGE UP</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Focus text area</span>
-                  <div class="kb-keys-wrap"><kbd class="discord-kbd">ANY KEY</kbd></div>
+                  <div class="kb-keys-wrap"><kbd class="loqui-kbd">ANY KEY</kbd></div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Record a voice message</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">ALT</kbd>
-                    <kbd class="discord-kbd">R</kbd>
+                    <kbd class="loqui-kbd">ALT</kbd>
+                    <kbd class="loqui-kbd">R</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Upload a file</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">U</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">U</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Copy channel link</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">L</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">L</kbd>
                   </div>
                 </div>
               </div>
@@ -3905,48 +3905,48 @@
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Toggle mute</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">M</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">M</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Toggle deafen</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">D</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">D</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Answer incoming call</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">ENTER</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">ENTER</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Decline incoming call</span>
-                  <div class="kb-keys-wrap"><kbd class="discord-kbd">ESC</kbd></div>
+                  <div class="kb-keys-wrap"><kbd class="loqui-kbd">ESC</kbd></div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Start call in private message or group</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">'</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">'</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Toggle soundboard</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">B</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">B</kbd>
                   </div>
                 </div>
               </div>
@@ -3960,35 +3960,35 @@
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Get help</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">H</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">H</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Search</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">F</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">F</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Open context menu</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">F10</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">F10</kbd>
                   </div>
                 </div>
 
                 <div class="keybind-row-item">
                   <span class="kb-action-label">Listen to Lofi Beats with Wumpus</span>
                   <div class="kb-keys-wrap">
-                    <kbd class="discord-kbd">CTRL</kbd>
-                    <kbd class="discord-kbd">ALT</kbd>
-                    <kbd class="discord-kbd">SHIFT</kbd>
-                    <kbd class="discord-kbd">W</kbd>
+                    <kbd class="loqui-kbd">CTRL</kbd>
+                    <kbd class="loqui-kbd">ALT</kbd>
+                    <kbd class="loqui-kbd">SHIFT</kbd>
+                    <kbd class="loqui-kbd">W</kbd>
                   </div>
                 </div>
               </div>
@@ -5134,7 +5134,7 @@
       color 0.2s ease;
   }
 
-  /* SIDEBAR ESQUERDA (ESTILO DISCORD) */
+  /* SIDEBAR ESQUERDA (ESTILO LOQUI) */
   .settings-sidebar {
     width: 240px;
     background-color: var(--bg-settings-sidebar, #2b2d31);
@@ -6020,7 +6020,7 @@
     justify-content: center;
   }
 
-  /* TOOLTIP ESTILO DISCORD COM SETINHA */
+  /* TOOLTIP ESTILO LOQUI COM SETINHA */
   .swatch-tooltip {
     position: absolute;
     bottom: calc(100% + 10px);
@@ -6057,7 +6057,7 @@
     transform: translateY(0);
   }
 
-  /* ESTILOS FIÉIS ÀS 4 IMAGENS DE VOZ & VÍDEO DO DISCORD */
+  /* ESTILOS FIÉIS ÀS 4 IMAGENS DE VOZ & VÍDEO DO LOQUI */
   .sub-section-title {
     font-size: 16px;
     font-weight: 700;
@@ -6065,7 +6065,7 @@
     margin: 0 0 16px 0;
   }
 
-  .discord-btn-primary {
+  .loqui-btn-primary {
     background-color: #5865f2;
     color: #ffffff;
     border: none;
@@ -6078,11 +6078,11 @@
     white-space: nowrap;
   }
 
-  .discord-btn-primary:hover {
+  .loqui-btn-primary:hover {
     background-color: #4752c4;
   }
 
-  .discord-btn-primary.testing {
+  .loqui-btn-primary.testing {
     background-color: #da373c;
   }
 
@@ -6448,7 +6448,7 @@
     background-color: #d1d5db;
   }
 
-  /* MESSAGING PERMISSIONS STYLES (DISCORD REPLICATION) */
+  /* MESSAGING PERMISSIONS STYLES (LOQUI REPLICATION) */
   .messaging-permissions-pane {
     display: flex;
     flex-direction: column;
@@ -6752,7 +6752,7 @@
     color: #949ba4;
   }
 
-  /* ACCESSIBILITY STYLES (DISCORD REPLICATION) */
+  /* ACCESSIBILITY STYLES (LOQUI REPLICATION) */
   .a11y-pane {
     display: flex;
     flex-direction: column;
@@ -6919,7 +6919,7 @@
     cursor: default;
   }
 
-  /* Discord Sliders with Ticks */
+  /* Loqui Sliders with Ticks */
   .scale-slider-wrap {
     display: flex;
     flex-direction: column;
@@ -6949,7 +6949,7 @@
     font-weight: 700;
   }
 
-  .discord-slider {
+  .loqui-slider {
     appearance: none;
     width: 100%;
     height: 6px;
@@ -6959,7 +6959,7 @@
     cursor: pointer;
   }
 
-  .discord-slider::-webkit-slider-thumb {
+  .loqui-slider::-webkit-slider-thumb {
     appearance: none;
     width: 20px;
     height: 20px;
@@ -6970,7 +6970,7 @@
     transition: transform 0.1s ease;
   }
 
-  .discord-slider::-webkit-slider-thumb:hover {
+  .loqui-slider::-webkit-slider-thumb:hover {
     transform: scale(1.15);
   }
 
@@ -7060,7 +7060,7 @@
     padding: 12px 0;
   }
 
-  /* KEYBINDS & SYSTEM STYLES (DISCORD REPLICATION) */
+  /* KEYBINDS & SYSTEM STYLES (LOQUI REPLICATION) */
   .keybinds-pane {
     display: flex;
     flex-direction: column;
@@ -7207,7 +7207,7 @@
     gap: 4px;
   }
 
-  .discord-kbd {
+  .loqui-kbd {
     background-color: #1e1f22;
     border: 1px solid rgba(255, 255, 255, 0.12);
     box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.4);
@@ -7266,7 +7266,7 @@
     }
   }
 
-  /* LANGUAGE & TIME STYLES (DISCORD REPLICATION) */
+  /* LANGUAGE & TIME STYLES (LOQUI REPLICATION) */
   .language-pane {
     display: flex;
     flex-direction: column;
