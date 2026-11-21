@@ -316,74 +316,118 @@
 
     <!-- GRID DE PRODUTOS PADRONIZADO (DESIGN LIMPO & COESO) -->
     <main class="shop-grid-section">
-      <!-- ABA: DESTAQUES -->
+      <!-- ABA: DESTAQUES (COLEÇÕES & PACOTES MÍTICOS - CARDS MAIORES E ÚNICOS) -->
       {#if activeShopTab === 'featured'}
         <div class="grid-heading-row">
-          <h3 class="grid-title">Coleções & Pacotes Especiais</h3>
-          <span class="grid-count">{filterItems(LOQUI_FEATURED_BUNDLES).length} Coleções</span>
+          <div>
+            <h3 class="grid-title">Coleções Míticas da Temporada</h3>
+            <p class="grid-subtitle">Conjuntos completos de prestígio com cosméticos reativos e soundpacks exclusivos</p>
+          </div>
+          <span class="grid-count">{filterItems(LOQUI_FEATURED_BUNDLES).length} Coleções Disponíveis</span>
         </div>
 
-        <div class="clean-product-grid">
+        <div class="prestige-bundles-grid">
           {#each filterItems(LOQUI_FEATURED_BUNDLES) as item (item.id)}
             <div
-              class="clean-item-card"
+              class="prestige-bundle-card"
+              style="--theme-accent: {item.colorAccent}; --theme-secondary: {item.secondaryColor || item.colorAccent};"
               role="button"
               tabindex="0"
               onclick={() => openPurchaseModal(item)}
               onkeydown={(e) => e.key === 'Enter' && openPurchaseModal(item)}
             >
-              <div class="card-top">
-                <span class="rarity-tag {item.rarity}">{getRarityLabel(item.rarity)}</span>
-                {#if item.discountPercent}
-                  <span class="discount-chip">-{item.discountPercent}%</span>
-                {/if}
-              </div>
+              <!-- Aura Ambiental ao Redor do Card -->
+              <div class="bundle-ambient-aura"></div>
 
-              <div class="card-visual">
-                <CosmeticIcon id={item.iconSvgId} size={54} colorAccent={item.colorAccent} glow={true} />
-                {#if item.bundleItemsCount}
-                  <span class="items-count-badge">{item.bundleItemsCount} ITENS</span>
-                {/if}
-              </div>
+              <!-- TEATRO DE ARTE / PALCO VISUAL (52% do Card) -->
+              <div class="bundle-art-theater">
+                <div class="theater-glow-orb"></div>
+                <div class="theater-grid-mesh"></div>
 
-              <div class="card-text">
-                <h4 class="item-title">{item.title}</h4>
-                <p class="item-desc">{item.description}</p>
-              </div>
-
-              {#if item.soundSampleId}
-                <button
-                  type="button"
-                  class="audio-preview-row"
-                  class:playing={isPlayingAudioSample === item.id}
-                  onclick={(e) => playSoundPreview(item, e)}
-                >
-                  ▶ Ouvir Amostra de Áudio
-                </button>
-              {/if}
-
-              <div class="card-footer">
-                <div class="price-stack">
-                  {#if item.priceBrl}
-                    <span class="fiat-val">R$ {item.priceBrl.toFixed(2).replace('.', ',')}</span>
-                  {/if}
-                  {#if item.priceZip}
-                    <span class="zip-val">
-                      <ZipGem size={13} /> {item.priceZip.toLocaleString()} Zip
-                    </span>
+                <!-- Badges Superiores Flutuantes -->
+                <div class="theater-top-badges">
+                  <span class="prestige-rarity-badge {item.rarity}">
+                    ✦ {getRarityLabel(item.rarity)}
+                  </span>
+                  {#if item.discountPercent}
+                    <span class="prestige-discount-chip">-{item.discountPercent}%</span>
                   {/if}
                 </div>
 
-                <div class="card-actions">
+                <!-- Ícone Herói Grande Flutuante (76px) -->
+                <div class="theater-hero-icon-wrap">
+                  <CosmeticIcon id={item.iconSvgId} size={76} colorAccent={item.colorAccent} glow={true} animated={true} />
+                </div>
+
+                <!-- Ações Rápidas no Palco Visual -->
+                <div class="theater-hover-actions">
                   <button
                     type="button"
-                    class="btn-try"
+                    class="theater-action-pill"
                     onclick={(e) => equipInFittingRoom(item, e)}
-                    title="Provar no Avatar"
                   >
-                    Provar
+                    ⚡ Provar no Avatar
                   </button>
-                  <button type="button" class="btn-buy">Adquirir</button>
+                  {#if item.soundSampleId}
+                    <button
+                      type="button"
+                      class="theater-action-pill audio"
+                      class:playing={isPlayingAudioSample === item.id}
+                      onclick={(e) => playSoundPreview(item, e)}
+                    >
+                      ▶ Áudio
+                    </button>
+                  {/if}
+                </div>
+              </div>
+
+              <!-- CORPO DE INFORMAÇÕES E TOKENS DOS ITENS -->
+              <div class="bundle-body">
+                <div class="bundle-titles">
+                  <h4 class="bundle-name">{item.title}</h4>
+                  {#if item.subtitle}
+                    <span class="bundle-tagline">{item.subtitle}</span>
+                  {/if}
+                </div>
+
+                <p class="bundle-lore">{item.description}</p>
+
+                <!-- Tokens Visuais dos Itens Inclusos no Pacote -->
+                {#if item.includes && item.includes.length > 0}
+                  <div class="bundle-includes-strip">
+                    <span class="includes-label">{item.bundleItemsCount || item.includes.length} ITENS INCLUSOS:</span>
+                    <div class="tokens-row">
+                      {#each item.includes as inc}
+                        <div class="token-pill" title="{inc.type}: {inc.label}">
+                          <span class="token-icon">{inc.iconTag}</span>
+                          <span class="token-text">{inc.label}</span>
+                        </div>
+                      {/each}
+                    </div>
+                  </div>
+                {/if}
+
+                <!-- Rodapé de Preço e Desbloqueio -->
+                <div class="bundle-pricing-row">
+                  <div class="bundle-prices-col">
+                    <div class="bundle-fiat-row">
+                      <span class="current-fiat">R$ {item.priceBrl?.toFixed(2).replace('.', ',')}</span>
+                      {#if item.originalPriceBrl}
+                        <span class="original-fiat">R$ {item.originalPriceBrl.toFixed(2).replace('.', ',')}</span>
+                      {/if}
+                    </div>
+                    {#if item.priceZip}
+                      <div class="bundle-zip-row">
+                        <ZipGem size={13} glow={true} />
+                        <span class="zip-amount">{item.priceZip.toLocaleString()} Zip</span>
+                      </div>
+                    {/if}
+                  </div>
+
+                  <button type="button" class="bundle-unlock-cta">
+                    <span>Desbloquear</span>
+                    <span class="arrow-glyph">→</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1231,9 +1275,364 @@
     margin: 0;
   }
 
+  .grid-subtitle {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    margin: 2px 0 0 0;
+  }
+
   .grid-count {
     font-size: 0.72rem;
     color: #64748b;
+  }
+
+  /* ==========================================================================
+     CARDS DE PRESTÍGIO / BUNDLES MÍTICOS - MAIORES, IMPONENTES E ÚNICOS
+     ========================================================================== */
+  .prestige-bundles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(285px, 1fr));
+    gap: 20px;
+  }
+
+  .prestige-bundle-card {
+    position: relative;
+    background: #0d131c;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 480px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    outline: none;
+  }
+
+  .prestige-bundle-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--theme-accent, #10b981);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6), 0 0 28px var(--theme-accent, #10b981)33;
+  }
+
+  .bundle-ambient-aura {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 18%, var(--theme-accent, #10b981) 0%, transparent 60%);
+    opacity: 0.08;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+  }
+
+  .prestige-bundle-card:hover .bundle-ambient-aura {
+    opacity: 0.22;
+  }
+
+  /* PALCO DE ARTE / THEATER STAGE (TOPO) */
+  .bundle-art-theater {
+    position: relative;
+    height: 220px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, rgba(0, 0, 0, 0.45) 100%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .theater-glow-orb {
+    position: absolute;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--theme-accent, #10b981) 0%, transparent 70%);
+    filter: blur(28px);
+    opacity: 0.3;
+    transition: all 0.4s ease;
+  }
+
+  .prestige-bundle-card:hover .theater-glow-orb {
+    transform: scale(1.25);
+    opacity: 0.55;
+  }
+
+  .theater-grid-mesh {
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 20px 20px;
+    pointer-events: none;
+  }
+
+  .theater-top-badges {
+    position: absolute;
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 3;
+  }
+
+  .prestige-rarity-badge {
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+
+  .prestige-rarity-badge.mythic {
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.25) 0%, rgba(236, 72, 153, 0.25) 100%);
+    border: 1px solid #a855f7;
+    color: #f3e8ff;
+  }
+
+  .prestige-rarity-badge.legendary {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.25) 0%, rgba(234, 88, 12, 0.25) 100%);
+    border: 1px solid #f59e0b;
+    color: #fef08a;
+  }
+
+  .prestige-rarity-badge.studio-pro {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.25) 0%, rgba(56, 189, 248, 0.25) 100%);
+    border: 1px solid #06b6d4;
+    color: #cffafe;
+  }
+
+  .prestige-discount-chip {
+    font-size: 0.7rem;
+    font-weight: 900;
+    background: #ef4444;
+    color: #fff;
+    padding: 2px 7px;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
+  }
+
+  .theater-hero-icon-wrap {
+    position: relative;
+    z-index: 2;
+    transition: transform 0.35s ease;
+  }
+
+  .prestige-bundle-card:hover .theater-hero-icon-wrap {
+    transform: scale(1.12) translateY(-2px);
+  }
+
+  .theater-hover-actions {
+    position: absolute;
+    bottom: 10px;
+    display: flex;
+    gap: 8px;
+    z-index: 3;
+    opacity: 0.85;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .prestige-bundle-card:hover .theater-hover-actions {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+
+  .theater-action-pill {
+    background: rgba(13, 19, 28, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: #f1f5f9;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    backdrop-filter: blur(6px);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .theater-action-pill:hover {
+    background: var(--theme-accent, #10b981);
+    color: #042f22;
+    border-color: var(--theme-accent, #10b981);
+  }
+
+  .theater-action-pill.audio {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.3);
+  }
+
+  .theater-action-pill.audio:hover,
+  .theater-action-pill.audio.playing {
+    background: #06b6d4;
+    color: #042f22;
+  }
+
+  /* CORPO DO CARD */
+  .bundle-body {
+    padding: 16px 18px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+    z-index: 2;
+  }
+
+  .bundle-titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .bundle-name {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .bundle-tagline {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--theme-accent, #10b981);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .bundle-lore {
+    font-size: 0.76rem;
+    color: #94a3b8;
+    line-height: 1.45;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* FAIXA DE TOKENS INCLUSOS */
+  .bundle-includes-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+
+  .includes-label {
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #64748b;
+  }
+
+  .tokens-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .token-pill {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 0.68rem;
+    color: #cbd5e1;
+    white-space: nowrap;
+  }
+
+  .token-icon {
+    font-size: 0.7rem;
+  }
+
+  .token-text {
+    font-weight: 600;
+  }
+
+  /* PREÇOS E CTA */
+  .bundle-pricing-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    gap: 12px;
+  }
+
+  .bundle-prices-col {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .bundle-fiat-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .current-fiat {
+    font-size: 1.05rem;
+    font-weight: 900;
+    color: #fff;
+  }
+
+  .original-fiat {
+    font-size: 0.72rem;
+    color: #64748b;
+    text-decoration: line-through;
+  }
+
+  .bundle-zip-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #34d399;
+  }
+
+  .bundle-unlock-cta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(135deg, var(--theme-accent, #10b981) 0%, rgba(16, 185, 129, 0.8) 100%);
+    color: #042f22;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    transition: all 0.2s;
+  }
+
+  .prestige-bundle-card:hover .bundle-unlock-cta {
+    background: #34d399;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px var(--theme-accent, #10b981)66;
+  }
+
+  .arrow-glyph {
+    font-size: 0.85rem;
+    transition: transform 0.2s;
+  }
+
+  .bundle-unlock-cta:hover .arrow-glyph {
+    transform: translateX(3px);
   }
 
   .clean-product-grid {

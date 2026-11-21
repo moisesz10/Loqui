@@ -3,12 +3,19 @@
 
 export type ItemRarity = 'mythic' | 'legendary' | 'speed-exclusive' | 'studio-pro' | 'rare';
 
+export interface BundleItemInclude {
+  label: string;
+  type: string;
+  iconTag: string;
+}
+
 export interface ShopItem {
   id: string;
   title: string;
   subtitle?: string;
   description: string;
   priceBrl?: number;
+  originalPriceBrl?: number;
   priceZip?: number;
   discountPercent?: number;
   type: 'bundle' | 'avatar-frame' | 'profile-effect' | 'soundpack' | 'badge';
@@ -22,6 +29,7 @@ export interface ShopItem {
   isSpeedExclusive?: boolean;
   bundleItemsCount?: number;
   soundSampleId?: 'tactical' | 'retro' | 'cyber' | 'hifi';
+  includes?: BundleItemInclude[];
 }
 
 // 1. COLEÇÕES & BUNDLES EM DESTAQUE (SEASON 1: OPERATIVO ZERO)
@@ -29,10 +37,11 @@ export const LOQUI_FEATURED_BUNDLES: ShopItem[] = [
   {
     id: 'bundle_speed_cyber',
     title: 'Operativo Cyber Genesis',
-    subtitle: 'Edição Mítica • 4 Cosméticos',
+    subtitle: 'Edição Mítica de Lançamento',
     description:
       'A coleção definitiva do Loqui Speed. Inclui a Aura Neon Emerald Ring, Efeito de Perfil High-Voltage Lightning, Insígnia Holográfica e Tipografia Animada Cyber.',
     priceBrl: 34.9,
+    originalPriceBrl: 54.9,
     priceZip: 4800,
     discountPercent: 35,
     type: 'bundle',
@@ -42,17 +51,24 @@ export const LOQUI_FEATURED_BUNDLES: ShopItem[] = [
     iconSvgId: 'speed-bolt',
     colorAccent: '#10b981',
     secondaryColor: '#06b6d4',
-    previewGradient: 'linear-gradient(135deg, rgba(16,185,129,0.2) 0%, rgba(6,182,212,0.1) 100%)',
+    previewGradient: 'linear-gradient(135deg, rgba(16,185,129,0.25) 0%, rgba(6,182,212,0.12) 100%)',
     bundleItemsCount: 4,
     soundSampleId: 'cyber',
+    includes: [
+      { label: 'Aura Neon Ring', type: 'Moldura', iconTag: '🟢' },
+      { label: 'High-Voltage 4K', type: 'Efeito', iconTag: '⚡' },
+      { label: 'Neo-Tokyo SFX', type: 'Soundpack', iconTag: '🎧' },
+      { label: 'Insígnia Mítica', type: 'Badge', iconTag: '🛡️' },
+    ],
   },
   {
     id: 'bundle_studio_hifi',
     title: 'Loqui Studio Hi-Fi Master',
-    subtitle: 'Edição Studio Pro • 3 Cosméticos',
+    subtitle: 'Edição Studio Audiófilo',
     description:
       'Dedicado aos amantes de áudio cristalino. Acompanha o Espectro Reativo Opus 384k, Moldura Soundwave Resonance e Soundpack de Frequência Sonora.',
     priceBrl: 29.9,
+    originalPriceBrl: 39.9,
     priceZip: 4200,
     discountPercent: 25,
     type: 'bundle',
@@ -62,17 +78,23 @@ export const LOQUI_FEATURED_BUNDLES: ShopItem[] = [
     iconSvgId: 'studio-headset',
     colorAccent: '#38bdf8',
     secondaryColor: '#818cf8',
-    previewGradient: 'linear-gradient(135deg, rgba(56,189,248,0.2) 0%, rgba(129,140,248,0.1) 100%)',
+    previewGradient: 'linear-gradient(135deg, rgba(56,189,248,0.25) 0%, rgba(129,140,248,0.12) 100%)',
     bundleItemsCount: 3,
     soundSampleId: 'hifi',
+    includes: [
+      { label: 'Opus 384k Ring', type: 'Moldura', iconTag: '🔵' },
+      { label: 'Espectro Reativo', type: 'Efeito', iconTag: '📊' },
+      { label: 'Studio Master SFX', type: 'Soundpack', iconTag: '🎙️' },
+    ],
   },
   {
     id: 'bundle_esports_pro',
     title: 'Global Champion 24K',
-    subtitle: 'Edição Campeão • 3 Cosméticos',
+    subtitle: 'Edição Campeão Mundial',
     description:
       'Ostentação competitiva para os mestres de clutch. Moldura Ouro 24K fundido, Efeito de Faíscas de Arena e Emblema de Verificado Competitivo.',
     priceBrl: 32.9,
+    originalPriceBrl: 47.9,
     priceZip: 4500,
     discountPercent: 30,
     type: 'bundle',
@@ -82,17 +104,23 @@ export const LOQUI_FEATURED_BUNDLES: ShopItem[] = [
     iconSvgId: 'trophy',
     colorAccent: '#f59e0b',
     secondaryColor: '#ea580c',
-    previewGradient: 'linear-gradient(135deg, rgba(245,158,11,0.2) 0%, rgba(234,88,12,0.1) 100%)',
+    previewGradient: 'linear-gradient(135deg, rgba(245,158,11,0.25) 0%, rgba(234,88,12,0.12) 100%)',
     bundleItemsCount: 3,
     soundSampleId: 'tactical',
+    includes: [
+      { label: 'Ouro 24K Imperial', type: 'Moldura', iconTag: '👑' },
+      { label: 'Faíscas de Arena', type: 'Efeito', iconTag: '🔥' },
+      { label: 'Verified Pro', type: 'Badge', iconTag: '🏆' },
+    ],
   },
   {
     id: 'bundle_void_celestial',
     title: 'Vórtice Singularity Void',
-    subtitle: 'Edição Mítica • 4 Cosméticos',
+    subtitle: 'Edição Cósmica Singular',
     description:
       'Inspirado na matéria escura e nos buracos negros. Moldura Singularidade Gravitacional, Efeito Aurora Cósmica e Distintivo Viajante das Estrelas.',
     priceBrl: 36.9,
+    originalPriceBrl: 49.9,
     priceZip: 5200,
     discountPercent: 20,
     type: 'bundle',
@@ -102,9 +130,15 @@ export const LOQUI_FEATURED_BUNDLES: ShopItem[] = [
     iconSvgId: 'singularity',
     colorAccent: '#a855f7',
     secondaryColor: '#ec4899',
-    previewGradient: 'linear-gradient(135deg, rgba(168,85,247,0.2) 0%, rgba(236,72,153,0.1) 100%)',
+    previewGradient: 'linear-gradient(135deg, rgba(168,85,247,0.25) 0%, rgba(236,72,153,0.12) 100%)',
     bundleItemsCount: 4,
     soundSampleId: 'cyber',
+    includes: [
+      { label: 'Singularidade', type: 'Moldura', iconTag: '🟣' },
+      { label: 'Aurora Boreal 4K', type: 'Efeito', iconTag: '🌌' },
+      { label: 'Viajante Cósmico', type: 'Badge', iconTag: '✨' },
+      { label: 'Dark Matter SFX', type: 'Soundpack', iconTag: '🪐' },
+    ],
   },
 ];
 
