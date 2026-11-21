@@ -1,7 +1,16 @@
 export type UserStatus = 'online' | 'idle' | 'dnd' | 'offline' | 'invisible';
 
 export type SocialPlatform =
-  'steam' | 'twitch' | 'youtube' | 'kick' | 'twitter' | 'instagram' | 'github' | 'custom';
+  | 'steam'
+  | 'riot'
+  | 'discord'
+  | 'twitch'
+  | 'youtube'
+  | 'kick'
+  | 'twitter'
+  | 'instagram'
+  | 'github'
+  | 'custom';
 
 export interface ProfileLink {
   readonly id: string;

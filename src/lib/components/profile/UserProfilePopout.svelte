@@ -169,21 +169,21 @@
         </button>
       </div>
 
-      <!-- Coleção de Jogos (Game Collection - Conforme Captura 5) -->
+      <!-- Coleção de Jogos (Game Collection) -->
       <button type="button" class="game-collection-card" onclick={() => appState.openSettings('registered-games')}>
-        <span class="gc-title">Game Collection</span>
+        <span class="gc-title">Coleção de Jogos</span>
         <div class="gc-covers-row">
-          <div class="mini-cover cover-anime" title="Arknights Endfield / Honkai">
-            <img src="https://images.unsplash.com/photo-1578632767115-351597cf2477?w=80&auto=format&fit=crop&q=80" alt="Arknights" class="cover-img" />
+          <div class="mini-cover cover-cs" title="Counter-Strike 2">
+            <span class="mini-badge-text">CS2</span>
           </div>
-          <div class="mini-cover cover-fantasy" title="Elden Ring">
-            <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=80&auto=format&fit=crop&q=80" alt="Elden Ring" class="cover-img" />
+          <div class="mini-cover cover-val" title="Valorant">
+            <span class="mini-badge-text">VAL</span>
           </div>
-          <div class="mini-cover cover-tactical" title="PUBG Battlegrounds">
-            <img src="https://images.unsplash.com/photo-1542751371-adc38448a05e?w=80&auto=format&fit=crop&q=80" alt="PUBG" class="cover-img" />
+          <div class="mini-cover cover-cp" title="Cyberpunk 2077">
+            <span class="mini-badge-text">CP77</span>
           </div>
-          <div class="mini-cover cover-more-shield" title="Mais 8 jogos">
-            <span>+8</span>
+          <div class="mini-cover cover-more-shield" title="Mais 12 jogos">
+            <span>+12</span>
           </div>
         </div>
       </button>
@@ -674,6 +674,23 @@
     background: #2b2d31;
     overflow: hidden;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  }
+
+  .cover-cs {
+    background: linear-gradient(135deg, #d97706, #78350f);
+  }
+  .cover-val {
+    background: linear-gradient(135deg, #ef4444, #7f1d1d);
+  }
+  .cover-cp {
+    background: linear-gradient(135deg, #06b6d4, #0e7490);
+  }
+
+  .mini-badge-text {
+    font-size: 8px;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: -0.2px;
   }
 
   .cover-img {

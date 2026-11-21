@@ -7,14 +7,14 @@ import { achievementService } from './achievement-service.svelte';
 
 const INITIAL_USER: User = {
   id: 'usr_me',
-  username: 'cherny8599',
+  username: 'moises',
   displayName: 'Moisés',
   avatarUrl: '/loqui-logo.svg',
   status: 'dnd',
-  customStatus: 'Hit a high score in...',
-  bio: 'Describe yourself in a haiku',
+  customStatus: 'Jogando CS2 com os guris 🎧',
+  bio: 'Gamer competitivo & entusiasta de áudio de alta fidelidade no Loqui.',
   bannerColor: '#000000',
-  displayNameStyle: 'Grand Theft Auto',
+  displayNameStyle: 'Cyber Neon',
   orbs: 0,
   zip: 0,
   isMuted: false,
@@ -26,17 +26,23 @@ const INITIAL_USER: User = {
     {
       id: 'lnk_1',
       platform: 'steam',
-      label: 'honey dick',
-      url: 'https://steamcommunity.com/id/cherny8599',
+      label: 'Moises_BR',
+      url: 'https://steamcommunity.com/id/moises_br',
+    },
+    {
+      id: 'lnk_2',
+      platform: 'riot',
+      label: 'Moises#BR1',
+      url: 'https://tracker.gg/valorant/profile/riot/Moises%23BR1',
     },
   ],
   gamesLiked: [
+    'Counter-Strike 2',
+    'Valorant',
+    'Cyberpunk 2077',
     'Elden Ring',
-    'PUBG: BATTLEGROUNDS',
-    'Tom Clancy’s Rainbow Six Siege',
-    'Call of Duty: Modern Warfare III',
   ],
-  badges: ['game-time', 'game-variety', 'streaming', 'account-age', 'legacy-username', 'quests'],
+  badges: ['speed-supporter', 'game-time', 'early-supporter', 'streaming', 'quests'],
 };
 
 const INITIAL_SERVERS: Server[] = [
