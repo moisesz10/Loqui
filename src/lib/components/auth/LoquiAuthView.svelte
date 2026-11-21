@@ -18,13 +18,6 @@
   let rememberMe = $state(true);
   let showPassword = $state(false);
 
-  function fillAdminCredentials() {
-    mode = 'login';
-    loginIdentifier = 'moises';
-    loginPassword = 'admin';
-    errorMessage = '';
-  }
-
   function handleLogin(e: Event) {
     e.preventDefault();
     errorMessage = '';
@@ -210,7 +203,6 @@
                 id="login-user"
                 type="text"
                 class="field-input"
-                placeholder="moises ou moises@loqui.gg"
                 autocomplete="username"
                 bind:value={loginIdentifier}
               />
@@ -233,7 +225,6 @@
                 id="login-pass"
                 type={showPassword ? 'text' : 'password'}
                 class="field-input"
-                placeholder="Digite sua senha"
                 autocomplete="current-password"
                 bind:value={loginPassword}
               />
@@ -251,21 +242,6 @@
             <span>Entrar no Loqui</span>
             <span class="btn-icon">→</span>
           </button>
-
-          <!-- Credencial Admin pré-configurada para o Moisés -->
-          <div class="admin-hint-card">
-            <div class="admin-hint-info">
-              <span class="admin-tag">ADMIN CRIADO</span>
-              <span class="admin-cred-text">Usuário: <strong>moises</strong> • Senha: <strong>admin</strong></span>
-            </div>
-            <button
-              type="button"
-              class="fill-admin-btn"
-              onclick={fillAdminCredentials}
-            >
-              Preencher
-            </button>
-          </div>
         </form>
       {:else}
         <!-- FORMULÁRIO DE CRIAÇÃO DE CONTA -->
@@ -278,7 +254,6 @@
                   id="reg-display"
                   type="text"
                   class="field-input"
-                  placeholder="Ex: Moisés"
                   bind:value={regDisplayName}
                 />
               </div>
@@ -292,7 +267,6 @@
                   id="reg-username"
                   type="text"
                   class="field-input"
-                  placeholder="moises"
                   bind:value={regUsername}
                 />
               </div>
@@ -306,7 +280,6 @@
                 id="reg-email"
                 type="email"
                 class="field-input"
-                placeholder="voce@loqui.gg"
                 bind:value={regEmail}
               />
             </div>
@@ -320,7 +293,6 @@
                   id="reg-pass"
                   type="password"
                   class="field-input"
-                  placeholder="Mín. 4 caracteres"
                   bind:value={regPassword}
                 />
               </div>
@@ -333,7 +305,6 @@
                   id="reg-confirm"
                   type="password"
                   class="field-input"
-                  placeholder="Repita a senha"
                   bind:value={regConfirmPassword}
                 />
               </div>
@@ -798,53 +769,6 @@
     background: #34d399;
     transform: translateY(-1px);
     box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
-  }
-
-  .admin-hint-card {
-    margin-top: 6px;
-    background: rgba(16, 185, 129, 0.06);
-    border: 1px dashed rgba(16, 185, 129, 0.3);
-    border-radius: 10px;
-    padding: 10px 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .admin-hint-info {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .admin-tag {
-    font-size: 0.62rem;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    color: #10b981;
-  }
-
-  .admin-cred-text {
-    font-size: 0.74rem;
-    color: #cbd5e1;
-  }
-
-  .fill-admin-btn {
-    background: rgba(16, 185, 129, 0.16);
-    border: 1px solid rgba(16, 185, 129, 0.4);
-    color: #34d399;
-    border-radius: 6px;
-    padding: 5px 10px;
-    font-size: 0.72rem;
-    font-weight: 800;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  .fill-admin-btn:hover {
-    background: #10b981;
-    color: #032219;
   }
 
   @media (max-width: 820px) {
