@@ -152,7 +152,7 @@ class AppStateManager {
   currentUser = $state<User>(INITIAL_USER);
   servers = $state<Server[]>(INITIAL_SERVERS);
   activeServerId = $state<string>('home');
-  homeTab = $state<'friends' | 'speed' | 'shop' | 'quests' | 'dms'>('quests');
+  homeTab = $state<'friends' | 'speed' | 'shop' | 'quests' | 'dms'>('shop');
   questsSubTab = $state<'all' | 'claimed' | 'achievements'>('all');
   activeChannelId = $state<string>('ch_1');
   activeVoiceChannelId = $state<string | null>(null);

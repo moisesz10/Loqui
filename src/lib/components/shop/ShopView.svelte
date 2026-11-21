@@ -1,23 +1,20 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
+  import { persistenceService } from '../../services/persistence-service';
+  import { soundService } from '../../services/sound-service';
   import ZipGem from '../common/ZipGem.svelte';
   import LoquiLogo from '../common/LoquiLogo.svelte';
   import {
     type ShopItem,
-    FEATURED_ZZZ_ITEMS,
-    POPULAR_STYLE_ITEMS,
-    ZIP_SHOP_EXCLUSIVES,
-    ZIP_WORTHY_PICKS,
-    BLOONS_ITEMS,
-    MONKEY_MONEY_PACKS,
+    LOQUI_FEATURED_BUNDLES,
+    LOQUI_AVATAR_FRAMES,
+    LOQUI_PROFILE_EFFECTS,
+    LOQUI_SOUNDPACKS,
+    LOQUI_ZIP_REWARDS,
   } from '../../domain/data/shop-catalog';
 
-  let activeShopTab = $state<'featured' | 'zip' | 'games'>('featured');
+  let activeShopTab = $state<'featured' | 'zip' | 'cosmetics' | 'soundpacks'>('featured');
   let searchQuery = $state('');
-  let selectedCategory = $state('all');
-  let selectedGame = $state('Bloons TD 6');
-  let sortBy = $state<'popular' | 'price-asc' | 'newest'>('popular');
-
   let previewItem = $state<ShopItem | null>(null);
   let purchaseSuccess = $state(false);
 
@@ -26,41 +23,51 @@
     purchaseSuccess = false;
   }
 
+  function closePreview() {
+    previewItem = null;
+    purchaseSuccess = false;
+  }
+
   function handleBuyWithZip(item: ShopItem) {
     const cost = item.priceZip || 0;
     const currentZip = appState.currentUser.zip || 0;
     if (currentZip >= cost) {
       appState.updateProfile({ zip: currentZip - cost });
+      persistenceService.saveUserProfile(appState.currentUser);
       purchaseSuccess = true;
+      soundService.playAchievement();
     } else {
       alert(
-        `Você tem ${currentZip} Zip. Este item custa ${cost} Zip.\nComplete mais missões na aba Quests para ganhar Zip!`,
+        `Você tem ${currentZip} Zip. Este item custa ${cost} Zip.\nComplete mais missões na aba Quests para ganhar Zip gratuitamente!`
       );
     }
   }
 
   function handleBuyWithMoney(item: ShopItem) {
     purchaseSuccess = true;
+    soundService.playAchievement();
+  }
+
+  // Filtragem de busca
+  function filterItems(items: ShopItem[]) {
+    if (!searchQuery.trim()) return items;
+    const q = searchQuery.toLowerCase();
+    return items.filter(
+      (item) =>
+        item.title.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        (item.subtitle && item.subtitle.toLowerCase().includes(q))
+    );
   }
 </script>
 
-<div class="shop-container" role="main" aria-label="Loqui Shop">
-  <!-- BARRA SUPERIOR DE NAVEGAÇÃO DA LOJA (Conforme Capturas 4 a 15) -->
+<div class="shop-container" role="main" aria-label="Loqui Marketplace">
+  <!-- BARRA SUPERIOR DE NAVEGAÇÃO DA LOJA -->
   <header class="shop-top-bar">
     <div class="shop-nav-left">
-      <div class="shop-brand-icon">
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-          <line x1="3" y1="6" x2="21" y2="6" />
-          <path d="M16 10a4 4 0 0 1-8 0" />
-        </svg>
+      <div class="shop-brand-chip">
+        <LoquiLogo size={22} glow={true} />
+        <span class="shop-brand-name">Loqui Store</span>
       </div>
 
       <nav class="shop-tabs-nav" aria-label="Abas da Loja">
@@ -69,7 +76,7 @@
           class:active={activeShopTab === 'featured'}
           onclick={() => (activeShopTab = 'featured')}
         >
-          Featured
+          <span>Destaques & Bundles</span>
         </button>
 
         <button
@@ -78,21 +85,28 @@
           onclick={() => (activeShopTab = 'zip')}
         >
           <ZipGem size={16} glow={true} />
-          <span>Zip Shop</span>
+          <span>Loja de Recompensas Zip</span>
         </button>
 
         <button
           class="shop-tab-btn"
-          class:active={activeShopTab === 'games'}
-          onclick={() => (activeShopTab = 'games')}
+          class:active={activeShopTab === 'cosmetics'}
+          onclick={() => (activeShopTab = 'cosmetics')}
         >
-          <span>Game Shops</span>
-          <span class="dropdown-arrow">▾</span>
+          <span>Molduras & Efeitos</span>
+        </button>
+
+        <button
+          class="shop-tab-btn"
+          class:active={activeShopTab === 'soundpacks'}
+          onclick={() => (activeShopTab = 'soundpacks')}
+        >
+          <span>Soundpacks de Voz</span>
         </button>
       </nav>
     </div>
 
-    <!-- DIREITA: BUSCA, WISHLIST E SALDO ZIP -->
+    <!-- DIREITA: BUSCA E SALDO DE MOEDAS ZIP -->
     <div class="shop-nav-right">
       <div class="shop-search-box">
         <svg
@@ -108,383 +122,354 @@
         </svg>
         <input
           type="text"
-          placeholder="Search the Shop"
+          placeholder="Buscar no catálogo..."
           bind:value={searchQuery}
           class="shop-search-input"
         />
       </div>
 
       <button
-        class="shop-icon-btn"
-        title="Sua Lista de Desejos"
-        onclick={() => alert('Abrindo sua lista de desejos!')}
-      >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path
-            d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
-          />
-        </svg>
-      </button>
-
-      <button
         class="zip-balance-pill"
         onclick={() => (activeShopTab = 'zip')}
-        title="Seu saldo de Zip - Ganhe mais em Quests!"
+        title="Seu saldo de Zip - Ganhe mais cumprindo Quests!"
       >
         <ZipGem size={18} glow={true} />
         <span class="zip-amount">{appState.currentUser.zip ?? 0}</span>
+        <span class="zip-label">ZIP</span>
       </button>
     </div>
   </header>
 
   <!-- CORPO PRINCIPAL DA LOJA -->
   <div class="shop-content-scroll">
-    <!-- ==================== ABA 1: FEATURED ==================== -->
+    <!-- ==================== ABA 1: FEATURED (DESTAQUES) ==================== -->
     {#if activeShopTab === 'featured'}
-      <!-- HERO BANNER: ZENLESS ZONE ZERO (Conforme Captura 4) -->
-      <section class="zzz-hero-banner">
-        <div class="zzz-banner-overlay"></div>
-        <div class="zzz-content">
-          <div class="zzz-logo-group">
-            <span class="zzz-tagline">WELCOME TO NEW ERIDU</span>
-            <h1 class="zzz-title">ZENLESS ZONE ZERO</h1>
-          </div>
-          <button
-            class="shop-collection-btn"
-            onclick={() => alert('Visualizando coleção Zenless Zone Zero!')}
-          >
-            Shop the Collection
-          </button>
-        </div>
-
-        <!-- Carrossel de 4 Itens Zenless Zone Zero -->
-        <div class="zzz-cards-row">
-          {#each FEATURED_ZZZ_ITEMS as item}
-            <button class="shop-item-card zzz-card" onclick={() => openPreview(item)}>
-              <div class="item-preview-box" style="background: {item.colorAccent}15;">
-                <div class="avatar-ring-mock">
-                  <div class="avatar-inner-circle">
-                    <LoquiLogo size={28} glow={false} />
-                  </div>
-                  <span class="avatar-overlay-deco">{item.iconEmoji}</span>
-                </div>
-              </div>
-              <div class="item-info">
-                <span class="item-title">{item.title}</span>
-                <div class="price-row">
-                  <span class="item-price">R${item.priceBrl?.toFixed(2)}</span>
-                  {#if item.discountPercent}
-                    <span class="discount-pill">(-{item.discountPercent}%)</span>
-                  {/if}
-                </div>
-              </div>
-            </button>
-          {/each}
-        </div>
-      </section>
-
-
-      <!-- SEÇÃO FIND YOUR STYLE (Conforme Capturas 5 a 8) -->
-      <section class="find-style-section">
-        <div class="style-header-row">
-          <h2 class="section-title">Find your style</h2>
-          <div class="sort-controls">
-            <label class="sort-label" for="sort-select">Sort by</label>
-            <select id="sort-select" bind:value={sortBy} class="sort-select">
-              <option value="popular">Popular</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="newest">Newest</option>
-            </select>
+      <!-- Hero Banner da Loja -->
+      <section class="shop-hero-banner">
+        <div class="hero-left-content">
+          <span class="hero-pill">LANÇAMENTO OFICIAL</span>
+          <h1 class="hero-title">Coleção Loqui Speed Cyberpunk</h1>
+          <p class="hero-desc">
+            Equipe a nova moldura Speed Emerald e o efeito High-Voltage Lightning no seu perfil.
+            Disponível com 35% de desconto para assinantes e resgatável com Zip!
+          </p>
+          <div class="hero-actions">
             <button
-              class="shuffle-btn"
-              onclick={() => alert('Reordenando catálogo aleatoriamente!')}
+              class="hero-primary-btn"
+              onclick={() => openPreview(LOQUI_FEATURED_BUNDLES[0])}
             >
-              Shuffle!
+              Explorar Coleção
+            </button>
+            <button
+              class="hero-secondary-btn"
+              onclick={() => appState.setHomeTab('speed')}
+            >
+              Ver Vantagens Speed
             </button>
           </div>
         </div>
+        <div class="hero-right-badge">
+          <LoquiLogo size={90} glow={true} />
+        </div>
+      </section>
 
-        <!-- Grid de Itens Populares -->
-        <div class="items-catalog-grid">
-          {#each POPULAR_STYLE_ITEMS as item}
-            <button class="catalog-card" onclick={() => openPreview(item)}>
-              <div class="catalog-art-wrap" style="border-color: {item.colorAccent}30;">
-                <div class="avatar-ring-mock">
-                  <div class="avatar-inner-circle">
-                    <LoquiLogo size={28} glow={false} />
-                  </div>
-                  <span class="avatar-overlay-deco">{item.iconEmoji}</span>
-                </div>
+      <!-- Grade de Pacotes em Destaque -->
+      <section class="shop-section">
+        <div class="section-header">
+          <h2 class="section-title">Pacotes & Bundles Exclusivos</h2>
+          <span class="section-subtitle">Conjuntos completos de personalização com desconto especial</span>
+        </div>
+
+        <div class="bundles-grid">
+          {#each filterItems(LOQUI_FEATURED_BUNDLES) as item (item.id)}
+            <div
+              class="bundle-card"
+              style="border-top: 3px solid {item.colorAccent};"
+              role="button"
+              tabindex="0"
+              onclick={() => openPreview(item)}
+              onkeydown={(e) => e.key === 'Enter' && openPreview(item)}
+            >
+              <div class="card-top-row">
+                <span class="card-badge" style="background: {item.colorAccent}22; color: {item.colorAccent}; border-color: {item.colorAccent}44;">
+                  {item.badgeLabel}
+                </span>
+                {#if item.discountPercent}
+                  <span class="discount-pill">-{item.discountPercent}%</span>
+                {/if}
               </div>
 
-              <div class="catalog-meta">
-                <span class="catalog-item-name">{item.title}</span>
-                <div class="catalog-price-row">
+              <div class="bundle-icon-wrap" style="background: {item.colorAccent}15; border-color: {item.colorAccent}33;">
+                <span class="bundle-icon">{item.iconEmoji}</span>
+              </div>
+
+              <div class="bundle-info">
+                <h3 class="bundle-title">{item.title}</h3>
+                {#if item.subtitle}
+                  <span class="bundle-subtitle">{item.subtitle}</span>
+                {/if}
+                <p class="bundle-desc">{item.description}</p>
+              </div>
+
+              <div class="card-bottom-pricing">
+                <div class="price-stack">
+                  {#if item.priceBrl}
+                    <span class="price-money">R$ {item.priceBrl.toFixed(2).replace('.', ',')}</span>
+                  {/if}
                   {#if item.priceZip}
-                    <div class="zip-tag">
+                    <div class="price-zip-row">
                       <ZipGem size={14} />
-                      <span>{item.priceZip}</span>
+                      <span class="price-zip-num">{item.priceZip.toLocaleString()} Zip</span>
                     </div>
-                  {:else}
-                    <span class="brl-price">R${item.priceBrl?.toFixed(2)}</span>
-                  {/if}
-                  {#if item.discountPercent}
-                    <span class="catalog-discount">(-{item.discountPercent}%)</span>
                   {/if}
                 </div>
+                <button class="preview-cta-btn">Provar</button>
               </div>
-            </button>
+            </div>
           {/each}
-        </div>
-
-        <!-- Rodapé do Catálogo: Shop All -->
-        <div class="shop-all-footer">
-          <span class="there-is-more">There's so much more</span>
-          <button class="shop-all-btn" onclick={() => alert('Carregando todos os 500+ itens!')}>
-            Shop All
-          </button>
         </div>
       </section>
 
-      <!-- ==================== ABA 2: ZIP SHOP ==================== -->
+    <!-- ==================== ABA 2: LOJA DE RECOMPENSAS ZIP ==================== -->
     {:else if activeShopTab === 'zip'}
-      <!-- HERO LOQUI ZIP (Conforme Captura 9) -->
-      <section class="zip-shop-hero">
-        <div class="zip-hero-bg"></div>
-        <div class="zip-hero-content">
-          <div class="zip-hero-left">
-            <h1 class="zip-hero-heading">Introducing Loqui Zip</h1>
-            <p class="zip-hero-lead">Reward Your Play. Earn through Quests. Spend in the Shop.</p>
+      <section class="zip-hero-card">
+        <div class="zip-hero-info">
+          <div class="zip-title-row">
+            <ZipGem size={28} glow={true} />
+            <h2 class="zip-hero-title">Loja de Resgate de Zip</h2>
           </div>
-          <button class="go-quest-btn" onclick={() => appState.setHomeTab('quests')}>
-            Go to Quest Home
-          </button>
-        </div>
-
-        <!-- 4 Cards Exclusivos do Zip Shop (Captura 9) -->
-        <div class="zip-exclusives-row">
-          {#each ZIP_SHOP_EXCLUSIVES as item}
-            <button class="shop-item-card zip-exclusive-card" onclick={() => openPreview(item)}>
-              <span class="exclusive-pill">{item.badgeLabel}</span>
-              <div class="item-preview-box">
-                <div class="avatar-ring-mock">
-                  <div class="avatar-inner-circle">
-                    <LoquiLogo size={28} glow={false} />
-                  </div>
-                  <span class="avatar-overlay-deco">{item.iconEmoji}</span>
-                </div>
-              </div>
-              <div class="item-info">
-                <span class="item-title">{item.title}</span>
-                <div class="price-row">
-                  <div class="zip-tag">
-                    <ZipGem size={16} glow={true} />
-                    <span>{item.priceZip}</span>
-                  </div>
-                  {#if item.discountPercent}
-                    <span class="discount-pill">(-{item.discountPercent}%)</span>
-                  {/if}
-                </div>
-              </div>
-            </button>
-          {/each}
-        </div>
-      </section>
-
-      <!-- BANNER EXPLICATIVO: What can I get with Zip? -->
-      <section class="what-is-zip-banner">
-        <div class="wiz-content">
-          <h2 class="wiz-title">What can I get with Zip?</h2>
-          <p class="wiz-desc">
-            Spend Zip on special exclusives or grab your favorites from the main Shop.
-            <a href="#quests" onclick={() => appState.setHomeTab('quests')}>
-              Saiba mais em Quests.
-            </a>
+          <p class="zip-hero-sub">
+            Gaste os Zip que você conquistou jogando e cumprindo Quests. Todos os itens aqui são
+            desbloqueados 100% grátis com seu tempo de jogo!
           </p>
         </div>
-        <div class="wiz-art">
-          <ZipGem size={64} glow={true} />
+        <div class="zip-balance-large">
+          <span class="balance-tag">SEU SALDO ATUAL:</span>
+          <div class="balance-number-row">
+            <ZipGem size={26} glow={true} />
+            <span class="balance-val">{appState.currentUser.zip ?? 0}</span>
+          </div>
+          <button class="get-more-zip-btn" onclick={() => appState.setHomeTab('quests')}>
+            + Ganhar mais Zip em Quests
+          </button>
         </div>
       </section>
 
-      <!-- GRADE DE PRODUTOS COMPRÁVEIS COM ZIP (Capturas 10 a 13) -->
-      <section class="zip-picks-section">
-        <div class="style-header-row">
-          <h2 class="section-title">Zip-Worthy Popular Picks</h2>
-          <div class="sort-controls">
-            <label class="sort-label" for="sort-zip-select">Sort by</label>
-            <select id="sort-zip-select" bind:value={sortBy} class="sort-select">
-              <option value="popular">Popular</option>
-              <option value="price-asc">Zip: Low to High</option>
-            </select>
-          </div>
+      <section class="shop-section">
+        <div class="section-header">
+          <h2 class="section-title">Recompensas e Vouchers Disponíveis</h2>
+          <span class="section-subtitle">Resgate agora e equipe imediatamente no seu perfil</span>
         </div>
 
         <div class="items-catalog-grid">
-          {#each ZIP_WORTHY_PICKS as item}
-            <button class="catalog-card" onclick={() => openPreview(item)}>
-              <div class="catalog-art-wrap">
-                <div class="avatar-ring-mock">
-                  <div class="avatar-inner-circle">
-                    <LoquiLogo size={28} glow={false} />
-                  </div>
-                  <span class="avatar-overlay-deco">{item.iconEmoji}</span>
-                </div>
+          {#each filterItems(LOQUI_ZIP_REWARDS) as item (item.id)}
+            <div
+              class="catalog-item-card"
+              role="button"
+              tabindex="0"
+              onclick={() => openPreview(item)}
+              onkeydown={(e) => e.key === 'Enter' && openPreview(item)}
+            >
+              <div class="item-icon-box" style="background: {item.colorAccent}15; border-color: {item.colorAccent}44;">
+                <span class="item-emoji">{item.iconEmoji}</span>
               </div>
-
-              <div class="catalog-meta">
-                <span class="catalog-item-name">{item.title}</span>
-                <div class="catalog-price-row">
-                  <div class="zip-tag">
-                    <ZipGem size={15} glow={true} />
-                    <span>{item.priceZip} Zip</span>
-                  </div>
-                  {#if item.discountPercent}
-                    <span class="catalog-discount">(-{item.discountPercent}%)</span>
+              <div class="item-details">
+                <div class="item-header-meta">
+                  {#if item.badgeLabel}
+                    <span class="zip-card-badge">{item.badgeLabel}</span>
                   {/if}
                 </div>
+                <h4 class="item-name">{item.title}</h4>
+                <p class="item-desc">{item.description}</p>
+                <div class="item-buy-row">
+                  <div class="zip-cost">
+                    <ZipGem size={16} glow={true} />
+                    <span>{item.priceZip?.toLocaleString()} Zip</span>
+                  </div>
+                  <button class="buy-chip-btn">Resgatar</button>
+                </div>
               </div>
-            </button>
+            </div>
           {/each}
         </div>
       </section>
 
-      <!-- ==================== ABA 3: GAME SHOPS ==================== -->
-    {:else if activeShopTab === 'games'}
-      <!-- LOJA DE JOGOS (BLOONS TD 6 - Conforme Capturas 14 e 15) -->
-      <section class="game-shop-header">
-        <div class="game-selector-row">
-          <span class="game-selector-label">Game Shop:</span>
-          <select bind:value={selectedGame} class="game-select-input">
-            <option value="Bloons TD 6">🎈 Bloons TD 6</option>
-            <option value="Arknights Endfield">🦊 Arknights Endfield</option>
-            <option value="PUBG">🪖 PUBG BATTLEGROUNDS</option>
-          </select>
+    <!-- ==================== ABA 3: MOLDURAS & EFEITOS ==================== -->
+    {:else if activeShopTab === 'cosmetics'}
+      <section class="shop-section">
+        <div class="section-header">
+          <h2 class="section-title">Molduras de Avatar Loqui</h2>
+          <span class="section-subtitle">Anéis de iluminação neon e molduras de prestígio para seu avatar</span>
         </div>
-      </section>
 
-      <!-- ITENS BLOONS TD 6 POPULARES -->
-      <section class="game-items-section">
-        <h2 class="section-title">Popular in {selectedGame}</h2>
         <div class="items-catalog-grid">
-          {#each BLOONS_ITEMS as item}
-            <button class="catalog-card game-item-card" onclick={() => openPreview(item)}>
-              <span class="in-game-tag">In-game item</span>
-              <div class="game-art-box">
-                <span class="game-emoji">{item.iconEmoji}</span>
+          {#each filterItems(LOQUI_AVATAR_FRAMES) as item (item.id)}
+            <div
+              class="catalog-item-card"
+              role="button"
+              tabindex="0"
+              onclick={() => openPreview(item)}
+              onkeydown={(e) => e.key === 'Enter' && openPreview(item)}
+            >
+              <div class="item-icon-box" style="background: {item.colorAccent}15; border-color: {item.colorAccent}44;">
+                <span class="item-emoji">{item.iconEmoji}</span>
               </div>
-              <div class="catalog-meta">
-                <span class="catalog-item-name">{item.title}</span>
-                <span class="brl-price">R${item.priceBrl?.toFixed(2)}</span>
+              <div class="item-details">
+                <h4 class="item-name">{item.title}</h4>
+                <p class="item-desc">{item.description}</p>
+                <div class="item-buy-row">
+                  <span class="price-money">R$ {item.priceBrl?.toFixed(2).replace('.', ',')}</span>
+                  <button class="buy-chip-btn">Provar</button>
+                </div>
               </div>
-            </button>
+            </div>
           {/each}
         </div>
       </section>
 
-      <!-- MONKEY MONEY PACKS (Captura 15) -->
-      <section class="monkey-money-section">
-        <h2 class="section-title">Monkey Money Currency</h2>
+      <section class="shop-section">
+        <div class="section-header">
+          <h2 class="section-title">Efeitos de Cartão de Perfil</h2>
+          <span class="section-subtitle">Animações de alta fidelidade renderizadas no fundo do seu perfil</span>
+        </div>
+
         <div class="items-catalog-grid">
-          {#each MONKEY_MONEY_PACKS as item}
-            <button class="catalog-card money-card" onclick={() => openPreview(item)}>
-              <span class="in-game-tag">In-game item</span>
-              <div class="game-art-box">
-                <span class="game-emoji">{item.iconEmoji}</span>
+          {#each filterItems(LOQUI_PROFILE_EFFECTS) as item (item.id)}
+            <div
+              class="catalog-item-card"
+              role="button"
+              tabindex="0"
+              onclick={() => openPreview(item)}
+              onkeydown={(e) => e.key === 'Enter' && openPreview(item)}
+            >
+              <div class="item-icon-box" style="background: {item.colorAccent}15; border-color: {item.colorAccent}44;">
+                <span class="item-emoji">{item.iconEmoji}</span>
               </div>
-              <div class="catalog-meta">
-                <span class="catalog-item-name">{item.title}</span>
-                <span class="brl-price">R${item.priceBrl?.toFixed(2)}</span>
+              <div class="item-details">
+                <h4 class="item-name">{item.title}</h4>
+                <p class="item-desc">{item.description}</p>
+                <div class="item-buy-row">
+                  <span class="price-money">R$ {item.priceBrl?.toFixed(2).replace('.', ',')}</span>
+                  <button class="buy-chip-btn">Provar</button>
+                </div>
               </div>
-            </button>
+            </div>
+          {/each}
+        </div>
+      </section>
+
+    <!-- ==================== ABA 4: SOUNDPACKS DE VOZ ==================== -->
+    {:else if activeShopTab === 'soundpacks'}
+      <section class="shop-section">
+        <div class="section-header">
+          <h2 class="section-title">Soundpacks Gamer de Voz</h2>
+          <span class="section-subtitle">Pacotes de efeitos sonoros customizados para entradas, saídas e alertas</span>
+        </div>
+
+        <div class="items-catalog-grid">
+          {#each filterItems(LOQUI_SOUNDPACKS) as item (item.id)}
+            <div
+              class="catalog-item-card"
+              role="button"
+              tabindex="0"
+              onclick={() => openPreview(item)}
+              onkeydown={(e) => e.key === 'Enter' && openPreview(item)}
+            >
+              <div class="item-icon-box" style="background: {item.colorAccent}15; border-color: {item.colorAccent}44;">
+                <span class="item-emoji">{item.iconEmoji}</span>
+              </div>
+              <div class="item-details">
+                {#if item.badgeLabel}
+                  <span class="zip-card-badge">{item.badgeLabel}</span>
+                {/if}
+                <h4 class="item-name">{item.title}</h4>
+                <p class="item-desc">{item.description}</p>
+                <div class="item-buy-row">
+                  <span class="price-money">R$ {item.priceBrl?.toFixed(2).replace('.', ',')}</span>
+                  <button class="buy-chip-btn">Ouvir Prévia</button>
+                </div>
+              </div>
+            </div>
           {/each}
         </div>
       </section>
     {/if}
   </div>
 
-  <!-- MODAL DE PREVIEW E COMPRA DE ITEM -->
+  <!-- MODAL DE PRÉ-VISUALIZAÇÃO / PROVADOR EM TEMPO REAL (LIVE FITTING ROOM) -->
   {#if previewItem}
-    <div class="preview-backdrop" onclick={() => (previewItem = null)} role="presentation">
+    <div class="preview-backdrop" role="presentation" onclick={closePreview}>
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <div
         class="preview-modal"
-        onclick={(e) => e.stopPropagation()}
         role="dialog"
         tabindex="-1"
-        aria-label="Detalhes do item da loja"
+        aria-modal="true"
+        aria-label="Provador Loqui Store"
+        onclick={(e) => e.stopPropagation()}
       >
-        <button class="close-modal-btn" onclick={() => (previewItem = null)}>✕</button>
+        <button class="preview-close-btn" onclick={closePreview} aria-label="Fechar">
+          ✕
+        </button>
 
-        <div class="modal-body-layout">
-          <!-- Lado Esquerdo: Preview no Avatar do Usuário com Logo Loqui -->
-          <div class="modal-left-preview">
-            <div class="avatar-preview-stage">
-              <div class="stage-logo-wrap">
-                <LoquiLogo size={54} glow={true} />
-              </div>
-              <div class="stage-deco-overlay">
-                <span class="stage-emoji">{previewItem.iconEmoji}</span>
-              </div>
+        <div class="preview-modal-content">
+          <!-- Coluna 1: Provador com Avatar Real do Usuário -->
+          <div class="stage-avatar-fitting">
+            <span class="stage-tag">PROVADOR EM TEMPO REAL</span>
+            <div class="avatar-fitting-wrap" style="box-shadow: 0 0 30px {previewItem.colorAccent}66; border-color: {previewItem.colorAccent};">
+              <img
+                src={appState.currentUser.avatarUrl}
+                alt="Seu Avatar"
+                class="fitting-avatar-img"
+              />
+              <div class="fitting-glow-overlay" style="border: 2px solid {previewItem.colorAccent};"></div>
             </div>
-            <span class="stage-hint">Preview oficial com o logo Loqui</span>
+            <span class="fitting-caption">Exibindo em {appState.currentUser.displayName}</span>
           </div>
 
-          <!-- Lado Direito: Informações e Compra -->
-          <div class="modal-right-info">
-            <span class="item-type-tag">{previewItem.type.toUpperCase()}</span>
-            <h3 class="modal-item-title">{previewItem.title}</h3>
-
-            <p class="modal-item-desc">
-              Decoração e efeito visual colecionável para seu perfil no Loqui. Use em todos os
-              servidores e canais de voz sem limites!
-            </p>
-
-            <div class="modal-price-block">
-              {#if previewItem.priceZip}
-                <div class="modal-zip-price">
-                  <ZipGem size={24} glow={true} />
-                  <span class="modal-zip-val">{previewItem.priceZip} Zip</span>
-                </div>
-              {:else}
-                <div class="modal-brl-price">
-                  <span>R$ {previewItem.priceBrl?.toFixed(2)}</span>
-                </div>
+          <!-- Coluna 2: Detalhes do Produto e Botões de Compra -->
+          <div class="item-purchase-details">
+            <div class="item-title-cluster">
+              <span class="category-pill" style="color: {previewItem.colorAccent};">
+                {previewItem.type.toUpperCase()}
+              </span>
+              <h2 class="preview-item-title">{previewItem.title}</h2>
+              {#if previewItem.subtitle}
+                <span class="preview-item-sub">{previewItem.subtitle}</span>
               {/if}
             </div>
 
+            <p class="preview-item-desc">{previewItem.description}</p>
+
             {#if purchaseSuccess}
-              <div class="purchase-success-alert">
-                🎉 Item Adquirido com Sucesso! Equipado no seu perfil.
+              <div class="purchase-success-box">
+                <span class="success-icon">✓</span>
+                <div>
+                  <strong>Item Adquirido com Sucesso!</strong>
+                  <p>O item foi adicionado ao seu inventário e salvo no seu perfil.</p>
+                </div>
               </div>
             {:else}
-              <div class="modal-actions-col">
+              <div class="price-choice-container">
                 {#if previewItem.priceZip}
                   <button
-                    class="buy-zip-btn"
-                    onclick={() => previewItem && handleBuyWithZip(previewItem)}
+                    class="action-buy-btn zip-buy-btn"
+                    onclick={() => handleBuyWithZip(previewItem!)}
                   >
-                    <ZipGem size={18} /> Comprar com {previewItem.priceZip} Zip
+                    <div class="btn-left">
+                      <ZipGem size={20} glow={true} />
+                      <span>Resgatar com Zip</span>
+                    </div>
+                    <span class="cost-badge">{previewItem.priceZip.toLocaleString()} Zip</span>
                   </button>
-                {:else}
+                {/if}
+
+                {#if previewItem.priceBrl}
                   <button
-                    class="buy-real-btn"
-                    onclick={() => previewItem && handleBuyWithMoney(previewItem)}
+                    class="action-buy-btn money-buy-btn"
+                    onclick={() => handleBuyWithMoney(previewItem!)}
                   >
-                    Comprar por R$ {previewItem.priceBrl?.toFixed(2)}
-                  </button>
-                  <button
-                    class="gift-btn"
-                    onclick={() => alert('Presenteando este item para um amigo!')}
-                  >
-                    🎁 Presentear Amigo
+                    <span>Comprar por R$ {previewItem.priceBrl.toFixed(2).replace('.', ',')}</span>
                   </button>
                 {/if}
               </div>
@@ -498,51 +483,59 @@
 
 <style>
   .shop-container {
-    flex: 1;
     display: flex;
     flex-direction: column;
-    min-width: 0;
     height: 100%;
-    background-color: var(--bg-chat, #101115);
-    color: #f3f4f6;
+    background: #0b0d11;
+    color: #e2e8f0;
     overflow: hidden;
   }
 
   /* BARRA SUPERIOR */
   .shop-top-bar {
-    height: 48px;
-    padding: 0 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background-color: var(--bg-sidebar-channels, #0a0b0e);
-    border-bottom: 1px solid var(--border-subtle, #1a1c22);
+    padding: 12px 24px;
+    background: #0d0f14;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     flex-shrink: 0;
   }
 
   .shop-nav-left {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 20px;
   }
 
-  .shop-brand-icon {
-    color: #949ba4;
+  .shop-brand-chip {
     display: flex;
     align-items: center;
+    gap: 8px;
+    padding: 4px 10px;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    border-radius: 8px;
+  }
+
+  .shop-brand-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: #10b981;
+    letter-spacing: 0.04em;
   }
 
   .shop-tabs-nav {
     display: flex;
-    gap: 6px;
+    gap: 8px;
   }
 
   .shop-tab-btn {
     background: transparent;
     border: none;
-    color: #949ba4;
-    font-size: 14px;
-    font-weight: 600;
+    color: #8b929a;
+    font-size: 13px;
+    font-weight: 700;
     padding: 6px 12px;
     border-radius: 6px;
     cursor: pointer;
@@ -553,21 +546,16 @@
   }
 
   .shop-tab-btn:hover {
-    color: #f3f4f6;
-    background: rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.06);
   }
 
   .shop-tab-btn.active {
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.12);
+    background: #1a1d24;
+    border: 1px solid rgba(255, 255, 255, 0.08);
   }
 
-  .dropdown-arrow {
-    font-size: 10px;
-    opacity: 0.7;
-  }
-
-  /* DIREITA: BUSCA E SALDO */
   .shop-nav-right {
     display: flex;
     align-items: center;
@@ -578,39 +566,20 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    background: #1e1f22;
-    border: 1px solid #2b2d31;
+    background: #14161c;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 6px;
-    padding: 4px 10px;
-    color: #949ba4;
+    padding: 6px 10px;
+    width: 220px;
   }
 
   .shop-search-input {
     background: transparent;
     border: none;
     outline: none;
-    color: #f3f4f6;
-    font-size: 13px;
-    width: 140px;
-  }
-
-  .shop-icon-btn {
-    background: transparent;
-    border: none;
-    color: #949ba4;
-    cursor: pointer;
-    padding: 6px;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    transition:
-      background 0.15s,
-      color 0.15s;
-  }
-
-  .shop-icon-btn:hover {
-    background: rgba(255, 255, 255, 0.08);
     color: #ffffff;
+    font-size: 12px;
+    width: 100%;
   }
 
   .zip-balance-pill {
@@ -618,26 +587,31 @@
     align-items: center;
     gap: 6px;
     background: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.35);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 20px;
     padding: 4px 12px;
-    border-radius: 16px;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: all 0.15s ease;
   }
 
   .zip-balance-pill:hover {
-    background: rgba(16, 185, 129, 0.22);
-    border-color: #10b981;
-    transform: translateY(-1px);
+    background: rgba(16, 185, 129, 0.2);
+    transform: scale(1.02);
   }
 
   .zip-amount {
     font-size: 13px;
-    font-weight: 700;
-    color: #34d399;
+    font-weight: 900;
+    color: #10b981;
   }
 
-  /* SCROLL CONTENT */
+  .zip-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: #8b929a;
+  }
+
+  /* CORPO DA LOJA */
   .shop-content-scroll {
     flex: 1;
     overflow-y: auto;
@@ -647,667 +621,639 @@
     gap: 32px;
   }
 
-  /* ZENLESS ZONE ZERO HERO */
-  .zzz-hero-banner {
-    position: relative;
-    border-radius: 16px;
-    background: linear-gradient(135deg, #09090b 0%, #1e1b4b 50%, #064e3b 100%);
-    border: 1px solid #334155;
-    padding: 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  .shop-content-scroll::-webkit-scrollbar {
+    width: 6px;
   }
 
-  .zzz-content {
+  .shop-content-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .shop-content-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 3px;
+  }
+
+  .shop-content-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(16, 185, 129, 0.4);
+  }
+
+  /* HERO BANNER */
+  .shop-hero-banner {
+    background: linear-gradient(135deg, #064e3b 0%, #0f172a 60%, #0b0d11 100%);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 12px;
+    padding: 28px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 40px rgba(16, 185, 129, 0.08);
+  }
+
+  .hero-left-content {
+    max-width: 600px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .hero-pill {
+    align-self: flex-start;
+    background: #10b981;
+    color: #000000;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.06em;
+  }
+
+  .hero-title {
+    font-size: 26px;
+    font-weight: 900;
+    color: #ffffff;
+    margin: 0;
+  }
+
+  .hero-desc {
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.5;
+    margin: 0;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 6px;
+  }
+
+  .hero-primary-btn {
+    background: #10b981;
+    color: #000000;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.4);
+    transition: background 0.15s ease;
+  }
+
+  .hero-primary-btn:hover {
+    background: #34d399;
+  }
+
+  .hero-secondary-btn {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+    padding: 8px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .hero-secondary-btn:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  /* SEÇÕES & GRIDS */
+  .shop-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .section-header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 900;
+    color: #ffffff;
+    margin: 0;
+  }
+
+  .section-subtitle {
+    font-size: 12px;
+    color: #8b929a;
+  }
+
+  /* BUNDLES GRID */
+  .bundles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .bundle-card {
+    background: #14161c;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .bundle-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.15);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+  }
+
+  .card-top-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
 
-  .zzz-tagline {
-    font-size: 11px;
+  .card-badge {
+    font-size: 10px;
     font-weight: 800;
-    letter-spacing: 2px;
-    color: #22d3ee;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid transparent;
   }
 
-  .zzz-title {
-    font-size: 32px;
-    font-weight: 900;
+  .discount-pill {
+    background: #ef4444;
     color: #ffffff;
-    margin: 4px 0 0 0;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 4px;
   }
 
-  .shop-collection-btn {
-    background: #ffffff;
-    color: #09090b;
-    font-size: 13px;
-    font-weight: 700;
-    border: none;
+  .bundle-icon-wrap {
+    width: 48px;
+    height: 48px;
     border-radius: 8px;
-    padding: 10px 20px;
-    cursor: pointer;
-    transition: transform 0.15s ease;
-  }
-
-  .shop-collection-btn:hover {
-    transform: scale(1.03);
-  }
-
-  .zzz-cards-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-  }
-
-  @media (max-width: 980px) {
-    .zzz-cards-row {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  .shop-item-card {
-    background: #181920;
-    border: 1px solid #272a33;
-    border-radius: 12px;
-    padding: 14px;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    transition:
-      transform 0.2s ease,
-      border-color 0.2s ease;
-    text-align: left;
-  }
-
-  .shop-item-card:hover {
-    transform: translateY(-3px);
-    border-color: #5865f2;
-  }
-
-  .item-preview-box {
-    height: 120px;
-    border-radius: 8px;
-    background: #23272f;
     display: flex;
     align-items: center;
     justify-content: center;
+    border: 1px solid transparent;
   }
 
+  .bundle-icon {
+    font-size: 24px;
+  }
 
-  .item-info {
+  .bundle-info {
     display: flex;
     flex-direction: column;
     gap: 4px;
   }
 
-  .item-title {
+  .bundle-title {
     font-size: 14px;
-    font-weight: 600;
-    color: #f3f4f6;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .price-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .item-price {
-    font-size: 13px;
-    font-weight: 700;
-    color: #ffffff;
-  }
-
-  .discount-pill {
-    background: rgba(34, 197, 94, 0.2);
-    color: #4ade80;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 1px 6px;
-    border-radius: 4px;
-  }
-
-
-  /* FIND YOUR STYLE SECTION */
-  .find-style-section {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-
-  .style-header-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .section-title {
-    font-size: 20px;
     font-weight: 800;
     color: #ffffff;
     margin: 0;
   }
 
-  .sort-controls {
+  .bundle-subtitle {
+    font-size: 11px;
+    color: #10b981;
+    font-weight: 700;
+  }
+
+  .bundle-desc {
+    font-size: 11px;
+    color: #8b929a;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  .card-bottom-pricing {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .price-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .price-money {
+    font-size: 14px;
+    font-weight: 900;
+    color: #ffffff;
+  }
+
+  .price-zip-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #10b981;
+  }
+
+  .preview-cta-btn {
+    background: #1a1d24;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .preview-cta-btn:hover {
+    border-color: #10b981;
+    color: #10b981;
+  }
+
+  /* ITENS CATALOG GRID */
+  .items-catalog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 14px;
+  }
+
+  .catalog-item-card {
+    background: #14161c;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 14px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .catalog-item-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 255, 255, 0.15);
+    background: #181b22;
+  }
+
+  .item-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid transparent;
+  }
+
+  .item-emoji {
+    font-size: 22px;
+  }
+
+  .item-details {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .item-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0;
+  }
+
+  .item-desc {
+    font-size: 11px;
+    color: #8b929a;
+    line-height: 1.3;
+    margin: 0;
+  }
+
+  .item-buy-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
+
+  .zip-cost {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 900;
+    color: #10b981;
+  }
+
+  .buy-chip-btn {
+    background: #1a1d24;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .buy-chip-btn:hover {
+    background: #10b981;
+    color: #000000;
+  }
+
+  /* ZIP HERO CARD */
+  .zip-hero-card {
+    background: linear-gradient(135deg, #064e3b 0%, #1e1b4b 100%);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .zip-title-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .zip-hero-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: #ffffff;
+    margin: 0;
+  }
+
+  .zip-hero-sub {
+    font-size: 12px;
+    color: #cbd5e1;
+    max-width: 500px;
+    margin: 4px 0 0 0;
+  }
+
+  .zip-balance-large {
+    background: #0d0f14;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 12px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .balance-tag {
+    font-size: 9px;
+    font-weight: 800;
+    color: #8b929a;
+  }
+
+  .balance-number-row {
     display: flex;
     align-items: center;
     gap: 8px;
   }
 
-  .sort-label {
-    font-size: 13px;
-    color: #949ba4;
+  .balance-val {
+    font-size: 22px;
+    font-weight: 900;
+    color: #10b981;
   }
 
-  .sort-select {
-    background: #1e1f22;
-    border: 1px solid #2b2d31;
-    color: #f3f4f6;
-    font-size: 13px;
-    padding: 6px 10px;
-    border-radius: 6px;
-    cursor: pointer;
-  }
-
-  .shuffle-btn {
-    background: #2b2d31;
-    color: #f3f4f6;
-    font-size: 13px;
-    font-weight: 600;
+  .get-more-zip-btn {
+    background: transparent;
     border: none;
-    padding: 6px 14px;
-    border-radius: 6px;
-    cursor: pointer;
-  }
-
-  /* CATALOG GRID */
-  .items-catalog-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-  }
-
-  @media (max-width: 1100px) {
-    .items-catalog-grid {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-
-  @media (max-width: 768px) {
-    .items-catalog-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
-  }
-
-  .catalog-card {
-    background: #181920;
-    border: 1px solid #23272f;
-    border-radius: 12px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    cursor: pointer;
-    transition:
-      transform 0.2s,
-      border-color 0.2s;
-    text-align: left;
-  }
-
-  .catalog-card:hover {
-    transform: translateY(-3px);
-    border-color: #5865f2;
-  }
-
-  .catalog-art-wrap {
-    height: 120px;
-    background: #111216;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid #202227;
-  }
-
-  .avatar-ring-mock {
-    position: relative;
-    width: 64px;
-    height: 64px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .avatar-inner-circle {
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    background: #272a33;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .avatar-overlay-deco {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    font-size: 26px;
-  }
-
-  .catalog-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .catalog-item-name {
-    font-size: 14px;
-    font-weight: 600;
-    color: #f3f4f6;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .catalog-price-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .brl-price {
-    font-size: 13px;
-    font-weight: 700;
-    color: #ffffff;
-  }
-
-  .catalog-discount {
+    color: #10b981;
     font-size: 11px;
     font-weight: 700;
-    color: #4ade80;
-  }
-
-  .zip-tag {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 13px;
-    font-weight: 700;
-    color: #34d399;
-  }
-
-  .shop-all-footer {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 32px 0 16px 0;
-    gap: 12px;
-  }
-
-  .there-is-more {
-    font-size: 14px;
-    color: #949ba4;
-  }
-
-  .shop-all-btn {
-    background: #5865f2;
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 700;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 32px;
     cursor: pointer;
   }
 
-  /* ZIP SHOP HERO */
-  .zip-shop-hero {
-    position: relative;
-    border-radius: 16px;
-    background: linear-gradient(135deg, #064e3b 0%, #0f172a 50%, #1e1b4b 100%);
-    border: 1px solid #10b981;
-    padding: 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  }
-
-  .zip-hero-content {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .zip-hero-heading {
-    font-size: 32px;
-    font-weight: 900;
-    color: #ffffff;
-    margin: 0;
-  }
-
-  .zip-hero-lead {
-    font-size: 14px;
-    color: #6ee7b7;
-    margin: 4px 0 0 0;
-  }
-
-  .go-quest-btn {
-    background: #10b981;
-    color: #022c22;
-    font-size: 13px;
-    font-weight: 800;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 20px;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
-  }
-
-  .zip-exclusives-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-  }
-
-  .zip-exclusive-card {
-    position: relative;
-    background: #0f172a;
-    border-color: #047857;
-  }
-
-  .exclusive-pill {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    font-size: 9px;
-    font-weight: 800;
-    background: rgba(16, 185, 129, 0.2);
-    border: 1px solid #10b981;
-    color: #34d399;
-    padding: 2px 6px;
-    border-radius: 4px;
-    letter-spacing: 0.5px;
-  }
-
-  .what-is-zip-banner {
-    background: #15102a;
-    border: 1px solid #3b2865;
-    border-radius: 14px;
-    padding: 24px 32px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .wiz-title {
-    font-size: 20px;
-    font-weight: 800;
-    color: #ffffff;
-    margin: 0 0 6px 0;
-  }
-
-  .wiz-desc {
-    font-size: 13px;
-    color: #cbd5e1;
-    margin: 0;
-  }
-
-  .wiz-desc a {
-    color: #34d399;
+  .get-more-zip-btn:hover {
     text-decoration: underline;
   }
 
-  /* GAME SHOPS */
-  .game-shop-header {
-    background: #181920;
-    border: 1px solid #23272f;
-    border-radius: 12px;
-    padding: 16px;
-  }
-
-  .game-selector-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .game-selector-label {
-    font-size: 14px;
-    font-weight: 700;
-    color: #f3f4f6;
-  }
-
-  .game-select-input {
-    background: #101115;
-    border: 1px solid #2b2d31;
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 600;
-    padding: 6px 14px;
-    border-radius: 6px;
-    cursor: pointer;
-  }
-
-  .game-item-card {
-    position: relative;
-  }
-
-  .in-game-tag {
-    font-size: 10px;
-    color: #949ba4;
-    text-transform: uppercase;
-    font-weight: 700;
-  }
-
-  .game-art-box {
-    height: 100px;
-    background: #111216;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .game-emoji {
-    font-size: 42px;
-  }
-
-  /* MODAL PREVIEW */
+  /* MODAL DE PROVADOR / PREVIEW */
   .preview-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 10000;
-    background: rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(4px);
+    z-index: 10005;
+    background: rgba(0, 0, 0, 0.82);
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
+    backdrop-filter: blur(8px);
   }
 
   .preview-modal {
-    position: relative;
     width: 100%;
-    max-width: 540px;
-    background: #181920;
-    border: 1px solid #2f333d;
+    max-width: 660px;
+    background: #111318;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 14px;
-    padding: 28px;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    position: relative;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
+    overflow: hidden;
   }
 
-  .close-modal-btn {
+  .preview-close-btn {
     position: absolute;
     top: 14px;
     right: 14px;
     background: transparent;
     border: none;
-    color: #949ba4;
+    color: #8b929a;
     font-size: 18px;
     cursor: pointer;
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
   }
 
-  .modal-body-layout {
-    display: flex;
-    gap: 24px;
-  }
-
-  .modal-left-preview {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .avatar-preview-stage {
-    position: relative;
-    width: 110px;
-    height: 110px;
-    border-radius: 50%;
-    background: #11141a;
-    border: 2px solid #23272f;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
-  }
-
-  .stage-logo-wrap {
-    width: 86px;
-    height: 86px;
-    border-radius: 50%;
-    background: radial-gradient(circle, #15221c 0%, #0a0d0c 100%);
-    border: 1.5px solid rgba(16, 185, 129, 0.4);
-    box-shadow: 0 0 16px rgba(16, 185, 129, 0.25), inset 0 0 12px rgba(16, 185, 129, 0.15);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-
-  .stage-deco-overlay {
-    position: absolute;
-    top: -6px;
-    right: -6px;
-    font-size: 38px;
-    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
-  }
-
-  .stage-hint {
-    font-size: 11px;
-    color: #949ba4;
-  }
-
-  .modal-right-info {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .item-type-tag {
-    font-size: 10px;
-    font-weight: 800;
-    color: #5865f2;
-    letter-spacing: 1px;
-  }
-
-  .modal-item-title {
-    font-size: 18px;
-    font-weight: 800;
+  .preview-close-btn:hover {
     color: #ffffff;
-    margin: 0;
+    background: rgba(255, 255, 255, 0.08);
   }
 
-  .modal-item-desc {
+  .preview-modal-content {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 20px;
+    padding: 24px;
+  }
+
+  .stage-avatar-fitting {
+    background: #090a0d;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .stage-tag {
+    font-size: 9px;
+    font-weight: 900;
+    color: #8b929a;
+    letter-spacing: 0.06em;
+  }
+
+  .avatar-fitting-wrap {
+    position: relative;
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .fitting-avatar-img {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .fitting-glow-overlay {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: pulseGlow 2s infinite ease-in-out;
+  }
+
+  .fitting-caption {
+    font-size: 11px;
+    color: #8b929a;
+    font-weight: 600;
+  }
+
+  .item-purchase-details {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    justify-content: center;
+  }
+
+  .category-pill {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+  }
+
+  .preview-item-title {
+    font-size: 18px;
+    font-weight: 900;
+    color: #ffffff;
+    margin: 2px 0 0 0;
+  }
+
+  .preview-item-sub {
     font-size: 12px;
-    color: #949ba4;
+    color: #10b981;
+    font-weight: 700;
+  }
+
+  .preview-item-desc {
+    font-size: 12px;
+    color: #94a3b8;
     line-height: 1.5;
     margin: 0;
   }
 
-  .modal-price-block {
-    margin: 10px 0;
-  }
-
-  .modal-zip-price {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .modal-zip-val {
-    font-size: 20px;
-    font-weight: 900;
-    color: #34d399;
-  }
-
-  .modal-brl-price {
-    font-size: 20px;
-    font-weight: 900;
-    color: #ffffff;
-  }
-
-  .modal-actions-col {
+  .price-choice-container {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    margin-top: 8px;
   }
 
-  .buy-zip-btn {
-    background: #10b981;
-    color: #022c22;
-    font-size: 14px;
-    font-weight: 800;
+  .action-buy-btn {
     border: none;
-    border-radius: 8px;
-    padding: 10px;
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 13px;
+    font-weight: 800;
     cursor: pointer;
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    transition: all 0.15s ease;
+  }
+
+  .zip-buy-btn {
+    background: #10b981;
+    color: #000000;
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.3);
+  }
+
+  .zip-buy-btn:hover {
+    background: #34d399;
+  }
+
+  .money-buy-btn {
+    background: #1e222a;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.1);
     justify-content: center;
-    gap: 6px;
   }
 
-  .buy-real-btn {
-    background: #5865f2;
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 700;
-    border: none;
+  .money-buy-btn:hover {
+    background: #252b35;
+  }
+
+  .cost-badge {
+    background: rgba(0, 0, 0, 0.25);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .purchase-success-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.3);
     border-radius: 8px;
-    padding: 10px;
-    cursor: pointer;
+    padding: 12px 14px;
+    color: #10b981;
+    font-size: 12px;
   }
 
-  .gift-btn {
-    background: #2b2d31;
-    color: #ffffff;
-    font-size: 13px;
-    font-weight: 600;
-    border: none;
-    border-radius: 8px;
-    padding: 8px;
-    cursor: pointer;
+  .success-icon {
+    font-size: 20px;
+    font-weight: 900;
   }
 
-  .purchase-success-alert {
-    background: rgba(16, 185, 129, 0.2);
-    border: 1px solid #10b981;
-    color: #34d399;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 10px;
-    border-radius: 6px;
-    text-align: center;
+  @keyframes pulseGlow {
+    0%, 100% {
+      opacity: 0.7;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.04);
+    }
   }
 </style>
