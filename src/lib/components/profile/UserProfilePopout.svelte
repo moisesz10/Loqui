@@ -99,6 +99,16 @@
         </button>
 
         <button
+          class="popout-menu-item"
+          onclick={() => {
+            appState.toggleUserPopout(false);
+            appState.selectHome('quests');
+          }}
+        >
+          <span class="menu-label">Conquistas</span>
+        </button>
+
+        <button
           class="popout-menu-item has-submenu"
           class:active-sub={appState.userPopoutSubmenu === 'status'}
           onclick={() =>

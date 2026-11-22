@@ -336,7 +336,7 @@
   }
 
   .server-header {
-    height: 48px;
+    height: 56px;
     padding: 0 16px;
     display: flex;
     align-items: center;

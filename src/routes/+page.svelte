@@ -15,6 +15,7 @@
   import VoiceRoomStage from '$lib/components/voice/VoiceRoomStage.svelte';
   import FloatingVoiceHUD from '$lib/components/voice/FloatingVoiceHUD.svelte';
   import AchievementToast from '$lib/components/achievements/AchievementToast.svelte';
+  import AchievementsPanel from '$lib/components/achievements/AchievementsPanel.svelte';
   import TopHeaderBar from '$lib/components/navigation/TopHeaderBar.svelte';
   import FriendsView from '$lib/components/friends/FriendsView.svelte';
   import AudioCalibrationModal from '$lib/components/modals/AudioCalibrationModal.svelte';
@@ -42,6 +43,8 @@
       <ChannelSidebar />
       {#if appState.activeServerId === 'home' && appState.homeTab === 'friends'}
         <FriendsView />
+      {:else if appState.activeServerId === 'home' && appState.homeTab === 'quests'}
+        <AchievementsPanel />
       {:else if appState.activeChannel?.type === 'voice'}
         <VoiceRoomStage />
       {:else}

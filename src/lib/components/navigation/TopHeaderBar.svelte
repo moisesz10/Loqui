@@ -82,7 +82,7 @@
     >
       <div class="brand-squircle {currentAppIcon.extraClass || ''}" style={currentAppIcon.bgStyle}>
         <LoquiLogo
-          size={30}
+          size={34}
           color={currentAppIcon.logoColor || '#ffffff'}
           glow={currentAppIcon.glow ?? true}
         />
@@ -92,7 +92,7 @@
     <!-- Divisor vertical discreto -->
     <div class="top-nav-cluster-separator"></div>
 
-    <!-- NAVEGAÇÃO HORIZONTAL NO TOPO DO APP (FOCO EM COMUNICAÇÃO) -->
+    <!-- NAVEGAÇÃO HORIZONTAL NO TOPO DO APP -->
     <nav class="top-main-nav-links" aria-label="Navegação Principal do Loqui">
       <!-- 👥 Amigos -->
       <button
@@ -101,7 +101,7 @@
         class:active={appState.activeServerId === 'home' && appState.homeTab === 'friends'}
         onclick={() => appState.selectHome('friends')}
       >
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
           <circle cx="9" cy="7" r="4" />
           <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
@@ -117,10 +117,24 @@
         class:active={appState.activeServerId === 'home' && appState.homeTab === 'dms'}
         onclick={() => appState.selectHome('dms')}
       >
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
         <span>Mensagens Diretas</span>
+      </button>
+
+      <!-- 🏆 Conquistas -->
+      <button
+        type="button"
+        class="top-nav-link"
+        class:active={appState.activeServerId === 'home' && appState.homeTab === 'quests'}
+        onclick={() => appState.selectHome('quests')}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="8" r="7" />
+          <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
+        </svg>
+        <span>Conquistas</span>
       </button>
 
       <!-- 🛡️ Dropdown de Servidores -->
@@ -269,26 +283,26 @@
 
 <style>
   .loqui-top-header {
-    height: 70px;
+    height: 86px;
     width: 100%;
     background-color: #080023;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(172, 145, 255, 0.16);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 24px;
+    padding: 0 28px;
     flex-shrink: 0;
     user-select: none;
     z-index: 1000;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
-    gap: 16px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.72);
+    gap: 20px;
   }
 
   /* 1. CLUSTER ESQUERDA: MARCA & NAVEGAÇÃO PRINCIPAL */
   .top-nav-primary-cluster {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 18px;
     flex-shrink: 0;
   }
 
@@ -303,40 +317,40 @@
   }
 
   .brand-squircle {
-    width: 44px;
-    height: 44px;
+    width: 52px;
+    height: 52px;
     background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
-    border-radius: 13px;
+    border-radius: 15px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 20px rgba(142, 111, 255, 0.45);
+    box-shadow: 0 0 22px rgba(142, 111, 255, 0.45);
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .top-brand-icon-btn:hover .brand-squircle {
     transform: scale(1.05);
-    box-shadow: 0 0 24px rgba(142, 111, 255, 0.7);
+    box-shadow: 0 0 26px rgba(142, 111, 255, 0.7);
   }
 
   /* Navegação Horizontal no Topo */
   .top-main-nav-links {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
   }
 
   .top-nav-link {
     background: transparent;
-    border: none;
+    border: 1px solid transparent;
     color: #babcd8;
-    font-size: 14.5px;
+    font-size: 15.5px;
     font-weight: 600;
-    padding: 9px 15px;
-    border-radius: 10px;
+    padding: 11px 18px;
+    border-radius: 12px;
     display: flex;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
@@ -502,22 +516,22 @@
   }
 
   .top-search-container {
-    width: 250px;
+    width: 280px;
     flex-shrink: 0;
   }
 
   .top-search-input-mock {
     width: 100%;
-    height: 38px;
-    background: #11141c;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-    padding: 0 12px;
+    height: 44px;
+    background: rgba(237, 237, 237, 0.06);
+    border: 1px solid rgba(172, 145, 255, 0.18);
+    border-radius: 10px;
+    padding: 0 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     color: #babcd8;
-    font-size: 13px;
+    font-size: 13.5px;
     cursor: pointer;
     transition: all 0.15s ease;
   }

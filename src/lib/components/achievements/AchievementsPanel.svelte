@@ -213,14 +213,16 @@
 
 <style>
   .achievements-panel-wrap {
+    flex: 1;
+    height: 100%;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 20px;
-    padding: 24px;
+    padding: 28px 32px;
     background: #080023;
-    min-height: 100%;
     color: #ededed;
-    font-family: 'Inter', -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
   }
 
   /* Summary Hero Card */

@@ -121,8 +121,8 @@
   }
 
   .chat-header {
-    height: 48px;
-    padding: 0 16px;
+    height: 56px;
+    padding: 0 20px;
     display: flex;
     align-items: center;
     justify-content: space-between;
