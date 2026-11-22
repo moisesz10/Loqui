@@ -109,7 +109,7 @@
         </div>
 
         <h2 class="showcase-headline">
-          Jogue sem perder <span class="text-color-lime">desempenho</span> na sua máquina.
+          Comunicação <span class="text-color-lime">instantânea</span>, leve e sem distrações.
         </h2>
       </div>
 
@@ -154,8 +154,8 @@
         </h1>
         <p class="panel-subtitle">
           {mode === 'login'
-            ? 'Acesse o Loqui com suas credenciais de jogador ou administrador.'
-            : 'Configure sua identidade gamer no Loqui em segundos.'}
+            ? 'Acesse o Loqui com seu usuário ou e-mail.'
+            : 'Configure sua conta no Loqui em segundos.'}
         </p>
       </div>
 
