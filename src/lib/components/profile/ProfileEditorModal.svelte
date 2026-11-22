@@ -6,7 +6,9 @@
   let editCustomStatus = $state(appState.currentUser.customStatus || '');
   let editBio = $state(appState.currentUser.bio || '');
   let editBannerColor = $state(appState.currentUser.bannerColor || '#150d38');
+  let editAvatarUrl = $state(appState.currentUser.avatarUrl || '/loqui-logo.svg');
   let editStatus = $state<UserStatus>(appState.currentUser.status || 'online');
+  let fileInputEl = $state<HTMLInputElement | null>(null);
 
   const presetColors = [
     '#150d38',
@@ -24,16 +26,41 @@
     { id: 'offline', label: 'Invisível', dotClass: 'offline' },
   ];
 
-  // Sincroniza sempre que o modal abrir
   $effect(() => {
     if (appState.isProfileEditorOpen) {
       editDisplayName = appState.currentUser.displayName || '';
       editCustomStatus = appState.currentUser.customStatus || '';
       editBio = appState.currentUser.bio || '';
       editBannerColor = appState.currentUser.bannerColor || '#150d38';
+      editAvatarUrl = appState.currentUser.avatarUrl || '/loqui-logo.svg';
       editStatus = appState.currentUser.status || 'online';
     }
   });
+
+  function triggerPhotoPicker() {
+    fileInputEl?.click();
+  }
+
+  function handleAvatarFileChange(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        editAvatarUrl = reader.result;
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleRemovePhoto() {
+    editAvatarUrl = '/loqui-logo.svg';
+    if (fileInputEl) {
+      fileInputEl.value = '';
+    }
+  }
 
   function handleSave(e: Event) {
     e.preventDefault();
@@ -42,6 +69,7 @@
       customStatus: editCustomStatus.trim(),
       bio: editBio.trim(),
       bannerColor: editBannerColor,
+      avatarUrl: editAvatarUrl,
     });
     appState.setUserStatus(editStatus);
     appState.closeProfileEditor();
@@ -69,14 +97,22 @@
           <div class="preview-banner" style="background: {editBannerColor};"></div>
 
           <div class="preview-body">
-            <div class="preview-avatar-wrap">
+            <button
+              type="button"
+              class="preview-avatar-wrap"
+              onclick={triggerPhotoPicker}
+              title="Clique para trocar a foto de perfil"
+            >
               <img
-                src={appState.currentUser.avatarUrl}
+                src={editAvatarUrl}
                 alt={editDisplayName || appState.currentUser.username}
                 class="preview-avatar-img"
               />
+              <div class="avatar-hover-overlay">
+                <span>Foto</span>
+              </div>
               <span class="preview-status-dot {editStatus}"></span>
-            </div>
+            </button>
 
             <div class="preview-identity">
               <h3 class="preview-display-name">
@@ -107,7 +143,7 @@
           <div>
             <h2 class="pane-title">Editar Perfil</h2>
             <p class="pane-subtitle">
-              Personalize sua identidade nas conversas e canais de voz.
+              Personalize sua foto, nome e disponibilidade nas conversas.
             </p>
           </div>
           <button
@@ -121,6 +157,29 @@
         </div>
 
         <form class="clean-profile-form" onsubmit={handleSave} autocomplete="off">
+          <!-- Upload de Foto de Perfil -->
+          <div class="field-group">
+            <span class="field-label">FOTO DE PERFIL</span>
+            <div class="photo-upload-bar">
+              <img src={editAvatarUrl} alt="Foto atual" class="photo-mini-thumb" />
+              <input
+                bind:this={fileInputEl}
+                type="file"
+                accept="image/*"
+                class="hidden-file-input"
+                onchange={handleAvatarFileChange}
+              />
+              <button type="button" class="btn-upload-photo" onclick={triggerPhotoPicker}>
+                Escolher Foto
+              </button>
+              {#if editAvatarUrl !== '/loqui-logo.svg'}
+                <button type="button" class="btn-remove-photo" onclick={handleRemovePhoto}>
+                  Remover
+                </button>
+              {/if}
+            </div>
+          </div>
+
           <div class="form-grid-row">
             <div class="field-group">
               <label class="field-label" for="prof-display-name">NOME DE EXIBIÇÃO</label>
@@ -197,7 +256,7 @@
               <textarea
                 id="prof-bio"
                 class="clean-textarea"
-                rows="3"
+                rows="2"
                 maxlength="190"
                 bind:value={editBio}
               ></textarea>
@@ -228,7 +287,7 @@
     inset: 0;
     background: rgba(5, 0, 18, 0.78);
     backdrop-filter: blur(10px);
-    z-index: 1000;
+    z-index: 1500;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -263,7 +322,7 @@
 
   .profile-studio-shell {
     width: 100%;
-    max-width: 820px;
+    max-width: 840px;
     display: grid;
     grid-template-columns: 300px 1fr;
     background: rgba(13, 10, 33, 0.96);
@@ -320,12 +379,15 @@
 
   .preview-avatar-wrap {
     position: relative;
-    width: 68px;
-    height: 68px;
-    margin-top: -34px;
+    width: 72px;
+    height: 72px;
+    margin-top: -36px;
     border-radius: 50%;
     background: #080023;
     padding: 4px;
+    border: none;
+    cursor: pointer;
+    overflow: visible;
   }
 
   .preview-avatar-img {
@@ -333,6 +395,26 @@
     height: 100%;
     border-radius: 50%;
     object-fit: cover;
+    display: block;
+  }
+
+  .avatar-hover-overlay {
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background: rgba(8, 0, 35, 0.72);
+    color: #ededed;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .preview-avatar-wrap:hover .avatar-hover-overlay {
+    opacity: 1;
   }
 
   .preview-status-dot {
@@ -421,11 +503,11 @@
 
   /* COLUNA DIREITA: FORMULÁRIO */
   .profile-form-pane {
-    padding: 32px 36px;
+    padding: 30px 36px;
     background: #0d0a21;
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: 20px;
   }
 
   .form-pane-header {
@@ -472,7 +554,62 @@
   .clean-profile-form {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
+  }
+
+  /* Upload de Foto */
+  .photo-upload-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .photo-mini-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid rgba(172, 145, 255, 0.35);
+    background: #080023;
+  }
+
+  .hidden-file-input {
+    display: none;
+  }
+
+  .btn-upload-photo {
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: rgba(142, 111, 255, 0.14);
+    border: 1px solid rgba(172, 145, 255, 0.35);
+    color: #ededed;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-upload-photo:hover {
+    background: rgba(142, 111, 255, 0.25);
+    border-color: #ac91ff;
+  }
+
+  .btn-remove-photo {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #f87171;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-remove-photo:hover {
+    background: rgba(239, 68, 68, 0.14);
   }
 
   .form-grid-row {
@@ -620,8 +757,8 @@
     align-items: center;
     justify-content: flex-end;
     gap: 12px;
-    margin-top: 6px;
-    padding-top: 16px;
+    margin-top: 4px;
+    padding-top: 14px;
     border-top: 1px solid rgba(172, 145, 255, 0.12);
   }
 

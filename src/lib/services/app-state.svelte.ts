@@ -100,6 +100,8 @@ class AppStateManager {
   isSettingsOpen = $state<boolean>(false);
   activeSettingsTab = $state<
     | 'account'
+    | 'security'
+    | 'privacy'
     | 'voice'
     | 'appearance'
     | 'accessibility'
@@ -111,7 +113,7 @@ class AppStateManager {
     | 'registered-games'
     | 'activity-privacy'
     | 'connections'
-  >('voice');
+  >('account');
   isCreateChannelOpen = $state<boolean>(false);
   createChannelType = $state<'text' | 'voice'>('text');
   isCreateServerOpen = $state<boolean>(false);
@@ -614,6 +616,8 @@ class AppStateManager {
   openSettings(
     tab:
       | 'account'
+      | 'security'
+      | 'privacy'
       | 'voice'
       | 'appearance'
       | 'accessibility'
@@ -624,7 +628,7 @@ class AppStateManager {
       | 'language'
       | 'registered-games'
       | 'activity-privacy'
-      | 'connections' = 'voice',
+      | 'connections' = 'account',
   ): void {
     this.activeSettingsTab = tab;
     this.isSettingsOpen = true;
@@ -633,6 +637,8 @@ class AppStateManager {
   setSettingsTab(
     tab:
       | 'account'
+      | 'security'
+      | 'privacy'
       | 'voice'
       | 'appearance'
       | 'accessibility'
@@ -709,7 +715,17 @@ class AppStateManager {
       ...this.currentUser,
       ...updates,
     };
+    this.servers = this.servers.map((srv) => ({
+      ...srv,
+      members: srv.members.map((m) => (m.id === this.currentUser.id ? { ...m, ...this.currentUser } : m)),
+    }));
     persistenceService.saveUserProfile(this.currentUser);
+    persistenceService.saveServers(this.servers);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('loqui_auth_session', JSON.stringify(this.currentUser));
+      } catch {}
+    }
   }
 
   openCreateChannel(type: 'text' | 'voice' = 'text'): void {

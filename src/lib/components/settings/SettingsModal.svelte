@@ -9,21 +9,110 @@
   let micVolumeMeter = $state(0);
   let testIntervalId: number | null = null;
 
+  // Minha Conta
+  let accUsername = $state(appState.currentUser.username || '');
+  let accEmail = $state('moises@loqui.gg');
+  let accPhone = $state('');
+  let accountFeedback = $state('');
+
+  // Senha & Segurança
+  let currentPassword = $state('');
+  let newPassword = $state('');
+  let confirmNewPassword = $state('');
+  let twoFactorEnabled = $state(true);
+  let securityFeedback = $state('');
+
+  // Privacidade & Dados
+  let allowServerDMs = $state(true);
+  let spamFilterEnabled = $state(true);
+  let showOnlineActivity = $state(true);
+  let friendRequestPolicy = $state<'all' | 'friends-of-friends' | 'server-members'>('all');
+
+  // Notificações
   let desktopNotifications = $state(true);
   let voiceJoinLeaveSounds = $state(true);
   let messageAlerts = $state(true);
+  let doNotDisturbFullscreen = $state(true);
 
-  const navTabs = [
-    { id: 'account', label: 'Minha Conta' },
-    { id: 'voice', label: 'Voz & Áudio' },
-    { id: 'appearance', label: 'Aparência' },
-    { id: 'keybinds', label: 'Atalhos' },
-    { id: 'notifications', label: 'Notificações' },
+  // Idioma & Sistema
+  let appLanguage = $state<'pt-BR' | 'en-US' | 'es-ES'>('pt-BR');
+  let timeFormat = $state<'24h' | '12h'>('24h');
+  let hardwareAcceleration = $state(true);
+  let startWithSystem = $state(false);
+
+  const navSections = [
+    {
+      group: 'CONTA & PRIVACIDADE',
+      items: [
+        { id: 'account', label: 'Minha Conta' },
+        { id: 'security', label: 'Senha & Segurança' },
+        { id: 'privacy', label: 'Privacidade & Dados' },
+      ],
+    },
+    {
+      group: 'APLICATIVO',
+      items: [
+        { id: 'voice', label: 'Voz & Áudio' },
+        { id: 'notifications', label: 'Notificações' },
+        { id: 'appearance', label: 'Aparência' },
+        { id: 'keybinds', label: 'Atalhos' },
+        { id: 'language', label: 'Idioma & Sistema' },
+      ],
+    },
   ] as const;
 
+  const allTabIds = navSections.flatMap((g) => g.items.map((i) => i.id));
+
   let currentTab = $derived(
-    navTabs.some((t) => t.id === appState.activeSettingsTab) ? appState.activeSettingsTab : 'voice',
+    allTabIds.includes(appState.activeSettingsTab as (typeof allTabIds)[number])
+      ? appState.activeSettingsTab
+      : 'account',
   );
+
+  $effect(() => {
+    if (appState.isSettingsOpen) {
+      accUsername = appState.currentUser.username || '';
+      accountFeedback = '';
+      securityFeedback = '';
+    }
+  });
+
+  function handleSaveAccount(e: Event) {
+    e.preventDefault();
+    const cleanUser = accUsername.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+    if (!cleanUser) return;
+    appState.updateProfile({
+      username: cleanUser,
+    });
+    accUsername = cleanUser;
+    accountFeedback = 'Dados da conta atualizados com sucesso.';
+    setTimeout(() => {
+      accountFeedback = '';
+    }, 3000);
+  }
+
+  function handleSavePassword(e: Event) {
+    e.preventDefault();
+    if (!currentPassword || !newPassword) {
+      securityFeedback = 'Preencha sua senha atual e a nova senha.';
+      return;
+    }
+    if (newPassword.length < 4) {
+      securityFeedback = 'A nova senha deve ter pelo menos 4 caracteres.';
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      securityFeedback = 'A confirmação da nova senha não coincide.';
+      return;
+    }
+    currentPassword = '';
+    newPassword = '';
+    confirmNewPassword = '';
+    securityFeedback = 'Senha alterada com sucesso.';
+    setTimeout(() => {
+      securityFeedback = '';
+    }, 3000);
+  }
 
   function handleKeyCapture(event: KeyboardEvent) {
     if (event.key === 'Escape') {
@@ -89,22 +178,25 @@
       aria-modal="true"
       aria-label="Configurações"
     >
-      <!-- COLUNA ESQUERDA: NAVEGAÇÃO LIMPA -->
+      <!-- COLUNA ESQUERDA: NAVEGAÇÃO PADRÃO LIMPA -->
       <aside class="settings-nav-pane">
-        <span class="nav-eyebrow">CONFIGURAÇÕES</span>
-
-        <nav class="nav-list">
-          {#each navTabs as tab (tab.id)}
-            <button
-              type="button"
-              class="nav-btn"
-              class:active={currentTab === tab.id}
-              onclick={() => appState.setSettingsTab(tab.id)}
-            >
-              <span>{tab.label}</span>
-            </button>
-          {/each}
-        </nav>
+        {#each navSections as section (section.group)}
+          <div class="nav-group">
+            <span class="nav-eyebrow">{section.group}</span>
+            <nav class="nav-list">
+              {#each section.items as tab (tab.id)}
+                <button
+                  type="button"
+                  class="nav-btn"
+                  class:active={currentTab === tab.id}
+                  onclick={() => appState.setSettingsTab(tab.id)}
+                >
+                  <span>{tab.label}</span>
+                </button>
+              {/each}
+            </nav>
+          </div>
+        {/each}
 
         <div class="nav-bottom">
           <button
@@ -126,10 +218,19 @@
           <div>
             {#if currentTab === 'account'}
               <h2 class="pane-title">Minha Conta</h2>
-              <p class="pane-subtitle">Gerencie suas informações de acesso e perfil no Loqui.</p>
+              <p class="pane-subtitle">Gerencie suas credenciais de identificação, e-mail e telefone.</p>
+            {:else if currentTab === 'security'}
+              <h2 class="pane-title">Senha & Segurança</h2>
+              <p class="pane-subtitle">Atualize sua senha de acesso e proteção em duas etapas.</p>
+            {:else if currentTab === 'privacy'}
+              <h2 class="pane-title">Privacidade & Dados</h2>
+              <p class="pane-subtitle">Controle quem pode enviar mensagens e solicitações para você.</p>
             {:else if currentTab === 'voice'}
               <h2 class="pane-title">Voz & Áudio</h2>
               <p class="pane-subtitle">Calibre seu microfone, saída de áudio e isolamento vocal.</p>
+            {:else if currentTab === 'notifications'}
+              <h2 class="pane-title">Notificações</h2>
+              <p class="pane-subtitle">Controle alertas sonoros e avisos na área de trabalho.</p>
             {:else if currentTab === 'appearance'}
               <h2 class="pane-title">Aparência</h2>
               <p class="pane-subtitle">Personalize o tema visual e o ícone do aplicativo.</p>
@@ -137,8 +238,8 @@
               <h2 class="pane-title">Atalhos de Teclado</h2>
               <p class="pane-subtitle">Configure teclas rápidas para comunicação durante o jogo.</p>
             {:else}
-              <h2 class="pane-title">Notificações</h2>
-              <p class="pane-subtitle">Controle alertas sonoros e avisos de mensagens.</p>
+              <h2 class="pane-title">Idioma & Sistema</h2>
+              <p class="pane-subtitle">Preferências de idioma, formato de hora e desempenho do sistema.</p>
             {/if}
           </div>
 
@@ -154,47 +255,241 @@
 
         <div class="pane-scroll-body">
           {#if currentTab === 'account'}
-            <!-- ABA: MINHA CONTA -->
-            <div class="clean-card border_component account-summary-card">
-              <div class="account-user-row">
-                <img
-                  src={appState.currentUser.avatarUrl}
-                  alt={appState.currentUser.displayName}
-                  class="account-avatar"
-                />
-                <div class="account-meta">
-                  <h3 class="account-display-name">{appState.currentUser.displayName}</h3>
-                  <span class="account-handle">@{appState.currentUser.username}</span>
+            <!-- ABA 1: MINHA CONTA (Sem botão Editar Perfil; dados padrão de conta) -->
+            <form class="clean-form-stack" onsubmit={handleSaveAccount} autocomplete="off">
+              <div class="form-grid-row">
+                <div class="field-group">
+                  <label class="field-label" for="acc-username">NOME DE USUÁRIO</label>
+                  <div class="input-box">
+                    <span class="input-prefix">@</span>
+                    <input
+                      id="acc-username"
+                      type="text"
+                      class="clean-input"
+                      bind:value={accUsername}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="acc-email">E-MAIL DA CONTA</label>
+                  <div class="input-box">
+                    <input
+                      id="acc-email"
+                      type="email"
+                      class="clean-input"
+                      bind:value={accEmail}
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="acc-phone">TELEFONE DE RECUPERAÇÃO (OPCIONAL)</label>
+                <div class="input-box">
+                  <input
+                    id="acc-phone"
+                    type="tel"
+                    class="clean-input"
+                    bind:value={accPhone}
+                  />
+                </div>
+              </div>
+
+              {#if accountFeedback}
+                <div class="feedback-pill">{accountFeedback}</div>
+              {/if}
+
+              <div class="row-actions-end">
+                <button type="submit" class="btn-primary-orchid">
+                  Salvar Dados da Conta
+                </button>
+              </div>
+            </form>
+
+            <div class="clean-card border_component">
+              <div class="card-split-row">
+                <div>
+                  <h4 class="card-heading">Encerrar Sessão Atual</h4>
+                  <p class="card-sub">Desconecta sua conta deste dispositivo com segurança.</p>
                 </div>
                 <button
                   type="button"
-                  class="btn-primary-orchid"
+                  class="btn-danger-outline"
                   onclick={() => {
                     appState.closeSettings();
-                    appState.openProfileEditor();
+                    appState.logout();
                   }}
                 >
-                  Editar Perfil
+                  Desconectar
+                </button>
+              </div>
+            </div>
+
+          {:else if currentTab === 'security'}
+            <!-- ABA 2: SENHA & SEGURANÇA -->
+            <form class="clean-form-stack" onsubmit={handleSavePassword} autocomplete="off">
+              <div class="field-group">
+                <label class="field-label" for="sec-current-pass">SENHA ATUAL</label>
+                <div class="input-box">
+                  <input
+                    id="sec-current-pass"
+                    type="password"
+                    class="clean-input"
+                    bind:value={currentPassword}
+                  />
+                </div>
+              </div>
+
+              <div class="form-grid-row">
+                <div class="field-group">
+                  <label class="field-label" for="sec-new-pass">NOVA SENHA</label>
+                  <div class="input-box">
+                    <input
+                      id="sec-new-pass"
+                      type="password"
+                      class="clean-input"
+                      bind:value={newPassword}
+                    />
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="sec-confirm-pass">CONFIRMAR NOVA SENHA</label>
+                  <div class="input-box">
+                    <input
+                      id="sec-confirm-pass"
+                      type="password"
+                      class="clean-input"
+                      bind:value={confirmNewPassword}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {#if securityFeedback}
+                <div class="feedback-pill">{securityFeedback}</div>
+              {/if}
+
+              <div class="row-actions-end">
+                <button type="submit" class="btn-primary-orchid">
+                  Atualizar Senha
+                </button>
+              </div>
+            </form>
+
+            <div class="toggles-stack">
+              <div class="toggle-row">
+                <div>
+                  <span class="toggle-title">Autenticação em Duas Etapas (2FA)</span>
+                  <span class="toggle-desc">Protege sua conta exigindo confirmação extra em novos logins.</span>
+                </div>
+                <button
+                  type="button"
+                  class="orchid-switch"
+                  class:active={twoFactorEnabled}
+                  onclick={() => (twoFactorEnabled = !twoFactorEnabled)}
+                  role="switch"
+                  aria-checked={twoFactorEnabled}
+                  aria-label="Autenticação em Duas Etapas"
+                >
+                  <span class="switch-dot"></span>
+                </button>
+              </div>
+            </div>
+
+          {:else if currentTab === 'privacy'}
+            <!-- ABA 3: PRIVACIDADE & DADOS -->
+            <div class="field-group">
+              <span class="field-label">QUEM PODE ME ENVIAR PEDIDOS DE AMIZADE</span>
+              <div class="theme-cards-grid">
+                <button
+                  type="button"
+                  class="mode-choice-btn"
+                  class:active={friendRequestPolicy === 'all'}
+                  onclick={() => (friendRequestPolicy = 'all')}
+                >
+                  Todos
+                </button>
+                <button
+                  type="button"
+                  class="mode-choice-btn"
+                  class:active={friendRequestPolicy === 'friends-of-friends'}
+                  onclick={() => (friendRequestPolicy = 'friends-of-friends')}
+                >
+                  Amigos em Comum
+                </button>
+                <button
+                  type="button"
+                  class="mode-choice-btn"
+                  class:active={friendRequestPolicy === 'server-members'}
+                  onclick={() => (friendRequestPolicy = 'server-members')}
+                >
+                  Membros do Servidor
+                </button>
+              </div>
+            </div>
+
+            <div class="toggles-stack">
+              <div class="toggle-row">
+                <div>
+                  <span class="toggle-title">Mensagens Diretas de Servidores</span>
+                  <span class="toggle-desc">Permite que membros do mesmo servidor enviem mensagens diretas para você.</span>
+                </div>
+                <button
+                  type="button"
+                  class="orchid-switch"
+                  class:active={allowServerDMs}
+                  onclick={() => (allowServerDMs = !allowServerDMs)}
+                  role="switch"
+                  aria-checked={allowServerDMs}
+                  aria-label="Mensagens Diretas de Servidores"
+                >
+                  <span class="switch-dot"></span>
                 </button>
               </div>
 
-              <div class="account-fields-grid">
-                <div class="info-item">
-                  <span class="info-label">USUÁRIO</span>
-                  <span class="info-value">@{appState.currentUser.username}</span>
+              <div class="toggle-row">
+                <div>
+                  <span class="toggle-title">Filtro Automático de Spam</span>
+                  <span class="toggle-desc">Filtra mensagens suspeitas ou links desconhecidos em conversas diretas.</span>
                 </div>
-                <div class="info-item">
-                  <span class="info-label">NOME DE EXIBIÇÃO</span>
-                  <span class="info-value">{appState.currentUser.displayName}</span>
+                <button
+                  type="button"
+                  class="orchid-switch"
+                  class:active={spamFilterEnabled}
+                  onclick={() => (spamFilterEnabled = !spamFilterEnabled)}
+                  role="switch"
+                  aria-checked={spamFilterEnabled}
+                  aria-label="Filtro Automático de Spam"
+                >
+                  <span class="switch-dot"></span>
+                </button>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <span class="toggle-title">Exibir Status de Atividade</span>
+                  <span class="toggle-desc">Mostra para seus amigos quando você está ativo em salas de voz.</span>
                 </div>
-                <div class="info-item">
-                  <span class="info-label">STATUS ATUAL</span>
-                  <span class="info-value">{appState.currentUser.customStatus || 'Online'}</span>
-                </div>
+                <button
+                  type="button"
+                  class="orchid-switch"
+                  class:active={showOnlineActivity}
+                  onclick={() => (showOnlineActivity = !showOnlineActivity)}
+                  role="switch"
+                  aria-checked={showOnlineActivity}
+                  aria-label="Exibir Status de Atividade"
+                >
+                  <span class="switch-dot"></span>
+                </button>
               </div>
             </div>
+
           {:else if currentTab === 'voice'}
-            <!-- ABA: VOZ & ÁUDIO -->
+            <!-- ABA 4: VOZ & ÁUDIO -->
             <div class="form-grid-row">
               <div class="field-group">
                 <label class="field-label" for="input-device">DISPOSITIVO DE ENTRADA</label>
@@ -255,7 +550,6 @@
               </div>
             </div>
 
-            <!-- Teste de Microfone -->
             <div class="clean-card border_component mic-test-card">
               <div class="mic-test-top">
                 <div>
@@ -271,7 +565,6 @@
               </div>
             </div>
 
-            <!-- Modo de Captura -->
             <div class="field-group">
               <span class="field-label">MODO DE CAPTURA DE VOZ</span>
               <div class="mode-pills-grid">
@@ -294,14 +587,11 @@
               </div>
             </div>
 
-            <!-- Toggles de Processamento de Áudio -->
             <div class="toggles-stack">
               <div class="toggle-row">
                 <div>
                   <span class="toggle-title">Supressão de Ruído</span>
-                  <span class="toggle-desc">
-                    Remove ruídos de teclado e ventiladores da sua voz.
-                  </span>
+                  <span class="toggle-desc">Remove ruídos de teclado e ventiladores da sua voz.</span>
                 </div>
                 <button
                   type="button"
@@ -319,9 +609,7 @@
               <div class="toggle-row">
                 <div>
                   <span class="toggle-title">Cancelamento de Eco</span>
-                  <span class="toggle-desc">
-                    Evita retorno de áudio em caixas de som ou headsets abertos.
-                  </span>
+                  <span class="toggle-desc">Evita retorno de áudio em caixas de som ou headsets abertos.</span>
                 </div>
                 <button
                   type="button"
@@ -354,16 +642,92 @@
                 </button>
               </div>
             </div>
+
+          {:else if currentTab === 'notifications'}
+            <!-- ABA 5: NOTIFICAÇÕES -->
+            <div class="toggles-stack">
+              <div class="toggle-row">
+                <div>
+                  <span class="toggle-title">Notificações na Área de Trabalho</span>
+                  <span class="toggle-desc">Exibe avisos quando você receber novas mensagens diretas.</span>
+                </div>
+                <button
+                  type="button"
+                  class="orchid-switch"
+                  class:active={desktopNotifications}
+                  onclick={() => (desktopNotifications = !desktopNotifications)}
+                  role="switch"
+                  aria-checked={desktopNotifications}
+                  aria-label="Notificações na Área de Trabalho"
+                >
+                  <span class="switch-dot"></span>
+                </button>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <span class="toggle-title">Alertas de Mensagens nos Canais</span>
+                  <span class="toggle-desc">Destaca canais com novas mensagens não lidas.</span>
+                </div>
+                <button
+                  type="button"
+                  class="orchid-switch"
+                  class:active={messageAlerts}
+                  onclick={() => (messageAlerts = !messageAlerts)}
+                  role="switch"
+                  aria-checked={messageAlerts}
+                  aria-label="Alertas de Mensagens"
+                >
+                  <span class="switch-dot"></span>
+                </button>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <span class="toggle-title">Avisos de Sala de Voz</span>
+                  <span class="toggle-desc">Indica quando participantes entram ou saem da sua sala de voz.</span>
+                </div>
+                <button
+                  type="button"
+                  class="orchid-switch"
+                  class:active={voiceJoinLeaveSounds}
+                  onclick={() => (voiceJoinLeaveSounds = !voiceJoinLeaveSounds)}
+                  role="switch"
+                  aria-checked={voiceJoinLeaveSounds}
+                  aria-label="Avisos de Sala de Voz"
+                >
+                  <span class="switch-dot"></span>
+                </button>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <span class="toggle-title">Silenciar Durante Jogos em Tela Cheia</span>
+                  <span class="toggle-desc">Oculta pop-ups visuais enquanto você estiver jogando.</span>
+                </div>
+                <button
+                  type="button"
+                  class="orchid-switch"
+                  class:active={doNotDisturbFullscreen}
+                  onclick={() => (doNotDisturbFullscreen = !doNotDisturbFullscreen)}
+                  role="switch"
+                  aria-checked={doNotDisturbFullscreen}
+                  aria-label="Silenciar Durante Jogos em Tela Cheia"
+                >
+                  <span class="switch-dot"></span>
+                </button>
+              </div>
+            </div>
+
           {:else if currentTab === 'appearance'}
-            <!-- ABA: APARÊNCIA -->
+            <!-- ABA 6: APARÊNCIA -->
             <div class="field-group">
               <span class="field-label">TEMA DO LOQUI</span>
               <div class="theme-cards-grid">
                 <button
                   type="button"
                   class="theme-choice-card"
-                  class:active={appState.currentTheme === 'dark' ||
-                    appState.currentTheme === 'midnight'}
+                  class:active={appState.currentTheme === 'dark' || appState.currentTheme === 'midnight'}
                   onclick={() => appState.setTheme('midnight')}
                 >
                   <span class="theme-preview-circle orchid-dark"></span>
@@ -422,8 +786,9 @@
                 {/each}
               </div>
             </div>
+
           {:else if currentTab === 'keybinds'}
-            <!-- ABA: ATALHOS -->
+            <!-- ABA 7: ATALHOS -->
             <div class="clean-card border_component">
               <div class="keybind-row">
                 <div>
@@ -453,9 +818,7 @@
               <div class="keybind-row">
                 <div>
                   <span class="toggle-title">Ensurdecer Áudio</span>
-                  <span class="toggle-desc">
-                    Desativa temporariamente a entrada e saída de voz.
-                  </span>
+                  <span class="toggle-desc">Desativa temporariamente a entrada e saída de voz.</span>
                 </div>
                 <kbd class="kbd-badge">Ctrl + Shift + D</kbd>
               </div>
@@ -463,31 +826,51 @@
               <div class="keybind-row">
                 <div>
                   <span class="toggle-title">Busca Rápida de Canais</span>
-                  <span class="toggle-desc">
-                    Abre o localizador instantâneo de conversas e salas.
-                  </span>
+                  <span class="toggle-desc">Abre o localizador instantâneo de conversas e salas.</span>
                 </div>
                 <kbd class="kbd-badge">Ctrl + K</kbd>
               </div>
             </div>
+
           {:else}
-            <!-- ABA: NOTIFICAÇÕES -->
+            <!-- ABA 8: IDIOMA & SISTEMA -->
+            <div class="form-grid-row">
+              <div class="field-group">
+                <label class="field-label" for="sys-lang">IDIOMA DA INTERFACE</label>
+                <div class="input-box">
+                  <select id="sys-lang" class="clean-select" bind:value={appLanguage}>
+                    <option value="pt-BR">Português (Brasil)</option>
+                    <option value="en-US">English (US)</option>
+                    <option value="es-ES">Español (LATAM)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="sys-time">FORMATO DE HORA</label>
+                <div class="input-box">
+                  <select id="sys-time" class="clean-select" bind:value={timeFormat}>
+                    <option value="24h">24 horas (14:30)</option>
+                    <option value="12h">12 horas (2:30 PM)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
             <div class="toggles-stack">
               <div class="toggle-row">
                 <div>
-                  <span class="toggle-title">Notificações na Área de Trabalho</span>
-                  <span class="toggle-desc">
-                    Exibe avisos quando você receber novas mensagens diretas.
-                  </span>
+                  <span class="toggle-title">Aceleração de Hardware (GPU)</span>
+                  <span class="toggle-desc">Usa a GPU para manter a interface fluida com mínimo uso de CPU.</span>
                 </div>
                 <button
                   type="button"
                   class="orchid-switch"
-                  class:active={desktopNotifications}
-                  onclick={() => (desktopNotifications = !desktopNotifications)}
+                  class:active={hardwareAcceleration}
+                  onclick={() => (hardwareAcceleration = !hardwareAcceleration)}
                   role="switch"
-                  aria-checked={desktopNotifications}
-                  aria-label="Notificações na Área de Trabalho"
+                  aria-checked={hardwareAcceleration}
+                  aria-label="Aceleração de Hardware"
                 >
                   <span class="switch-dot"></span>
                 </button>
@@ -495,37 +878,17 @@
 
               <div class="toggle-row">
                 <div>
-                  <span class="toggle-title">Alertas de Mensagens nos Canais</span>
-                  <span class="toggle-desc">Destaca canais com novas mensagens não lidas.</span>
+                  <span class="toggle-title">Iniciar com o Sistema</span>
+                  <span class="toggle-desc">Abre o Loqui automaticamente ao ligar o computador.</span>
                 </div>
                 <button
                   type="button"
                   class="orchid-switch"
-                  class:active={messageAlerts}
-                  onclick={() => (messageAlerts = !messageAlerts)}
+                  class:active={startWithSystem}
+                  onclick={() => (startWithSystem = !startWithSystem)}
                   role="switch"
-                  aria-checked={messageAlerts}
-                  aria-label="Alertas de Mensagens"
-                >
-                  <span class="switch-dot"></span>
-                </button>
-              </div>
-
-              <div class="toggle-row">
-                <div>
-                  <span class="toggle-title">Avisos de Sala de Voz</span>
-                  <span class="toggle-desc">
-                    Indica quando participantes entram ou saem da sua sala de voz.
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  class="orchid-switch"
-                  class:active={voiceJoinLeaveSounds}
-                  onclick={() => (voiceJoinLeaveSounds = !voiceJoinLeaveSounds)}
-                  role="switch"
-                  aria-checked={voiceJoinLeaveSounds}
-                  aria-label="Avisos de Sala de Voz"
+                  aria-checked={startWithSystem}
+                  aria-label="Iniciar com o Sistema"
                 >
                   <span class="switch-dot"></span>
                 </button>
@@ -579,11 +942,11 @@
 
   .settings-studio-shell {
     width: 100%;
-    max-width: 900px;
-    height: 600px;
+    max-width: 920px;
+    height: 620px;
     max-height: 88vh;
     display: grid;
-    grid-template-columns: 230px 1fr;
+    grid-template-columns: 240px 1fr;
     background: rgba(13, 10, 33, 0.96);
     border-radius: 20px;
     box-shadow:
@@ -594,38 +957,48 @@
 
   /* COLUNA ESQUERDA: NAVEGAÇÃO */
   .settings-nav-pane {
-    padding: 30px 18px;
-    background: linear-gradient(165deg, rgba(94, 48, 255, 0.14) 0%, rgba(8, 0, 35, 0.9) 100%);
+    padding: 26px 18px;
+    background: linear-gradient(
+      165deg,
+      rgba(94, 48, 255, 0.14) 0%,
+      rgba(8, 0, 35, 0.9) 100%
+    );
     border-right: 1px solid rgba(172, 145, 255, 0.14);
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 18px;
+  }
+
+  .nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
 
   .nav-eyebrow {
     font-family: 'Inconsolata', monospace;
-    font-size: 0.72rem;
+    font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.08em;
-    color: #babcd8;
+    color: #9999a7;
     padding: 0 10px;
   }
 
   .nav-list {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
   }
 
   .nav-btn {
     width: 100%;
     text-align: left;
-    padding: 10px 12px;
+    padding: 9px 12px;
     border-radius: 10px;
     border: 1px solid transparent;
     background: transparent;
     color: #babcd8;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -729,6 +1102,12 @@
     padding-right: 4px;
   }
 
+  .clean-form-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
   .clean-card {
     background: #080023;
     border-radius: 14px;
@@ -738,66 +1117,11 @@
     gap: 16px;
   }
 
-  .account-user-row {
+  .card-split-row {
     display: flex;
     align-items: center;
-    gap: 14px;
-  }
-
-  .account-avatar {
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid rgba(172, 145, 255, 0.35);
-  }
-
-  .account-meta {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .account-display-name {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #ededed;
-    margin: 0;
-  }
-
-  .account-handle {
-    font-family: 'Inconsolata', monospace;
-    font-size: 0.84rem;
-    color: #9999a7;
-  }
-
-  .account-fields-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(172, 145, 255, 0.12);
-  }
-
-  .info-item {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .info-label {
-    font-family: 'Inconsolata', monospace;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: #9999a7;
-    letter-spacing: 0.06em;
-  }
-
-  .info-value {
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: #ededed;
+    justify-content: space-between;
+    gap: 16px;
   }
 
   .form-grid-row {
@@ -836,27 +1160,58 @@
   .input-box {
     display: flex;
     align-items: center;
+    gap: 8px;
     background: rgba(237, 237, 237, 0.06);
     border: 1px solid rgba(172, 145, 255, 0.18);
     border-radius: 10px;
-    padding: 0 12px;
-    height: 42px;
+    padding: 0 14px;
+    height: 44px;
   }
 
+  .input-box:focus-within {
+    border-color: #ac91ff;
+    box-shadow: 0 0 0 3px rgba(142, 111, 255, 0.18);
+  }
+
+  .input-prefix {
+    color: #8e6fff;
+    font-family: 'Inconsolata', monospace;
+    font-weight: 700;
+  }
+
+  .clean-input,
   .clean-select {
     width: 100%;
     background: transparent;
     border: none;
     outline: none;
     color: #ededed;
-    font-size: 0.86rem;
+    font-size: 0.88rem;
     font-family: inherit;
+  }
+
+  .clean-select {
     cursor: pointer;
   }
 
   .clean-select option {
     background: #0d0a21;
     color: #ededed;
+  }
+
+  .feedback-pill {
+    background: rgba(221, 255, 111, 0.12);
+    border: 1px solid rgba(221, 255, 111, 0.35);
+    color: #ddff6f;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .row-actions-end {
+    display: flex;
+    justify-content: flex-end;
   }
 
   .orchid-slider {
@@ -1134,9 +1489,21 @@
     color: #ededed;
   }
 
-  .btn-primary-orchid {
+  .btn-danger-outline {
     height: 38px;
-    padding: 0 20px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: rgba(239, 68, 68, 0.08);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #f87171;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-primary-orchid {
+    height: 40px;
+    padding: 0 22px;
     border-radius: 999px;
     border: 1px solid rgba(172, 145, 255, 0.45);
     background-image: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
