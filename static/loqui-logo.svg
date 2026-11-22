@@ -1,42 +1,48 @@
-<svg width="64" height="64" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="128" height="128" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="loqui-grad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ac91ff" />
-      <stop offset="55%" stop-color="#8E6FFF" />
-      <stop offset="100%" stop-color="#5e30ff" />
+    <linearGradient id="loqui-bg-grad" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#683de8" />
+      <stop offset="48%" stop-color="#8b28e0" />
+      <stop offset="100%" stop-color="#4752e8" />
     </linearGradient>
   </defs>
-  <rect width="48" height="48" rx="14" fill="#080023" />
-  <!-- Headband Arc -->
+
+  <rect width="100" height="100" rx="24" fill="url(#loqui-bg-grad)" />
+
+  <!-- Arco Superior do Headset -->
   <path
-    d="M11 23C11 14.5 17 8.5 24 8.5C31 8.5 37 14.5 37 23"
-    stroke="url(#loqui-grad)"
-    stroke-width="4.5"
+    d="M 21 48.5 A 29 29 0 0 1 79 48.5"
+    stroke="#ffffff"
+    stroke-width="6.5"
     stroke-linecap="round"
+    fill="none"
   />
-  <!-- Top Headband Accent -->
+
+  <!-- Concha Esquerda -->
   <path
-    d="M17 11.5C19 10.2 21.5 9.5 24 9.5C26.5 9.5 29 10.2 31 11.5"
-    stroke="#ededed"
-    stroke-width="1.8"
-    stroke-linecap="round"
-    stroke-opacity="0.9"
+    d="M 19 41 H 22.5 C 23.6 41 24.25 41.7 24.25 42.8 V 62.2 C 24.25 63.3 23.6 64 22.5 64 H 19 C 14.3 64 10.5 60.2 10.5 55.5 V 49.5 C 10.5 44.8 14.3 41 19 41 Z"
+    fill="#ffffff"
   />
-  <!-- Left Earcup -->
-  <rect x="7" y="20" width="8" height="15" rx="4" fill="url(#loqui-grad)" />
-  <rect x="9" y="22" width="4" height="11" rx="2" fill="#080023" />
-  <!-- Right Earcup -->
-  <rect x="33" y="20" width="8" height="15" rx="4" fill="url(#loqui-grad)" />
-  <rect x="35" y="22" width="4" height="11" rx="2" fill="#080023" />
-  <!-- Boom Microphone -->
+
+  <!-- Concha Direita -->
   <path
-    d="M11 32C11 38 16.5 41 22 40.5"
-    stroke="url(#loqui-grad)"
-    stroke-width="3"
-    stroke-linecap="round"
+    d="M 81 41 H 77.5 C 76.4 41 75.75 41.7 75.75 42.8 V 62.2 C 75.75 63.3 76.4 64 77.5 64 H 81 C 85.7 64 89.5 60.2 89.5 55.5 V 49.5 C 89.5 44.8 85.7 41 81 41 Z"
+    fill="#ffffff"
   />
-  <!-- Microphone Capsule (Orchid Electric Lime Accent) -->
-  <rect x="22" y="38.5" width="7" height="4.5" rx="2.25" fill="#ddff6f" />
-  <!-- Sound Wave -->
-  <circle cx="31" cy="40.75" r="1.3" fill="#ddff6f" />
+
+  <!-- Haste Curva do Microfone -->
+  <path
+    d="M 79 58 A 30.5 30.5 0 0 1 54 81"
+    stroke="#ffffff"
+    stroke-width="6.2"
+    stroke-linecap="round"
+    fill="none"
+  />
+
+  <!-- Cápsula do Microfone -->
+  <rect x="44.8" y="76.2" width="14.6" height="9.4" rx="4.7" fill="#ffffff" />
+
+  <!-- Balão de Fala Central -->
+  <circle cx="50" cy="48.5" r="21.5" fill="#ffffff" />
+  <polygon points="31.5,58.5 28,72 41,67.5" fill="#ffffff" />
 </svg>

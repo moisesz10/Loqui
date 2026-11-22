@@ -5,82 +5,64 @@
     glow?: boolean;
   }
 
-  let { size = 28, color = 'currentColor', glow = false }: Props = $props();
+  let { size = 28, color = '#ffffff', glow = false }: Props = $props();
 </script>
 
 <svg
   width={size}
   height={size}
-  viewBox="0 0 48 48"
+  viewBox="0 0 100 100"
   fill="none"
   xmlns="http://www.w3.org/2000/svg"
   class="loqui-logo-svg"
   class:glowing={glow}
 >
-  <defs>
-    <linearGradient id="loqui-grad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ac91ff" />
-      <stop offset="50%" stop-color="#8E6FFF" />
-      <stop offset="100%" stop-color="#5e30ff" />
-    </linearGradient>
-    <filter id="neon-glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="2.5" result="blur" />
-      <feMerge>
-        <feMergeNode in="blur" />
-        <feMergeNode in="SourceGraphic" />
-      </feMerge>
-    </filter>
-  </defs>
-
-  <!-- Headband Arc (Arco superior do Headset) -->
+  <!-- Arco Superior do Headset -->
   <path
-    d="M10 24C10 14.5 16.5 8 24 8C31.5 8 38 14.5 38 24"
-    stroke="url(#loqui-grad)"
-    stroke-width="4.5"
+    d="M 21 48.5 A 29 29 0 0 1 79 48.5"
+    stroke={color}
+    stroke-width="6.5"
     stroke-linecap="round"
+    fill="none"
   />
 
-  <!-- Top Headband Cushion Accent -->
+  <!-- Concha Esquerda (Earcup Esquerdo) -->
   <path
-    d="M16 11.5C18.2 10.2 21 9.5 24 9.5C27 9.5 29.8 10.2 32 11.5"
-    stroke="#ededed"
-    stroke-width="1.8"
-    stroke-linecap="round"
-    stroke-opacity="0.88"
+    d="M 19 41 H 22.5 C 23.6 41 24.25 41.7 24.25 42.8 V 62.2 C 24.25 63.3 23.6 64 22.5 64 H 19 C 14.3 64 10.5 60.2 10.5 55.5 V 49.5 C 10.5 44.8 14.3 41 19 41 Z"
+    fill={color}
   />
 
-  <!-- Left Earcup -->
-  <rect x="6" y="21" width="8" height="15" rx="4" fill="url(#loqui-grad)" />
-  <rect x="8" y="23" width="4" height="11" rx="2" fill="#080023" />
-
-  <!-- Right Earcup -->
-  <rect x="34" y="21" width="8" height="15" rx="4" fill="url(#loqui-grad)" />
-  <rect x="36" y="23" width="4" height="11" rx="2" fill="#080023" />
-
-  <!-- Boom Microphone -->
+  <!-- Concha Direita (Earcup Direito) -->
   <path
-    d="M10 33C10 39 16 42 22 41.5"
-    stroke="url(#loqui-grad)"
-    stroke-width="3"
-    stroke-linecap="round"
+    d="M 81 41 H 77.5 C 76.4 41 75.75 41.7 75.75 42.8 V 62.2 C 75.75 63.3 76.4 64 77.5 64 H 81 C 85.7 64 89.5 60.2 89.5 55.5 V 49.5 C 89.5 44.8 85.7 41 81 41 Z"
+    fill={color}
   />
 
-  <!-- Microphone Capsule (Orchid Electric Lime) -->
-  <rect x="22" y="39.5" width="7" height="4.5" rx="2.25" fill="#ddff6f" />
+  <!-- Haste Curva do Microfone (Saindo do lado direito para o centro inferior) -->
+  <path
+    d="M 79 58 A 30.5 30.5 0 0 1 54 81"
+    stroke={color}
+    stroke-width="6.2"
+    stroke-linecap="round"
+    fill="none"
+  />
 
-  <!-- Sound wave dot -->
-  <circle cx="31" cy="41.75" r="1.25" fill="#ddff6f" />
+  <!-- Cápsula do Microfone -->
+  <rect x="44.8" y="76.2" width="14.6" height="9.4" rx="4.7" fill={color} />
+
+  <!-- Balão de Fala Central (Círculo Sólido + Cauda Inferior Esquerda) -->
+  <circle cx="50" cy="48.5" r="21.5" fill={color} />
+  <polygon points="31.5,58.5 28,72 41,67.5" fill={color} />
 </svg>
 
 <style>
   .loqui-logo-svg {
     display: inline-block;
     vertical-align: middle;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
     transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .loqui-logo-svg.glowing {
-    filter: drop-shadow(0 0 10px rgba(172, 145, 255, 0.65));
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.22));
   }
 </style>

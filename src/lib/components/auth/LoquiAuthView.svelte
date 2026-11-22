@@ -103,7 +103,7 @@
       <div class="showcase-top">
         <div class="brand-badge-row">
           <div class="logo-squircle border_component">
-            <LoquiLogo size={42} glow={true} />
+            <LoquiLogo size={48} color="#ffffff" glow={true} />
           </div>
           <span class="brand-title">LOQUI</span>
         </div>
@@ -476,11 +476,11 @@
     width: 68px;
     height: 68px;
     border-radius: 18px;
-    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    background: linear-gradient(135deg, #683de8 0%, #8b28e0 48%, #4752e8 100%);
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 28px rgba(142, 111, 255, 0.4);
+    box-shadow: 0 0 28px rgba(139, 40, 224, 0.45);
   }
 
   .brand-title {

@@ -82,7 +82,7 @@
     >
       <div class="brand-squircle {currentAppIcon.extraClass || ''}" style={currentAppIcon.bgStyle}>
         <LoquiLogo
-          size={34}
+          size={38}
           color={currentAppIcon.logoColor || '#ffffff'}
           glow={currentAppIcon.glow ?? true}
         />
@@ -319,12 +319,12 @@
   .brand-squircle {
     width: 52px;
     height: 52px;
-    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    background: linear-gradient(135deg, #683de8 0%, #8b28e0 48%, #4752e8 100%);
     border-radius: 15px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 22px rgba(142, 111, 255, 0.45);
+    box-shadow: 0 0 22px rgba(139, 40, 224, 0.45);
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 

@@ -12,9 +12,9 @@ export const APP_ICONS: AppIconDefinition[] = [
   // Linha 1
   {
     id: 'default',
-    name: 'Padrão (Orchid Violet)',
-    bgStyle: 'background: linear-gradient(135deg, #7655dd 0%, #582cdf 100%);',
-    logoColor: '#ededed',
+    name: 'Padrão (Loqui Original)',
+    bgStyle: 'background: linear-gradient(135deg, #683de8 0%, #8b28e0 48%, #4752e8 100%);',
+    logoColor: '#ffffff',
   },
   {
     id: 'dark',
