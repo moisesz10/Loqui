@@ -1,7 +1,5 @@
 import type { User } from './user';
 
-export type CommunityTopicCategory = 'sugestao' | 'ideia' | 'feedback' | 'duvida';
-
 export interface CommunityTopicReply {
   readonly id: string;
   readonly author: User;
@@ -14,7 +12,7 @@ export interface CommunityTopic {
   readonly channelId: string;
   readonly title: string;
   readonly content: string;
-  readonly category: CommunityTopicCategory;
+  readonly tag?: string;
   readonly author: User;
   readonly createdAt: string;
   readonly upvotes: string[];

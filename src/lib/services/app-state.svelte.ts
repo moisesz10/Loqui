@@ -2,7 +2,7 @@ import type { Server } from '../domain/models/server';
 import type { Channel } from '../domain/models/channel';
 import type { ProfileLink, User, UserStatus } from '../domain/models/user';
 import type { ChatMessage } from '../domain/models/message';
-import type { CommunityTopic, CommunityTopicCategory } from '../domain/models/community-topic';
+import type { CommunityTopic } from '../domain/models/community-topic';
 import { type AudioSettings, DEFAULT_AUDIO_SETTINGS } from '../domain/models/audio-settings';
 import { achievementService } from './achievement-service.svelte';
 import { soundService } from './sound-service';
@@ -59,16 +59,10 @@ const INITIAL_SERVERS: Server[] = [
     iconInitials: 'CM',
     channels: [
       {
-        id: 'ch_forum_sugestoes',
-        name: 'sugestoes-e-ideias',
-        type: 'forum',
-        topic: 'Crie tópicos, envie sugestões de recursos, reporte melhorias e vote nas ideias da comunidade.',
-      },
-      {
         id: 'ch_forum_topicos',
         name: 'topicos-da-comunidade',
         type: 'forum',
-        topic: 'Discussões abertas, dúvidas, projetos e conversas organizadas por tópicos.',
+        topic: 'Espaço aberto para os membros criarem seus próprios tópicos e conversas.',
       },
       { id: 'ch_1', name: 'comunicados-oficiais', type: 'text', topic: 'Atualizações oficiais e novidades do ecossistema Loqui' },
       { id: 'ch_2', name: 'chat-geral', type: 'text', topic: 'Conversas e bate-papo livre da comunidade' },
@@ -84,21 +78,7 @@ const INITIAL_SERVERS: Server[] = [
   },
 ];
 
-const INITIAL_COMMUNITY_TOPICS: CommunityTopic[] = [
-  {
-    id: 'top_welcome_1',
-    channelId: 'ch_forum_sugestoes',
-    title: 'Bem-vindo à Comunidade Loqui! Deixe aqui suas sugestões e ideias',
-    content:
-      'Este espaço é aberto para todos! Você pode criar um Novo Tópico a qualquer momento para sugerir funcionalidades, votar nas ideias que mais gostar e comentar nas propostas de outros membros.',
-    category: 'sugestao',
-    author: FOUNDER_USER,
-    createdAt: 'Hoje',
-    upvotes: ['usr_founder'],
-    pinned: true,
-    replies: [],
-  },
-];
+const INITIAL_COMMUNITY_TOPICS: CommunityTopic[] = [];
 
 export interface FriendContact {
   readonly id: string;
@@ -119,7 +99,7 @@ class AppStateManager {
   activeServerId = $state<string>('srv_1');
   homeTab = $state<'friends' | 'speed' | 'shop' | 'quests' | 'dms'>('friends');
   questsSubTab = $state<'all' | 'claimed' | 'achievements'>('all');
-  activeChannelId = $state<string>('ch_forum_sugestoes');
+  activeChannelId = $state<string>('ch_forum_topicos');
   activeVoiceChannelId = $state<string | null>(null);
 
   // Autenticação & Administração Master
@@ -210,30 +190,27 @@ class AppStateManager {
       this.servers = savedServers.map((srv) => {
         const isDefaultSrv = srv.id === 'srv_1' || srv.name.includes('Loqui') || srv.name.includes('Comunidade');
         const cleanedChannels = srv.channels
-          .filter((ch) => ch.name !== 'setup-hardware' && ch.name !== 'projetos-e-ideias')
+          .filter(
+            (ch) =>
+              ch.name !== 'setup-hardware' &&
+              ch.name !== 'projetos-e-ideias' &&
+              ch.id !== 'ch_forum_sugestoes' &&
+              ch.name !== 'sugestoes-e-ideias'
+          )
           .map((ch) => {
             if (ch.name === 'Voz Tática CS2') return { ...ch, name: 'Sala de Voz' };
             if (ch.name.includes('Lounge')) return { ...ch, name: 'Lounge & Reunião' };
             return ch;
           });
 
-        const hasSugestoes = cleanedChannels.some((ch) => ch.id === 'ch_forum_sugestoes');
         const hasTopicos = cleanedChannels.some((ch) => ch.id === 'ch_forum_topicos');
         const forumDefaults: Channel[] = [];
-        if (isDefaultSrv && !hasSugestoes) {
-          forumDefaults.push({
-            id: 'ch_forum_sugestoes',
-            name: 'sugestoes-e-ideias',
-            type: 'forum',
-            topic: 'Crie tópicos, envie sugestões de recursos, reporte melhorias e vote nas ideias da comunidade.',
-          });
-        }
         if (isDefaultSrv && !hasTopicos) {
           forumDefaults.push({
             id: 'ch_forum_topicos',
             name: 'topicos-da-comunidade',
             type: 'forum',
-            topic: 'Discussões abertas, dúvidas, projetos e conversas organizadas por tópicos.',
+            topic: 'Espaço aberto para os membros criarem seus próprios tópicos e conversas.',
           });
         }
 
@@ -251,8 +228,8 @@ class AppStateManager {
         const savedTopics = localStorage.getItem('loqui_community_topics');
         if (savedTopics) {
           const parsed = JSON.parse(savedTopics);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            this.communityTopics = parsed;
+          if (Array.isArray(parsed)) {
+            this.communityTopics = parsed.filter((t) => t.id !== 'top_welcome_1');
           }
         }
       } catch {}
@@ -931,10 +908,11 @@ class AppStateManager {
   createCommunityTopic(params: {
     title: string;
     content: string;
-    category: CommunityTopicCategory;
+    tag?: string;
   }): CommunityTopic | null {
     const title = params.title.trim();
     const content = params.content.trim();
+    const tag = params.tag?.trim();
     if (!title || !content) return null;
 
     const newTopic: CommunityTopic = {
@@ -942,7 +920,7 @@ class AppStateManager {
       channelId: this.activeChannelId,
       title,
       content,
-      category: params.category,
+      tag: tag || undefined,
       author: this.currentUser,
       createdAt: 'Agora mesmo',
       upvotes: [this.currentUser.id],
@@ -1086,9 +1064,9 @@ class AppStateManager {
       channels: [
         {
           id: `ch_${timestamp}_forum`,
-          name: 'sugestoes-e-ideias',
+          name: 'topicos-da-comunidade',
           type: 'forum',
-          topic: 'Tópicos, sugestões e ideias da comunidade',
+          topic: 'Espaço aberto para os membros criarem seus próprios tópicos e conversas',
         },
         { id: `ch_${timestamp}_1`, name: 'geral', type: 'text', topic: 'Canal principal' },
         { id: `ch_${timestamp}_2`, name: 'Sala de Voz', type: 'voice', connectedUsers: [] },

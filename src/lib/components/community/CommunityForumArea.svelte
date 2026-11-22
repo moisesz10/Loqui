@@ -1,38 +1,26 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
-  import type { CommunityTopic, CommunityTopicCategory } from '../../domain/models/community-topic';
+  import type { CommunityTopic } from '../../domain/models/community-topic';
 
-  let activeFilter = $state<'all' | CommunityTopicCategory>('all');
   let searchQuery = $state('');
   let isComposerOpen = $state(false);
   let newTitle = $state('');
+  let newTag = $state('');
   let newContent = $state('');
-  let newCategory = $state<CommunityTopicCategory>('sugestao');
   let selectedTopicId = $state<string | null>(null);
   let replyText = $state('');
-
-  const CATEGORIES: Array<{ id: CommunityTopicCategory; label: string; badgeClass: string }> = [
-    { id: 'sugestao', label: 'Sugestão', badgeClass: 'cat-sugestao' },
-    { id: 'ideia', label: 'Ideia', badgeClass: 'cat-ideia' },
-    { id: 'feedback', label: 'Feedback', badgeClass: 'cat-feedback' },
-    { id: 'duvida', label: 'Dúvida', badgeClass: 'cat-duvida' },
-  ];
-
-  function getCategoryMeta(cat: CommunityTopicCategory) {
-    return CATEGORIES.find((c) => c.id === cat) || CATEGORIES[0];
-  }
 
   let channelTopics = $derived.by(() => {
     const chId = appState.activeChannelId;
     const q = searchQuery.trim().toLowerCase();
     return appState.communityTopics
       .filter((t) => t.channelId === chId)
-      .filter((t) => (activeFilter === 'all' ? true : t.category === activeFilter))
       .filter((t) =>
         !q
           ? true
           : t.title.toLowerCase().includes(q) ||
             t.content.toLowerCase().includes(q) ||
+            (t.tag && t.tag.toLowerCase().includes(q)) ||
             t.author.displayName.toLowerCase().includes(q)
       )
       .sort((a, b) => {
@@ -51,12 +39,12 @@
     const created = appState.createCommunityTopic({
       title: newTitle,
       content: newContent,
-      category: newCategory,
+      tag: newTag,
     });
     if (created) {
       newTitle = '';
+      newTag = '';
       newContent = '';
-      newCategory = 'sugestao';
       isComposerOpen = false;
       selectedTopicId = created.id;
     }
@@ -71,7 +59,7 @@
 </script>
 
 <main class="community-forum-area">
-  <!-- Cabeçalho do Canal de Fórum / Comunidade -->
+  <!-- Cabeçalho do Espaço de Tópicos -->
   <header class="forum-header">
     <div class="header-left">
       <span class="forum-icon" aria-hidden="true">
@@ -79,7 +67,7 @@
           <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
         </svg>
       </span>
-      <h3 class="forum-title">{appState.activeChannel?.name || 'sugestoes-e-ideias'}</h3>
+      <h3 class="forum-title">{appState.activeChannel?.name || 'topicos-da-comunidade'}</h3>
       {#if appState.activeChannel?.topic}
         <span class="topic-divider"></span>
         <span class="forum-subtitle">{appState.activeChannel.topic}</span>
@@ -94,7 +82,7 @@
         isComposerOpen = !isComposerOpen;
       }}
     >
-      <span>{isComposerOpen ? 'Fechar' : '+ Novo Tópico'}</span>
+      <span>{isComposerOpen ? 'Fechar' : '+ Criar Tópico'}</span>
     </button>
   </header>
 
@@ -107,15 +95,15 @@
           class="back-to-list-btn"
           onclick={() => (selectedTopicId = null)}
         >
-          ← Voltar para todos os tópicos
+          ← Voltar para os tópicos
         </button>
 
         <article class="topic-detail-card">
           <div class="topic-detail-top">
             <div class="detail-meta-left">
-              <span class="category-pill {getCategoryMeta(selectedTopic.category).badgeClass}">
-                {getCategoryMeta(selectedTopic.category).label}
-              </span>
+              {#if selectedTopic.tag}
+                <span class="custom-tag-pill">{selectedTopic.tag}</span>
+              {/if}
               {#if selectedTopic.pinned}
                 <span class="pinned-badge">Fixado</span>
               {/if}
@@ -157,19 +145,19 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <polyline points="18 15 12 9 6 15" />
               </svg>
-              <span>Apoiar ({selectedTopic.upvotes.length})</span>
+              <span>Curtir ({selectedTopic.upvotes.length})</span>
             </button>
-            <span class="replies-counter">{selectedTopic.replies.length} comentários</span>
+            <span class="replies-counter">{selectedTopic.replies.length} respostas</span>
           </div>
         </article>
 
-        <!-- Lista de Comentários / Respostas -->
+        <!-- Lista de Respostas -->
         <section class="replies-section">
-          <h4 class="replies-heading">COMENTÁRIOS DA COMUNIDADE ({selectedTopic.replies.length})</h4>
+          <h4 class="replies-heading">RESPOSTAS ({selectedTopic.replies.length})</h4>
 
           {#if selectedTopic.replies.length === 0}
             <div class="no-replies-card">
-              Nenhum comentário ainda. Seja o primeiro a dar sua opinião sobre este tópico!
+              Nenhuma resposta ainda. Participe da conversa abaixo!
             </div>
           {:else}
             <div class="replies-list">
@@ -192,82 +180,56 @@
             <input
               type="text"
               class="reply-input"
-              placeholder="Escreva um comentário ou sugestão neste tópico..."
+              placeholder="Escreva uma resposta neste tópico..."
               bind:value={replyText}
             />
             <button type="submit" class="reply-submit-btn" disabled={!replyText.trim()}>
-              Comentar
+              Responder
             </button>
           </form>
         </section>
       </div>
     {:else}
-      <!-- BARRA DE FILTROS E BUSCA DE TÓPICOS -->
+      <!-- BARRA DE BUSCA DE TÓPICOS -->
       <div class="forum-toolbar">
-        <div class="filter-tabs">
-          <button
-            type="button"
-            class="filter-chip"
-            class:active={activeFilter === 'all'}
-            onclick={() => (activeFilter = 'all')}
-          >
-            Todos
-          </button>
-          {#each CATEGORIES as cat (cat.id)}
-            <button
-              type="button"
-              class="filter-chip"
-              class:active={activeFilter === cat.id}
-              onclick={() => (activeFilter = cat.id)}
-            >
-              {cat.label}
-            </button>
-          {/each}
-        </div>
-
         <div class="topic-search-box">
           <input
             type="text"
             class="topic-search-input"
-            placeholder="Pesquisar tópicos ou sugestões..."
+            placeholder="Pesquisar tópicos criados pela comunidade..."
             bind:value={searchQuery}
           />
         </div>
       </div>
 
-      <!-- FORMULÁRIO DE CRIAR NOVO TÓPICO / SUGESTÃO -->
+      <!-- FORMULÁRIO LIVRE PARA O USUÁRIO CRIAR SEU TÓPICO -->
       {#if isComposerOpen}
         <form class="topic-composer-card" onsubmit={handleCreateTopic}>
           <div class="composer-header">
-            <h4>Criar Novo Tópico na Comunidade</h4>
-            <p>Compartilhe uma sugestão, ideia de melhoria ou abra uma discussão.</p>
+            <h4>Criar Novo Tópico</h4>
+            <p>Defina livremente o título, assunto e mensagem do seu tópico.</p>
           </div>
 
-          <div class="composer-categories">
-            {#each CATEGORIES as cat (cat.id)}
-              <button
-                type="button"
-                class="cat-select-btn"
-                class:active={newCategory === cat.id}
-                onclick={() => (newCategory = cat.id)}
-              >
-                {cat.label}
-              </button>
-            {/each}
+          <div class="composer-row">
+            <input
+              type="text"
+              class="composer-title-input"
+              placeholder="Título do seu tópico..."
+              bind:value={newTitle}
+              required
+            />
+            <input
+              type="text"
+              class="composer-tag-input"
+              placeholder="Assunto / Tag livre (opcional)"
+              bind:value={newTag}
+            />
           </div>
-
-          <input
-            type="text"
-            class="composer-title-input"
-            placeholder="Título do tópico ou sugestão..."
-            bind:value={newTitle}
-            required
-          />
 
           <textarea
             class="composer-textarea"
             rows="4"
-            placeholder="Descreva sua ideia, sugestão ou dúvida com detalhes..."
+            placeholder="Escreva o conteúdo do tópico..."
             bind:value={newContent}
             required
           ></textarea>
@@ -287,23 +249,32 @@
         </form>
       {/if}
 
-      <!-- LISTA DE TÓPICOS E SUGESTÕES -->
+      <!-- LISTA DE TÓPICOS CRIADOS PELOS USUÁRIOS -->
       <div class="topics-feed">
         {#if channelTopics.length === 0}
           <div class="empty-topics-state">
-            <h4>Nenhum tópico encontrado</h4>
-            <p>Clique em <strong>+ Novo Tópico</strong> para publicar a primeira sugestão ou ideia neste espaço.</p>
+            <h4>Este espaço está aberto para a comunidade</h4>
+            <p>Ainda não há tópicos aqui. Clique em <strong>+ Criar Tópico</strong> para iniciar o primeiro assunto.</p>
+            {#if !isComposerOpen}
+              <button
+                type="button"
+                class="empty-create-btn"
+                onclick={() => (isComposerOpen = true)}
+              >
+                + Criar Primeiro Tópico
+              </button>
+            {/if}
           </div>
         {:else}
           {#each channelTopics as topic (topic.id)}
             <div class="topic-row-card">
-              <!-- Botão de Voto Lateral -->
+              <!-- Botão de Curtir / Apoiar Lateral -->
               <button
                 type="button"
                 class="vote-box"
                 class:voted={topic.upvotes.includes(appState.currentUser.id)}
                 onclick={() => appState.toggleTopicUpvote(topic.id)}
-                title="Apoiar esta ideia"
+                title="Curtir tópico"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
                   <polyline points="18 15 12 9 6 15" />
@@ -317,14 +288,16 @@
                 class="topic-main-click"
                 onclick={() => (selectedTopicId = topic.id)}
               >
-                <div class="topic-badges-row">
-                  <span class="category-pill {getCategoryMeta(topic.category).badgeClass}">
-                    {getCategoryMeta(topic.category).label}
-                  </span>
-                  {#if topic.pinned}
-                    <span class="pinned-badge">Fixado</span>
-                  {/if}
-                </div>
+                {#if topic.tag || topic.pinned}
+                  <div class="topic-badges-row">
+                    {#if topic.tag}
+                      <span class="custom-tag-pill">{topic.tag}</span>
+                    {/if}
+                    {#if topic.pinned}
+                      <span class="pinned-badge">Fixado</span>
+                    {/if}
+                  </div>
+                {/if}
 
                 <h4 class="topic-card-title">{topic.title}</h4>
                 <p class="topic-card-excerpt">{topic.content}</p>
@@ -447,51 +420,22 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    flex-wrap: wrap;
-  }
-
-  .filter-tabs {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .filter-chip {
-    height: 34px;
-    padding: 0 14px;
-    border-radius: 999px;
-    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.18));
-    background: var(--bg-card, rgba(237, 237, 237, 0.04));
-    color: var(--text-secondary, #babcd8);
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  .filter-chip.active,
-  .filter-chip:hover {
-    background: rgba(142, 111, 255, 0.16);
-    border-color: #8e6fff;
-    color: var(--text-primary, #ffffff);
   }
 
   .topic-search-box {
-    min-width: 240px;
-    flex: 1;
-    max-width: 320px;
+    width: 100%;
+    max-width: 420px;
   }
 
   .topic-search-input {
     width: 100%;
-    height: 36px;
+    height: 40px;
     padding: 0 14px;
     border-radius: 10px;
     border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.18));
     background: var(--bg-input, rgba(237, 237, 237, 0.06));
     color: var(--text-primary, #ededed);
-    font-size: 13px;
+    font-size: 13.5px;
     outline: none;
   }
 
@@ -523,31 +467,14 @@
     margin: 0;
   }
 
-  .composer-categories {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .cat-select-btn {
-    height: 30px;
-    padding: 0 12px;
-    border-radius: 8px;
-    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.18));
-    background: transparent;
-    color: var(--text-secondary, #babcd8);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .cat-select-btn.active {
-    background: rgba(142, 111, 255, 0.18);
-    border-color: #8e6fff;
-    color: var(--text-primary, #ffffff);
+  .composer-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 12px;
   }
 
   .composer-title-input,
+  .composer-tag-input,
   .composer-textarea {
     width: 100%;
     border-radius: 10px;
@@ -561,6 +488,7 @@
   }
 
   .composer-title-input:focus,
+  .composer-tag-input:focus,
   .composer-textarea:focus {
     border-color: #8e6fff;
   }
@@ -610,7 +538,7 @@
     border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.16));
     border-radius: 14px;
     padding: 16px 18px;
-    transition: border-color 0.15s ease, transform 0.15s ease;
+    transition: border-color 0.15s ease;
   }
 
   .topic-row-card:hover {
@@ -664,32 +592,13 @@
     gap: 8px;
   }
 
-  .category-pill {
+  .custom-tag-pill {
     font-size: 11px;
     font-weight: 700;
-    padding: 2px 9px;
+    padding: 2px 10px;
     border-radius: 999px;
-    letter-spacing: 0.02em;
-  }
-
-  .cat-sugestao {
     background: rgba(142, 111, 255, 0.18);
     color: #ac91ff;
-  }
-
-  .cat-ideia {
-    background: rgba(125, 215, 224, 0.16);
-    color: #7dd7e0;
-  }
-
-  .cat-feedback {
-    background: rgba(221, 255, 111, 0.16);
-    color: #ddff6f;
-  }
-
-  .cat-duvida {
-    background: rgba(255, 139, 251, 0.16);
-    color: #ff8bfb;
   }
 
   .pinned-badge {
@@ -752,20 +661,37 @@
     background: var(--bg-card, #0d0a21);
     border: 1px dashed var(--border-subtle, rgba(172, 145, 255, 0.22));
     border-radius: 16px;
-    padding: 36px 24px;
+    padding: 44px 24px;
     text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
   }
 
   .empty-topics-state h4 {
-    font-size: 16px;
+    font-size: 17px;
     color: var(--text-primary, #ededed);
-    margin: 0 0 6px;
+    margin: 0;
   }
 
   .empty-topics-state p {
     font-size: 13.5px;
     color: var(--text-muted, #9999a7);
     margin: 0;
+  }
+
+  .empty-create-btn {
+    margin-top: 8px;
+    height: 38px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: 1px solid rgba(172, 145, 255, 0.4);
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
   }
 
   /* Visualização de Tópico Aberto */

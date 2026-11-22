@@ -95,15 +95,15 @@
 
     <!-- Lista de Canais -->
     <div class="channels-content">
-      <!-- Seção de Fórum: Tópicos & Sugestões -->
+      <!-- Seção de Fórum: Tópicos da Comunidade -->
       <div class="category">
         <div class="category-header">
-          <span class="category-title">// TÓPICOS & SUGESTÕES</span>
+          <span class="category-title">// TÓPICOS</span>
           <button
             class="add-channel-btn"
             onclick={() => appState.openCreateChannel('forum')}
-            title="Criar Fórum de Tópicos"
-            aria-label="Criar Fórum de Tópicos"
+            title="Criar Espaço de Tópicos"
+            aria-label="Criar Espaço de Tópicos"
           >
             <svg
               width="14"
