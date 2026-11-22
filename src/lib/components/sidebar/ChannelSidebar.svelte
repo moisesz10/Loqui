@@ -95,6 +95,74 @@
 
     <!-- Lista de Canais -->
     <div class="channels-content">
+      <!-- Seção de Fórum: Tópicos & Sugestões -->
+      <div class="category">
+        <div class="category-header">
+          <span class="category-title">// TÓPICOS & SUGESTÕES</span>
+          <button
+            class="add-channel-btn"
+            onclick={() => appState.openCreateChannel('forum')}
+            title="Criar Fórum de Tópicos"
+            aria-label="Criar Fórum de Tópicos"
+          >
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
+        </div>
+        <div class="channel-group">
+          {#each appState.activeServer?.channels.filter((c) => c.type === 'forum') || [] as channel (channel.id)}
+            <div class="channel-item-wrap" class:active={channel.id === appState.activeChannelId}>
+              <button
+                type="button"
+                class="channel-btn"
+                class:active={channel.id === appState.activeChannelId}
+                onclick={() => appState.selectChannel(channel)}
+              >
+                <svg
+                  class="channel-icon-svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                </svg>
+                <span class="channel-name">{channel.name}</span>
+              </button>
+
+              <div class="channel-actions-hover">
+                <button
+                  type="button"
+                  class="chan-action-btn"
+                  title="Editar Tópico"
+                  aria-label="Editar {channel.name}"
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    appState.openEditChannel(channel.id);
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          {/each}
+        </div>
+      </div>
+
       <!-- Seção de Canais de Texto -->
       <div class="category">
         <div class="category-header">

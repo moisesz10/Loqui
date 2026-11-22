@@ -137,7 +137,7 @@
         <span>Conquistas</span>
       </button>
 
-      <!-- 🛡️ Dropdown de Servidores -->
+      <!-- 💬 Comunidade & Tópicos -->
       <div class="top-server-dropdown-wrap">
         <button
           type="button"
@@ -145,15 +145,17 @@
           class:active={appState.activeServerId !== 'home'}
           onclick={() => (isServerDropdownOpen = !isServerDropdownOpen)}
         >
-          <span class="serv-icon">🛡️</span>
-          <span>{appState.activeServerId !== 'home' ? appState.activeServer?.name : 'Servidores'}</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+          </svg>
+          <span>{appState.activeServerId !== 'home' ? appState.activeServer?.name : 'Comunidade'}</span>
           <span class="dropdown-chevron">{isServerDropdownOpen ? '▲' : '▼'}</span>
         </button>
 
         {#if isServerDropdownOpen}
           <div class="dropdown-backdrop" onclick={() => (isServerDropdownOpen = false)} role="presentation"></div>
           <div class="top-servers-menu" role="menu">
-            <div class="menu-kicker">// SEUS SERVIDORES</div>
+            <div class="menu-kicker">// COMUNIDADES & ESPAÇOS</div>
             {#each appState.servers as server (server.id)}
               <button
                 type="button"
@@ -167,7 +169,7 @@
                 <div class="server-avatar-mini">{server.iconInitials}</div>
                 <div class="server-item-text">
                   <span class="server-item-name">{server.name}</span>
-                  <span class="server-item-chans">{server.channels.length} canais</span>
+                  <span class="server-item-chans">{server.channels.length} espaços</span>
                 </div>
               </button>
             {/each}
@@ -181,7 +183,7 @@
                 appState.openCreateServer();
               }}
             >
-              <span>+ Adicionar Servidor</span>
+              <span>+ Criar Nova Comunidade</span>
             </button>
           </div>
         {/if}

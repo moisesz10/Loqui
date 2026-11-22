@@ -18,6 +18,7 @@
   import AchievementsPanel from '$lib/components/achievements/AchievementsPanel.svelte';
   import TopHeaderBar from '$lib/components/navigation/TopHeaderBar.svelte';
   import FriendsView from '$lib/components/friends/FriendsView.svelte';
+  import CommunityForumArea from '$lib/components/community/CommunityForumArea.svelte';
   import AudioCalibrationModal from '$lib/components/modals/AudioCalibrationModal.svelte';
   import LoquiAuthView from '$lib/components/auth/LoquiAuthView.svelte';
   import { audioManager } from '$lib/services/audio-manager';
@@ -47,6 +48,9 @@
         <AchievementsPanel />
       {:else if appState.activeChannel?.type === 'voice'}
         <VoiceRoomStage />
+      {:else if appState.activeServerId !== 'home' && appState.activeChannel?.type === 'forum'}
+        <CommunityForumArea />
+        <MemberList />
       {:else}
         <ChatArea />
         {#if appState.activeServerId !== 'home'}
