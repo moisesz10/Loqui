@@ -109,11 +109,8 @@
         </div>
 
         <h2 class="showcase-headline">
-          Voz cristalina na camada de <span class="text-color-lime">baixa latência.</span>
+          Jogue sem perder <span class="text-color-lime">desempenho</span> na sua máquina.
         </h2>
-        <p class="showcase-lead">
-          Áudio Opus de estúdio, isolamento neural e consumo invisível de recursos para jogadores competitivos.
-        </p>
       </div>
 
       <!-- Bento Stats Grid Limpo -->
@@ -547,13 +544,6 @@
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-  }
-
-  .showcase-lead {
-    font-size: 0.88rem;
-    line-height: 1.6;
-    color: #babcd8;
-    margin: 0;
   }
 
   /* Bento Stats */
