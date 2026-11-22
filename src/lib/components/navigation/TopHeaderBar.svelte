@@ -1,7 +1,6 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
   import LoquiLogo from '../common/LoquiLogo.svelte';
-  import ZipGem from '../common/ZipGem.svelte';
   import { APP_ICONS } from '../../domain/models/app-icons';
 
   let isServerDropdownOpen = $state(false);
@@ -77,9 +76,9 @@
     <button
       type="button"
       class="top-brand-icon-btn"
-      class:active={appState.activeServerId === 'home' && appState.homeTab === 'quests'}
-      onclick={() => appState.selectHome('quests')}
-      title="Loqui Home / Quests ({currentAppIcon.name})"
+      class:active={appState.activeServerId !== 'home'}
+      onclick={() => appState.selectServer(appState.servers[0]?.id || 'srv_1')}
+      title="Loqui Home ({currentAppIcon.name})"
     >
       <div class="brand-squircle {currentAppIcon.extraClass || ''}" style={currentAppIcon.bgStyle}>
         <LoquiLogo
@@ -159,14 +158,14 @@
     <!-- Divisor vertical discreto -->
     <div class="top-nav-cluster-separator"></div>
 
-    <!-- NAVEGAÇÃO HORIZONTAL NO TOPO DO APP -->
+    <!-- NAVEGAÇÃO HORIZONTAL NO TOPO DO APP (FOCO EM COMUNICAÇÃO) -->
     <nav class="top-main-nav-links" aria-label="Navegação Principal do Loqui">
-      <!-- 👥 Friends -->
+      <!-- 👥 Amigos -->
       <button
         type="button"
         class="top-nav-link"
         class:active={appState.activeServerId === 'home' && appState.homeTab === 'friends'}
-        onclick={() => appState.setHomeTab('friends')}
+        onclick={() => appState.selectHome('friends')}
       >
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -174,63 +173,20 @@
           <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
           <path d="M16 3.13a4 4 0 0 1 0 7.75" />
         </svg>
-        <span>Friends</span>
+        <span>Amigos</span>
       </button>
 
-      <!-- ⚡ Loqui Speed -->
-      <button
-        type="button"
-        class="top-nav-link speed-link"
-        class:active={appState.activeServerId === 'home' && appState.homeTab === 'speed'}
-        onclick={() => appState.setHomeTab('speed')}
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-        </svg>
-        <span>Loqui Speed</span>
-        <span class="speed-pill-tag">SPEED</span>
-      </button>
-
-      <!-- 🛍️ Shop -->
-      <button
-        type="button"
-        class="top-nav-link"
-        class:active={appState.activeServerId === 'home' && appState.homeTab === 'shop'}
-        onclick={() => appState.setHomeTab('shop')}
-      >
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
-          <line x1="3" y1="6" x2="21" y2="6" />
-          <path d="M16 10a4 4 0 0 1-8 0" />
-        </svg>
-        <span>Shop</span>
-      </button>
-
-      <!-- 🏅 Quests -->
-      <button
-        type="button"
-        class="top-nav-link"
-        class:active={appState.activeServerId === 'home' && appState.homeTab === 'quests'}
-        onclick={() => appState.setHomeTab('quests')}
-      >
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="8" r="7" />
-          <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
-        </svg>
-        <span>Quests</span>
-      </button>
-
-      <!-- 💬 Direct Messages -->
+      <!-- 💬 Mensagens Diretas -->
       <button
         type="button"
         class="top-nav-link"
         class:active={appState.activeServerId === 'home' && appState.homeTab === 'dms'}
-        onclick={() => appState.setHomeTab('dms')}
+        onclick={() => appState.selectHome('dms')}
       >
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
-        <span>Direct Messages</span>
+        <span>Mensagens Diretas</span>
       </button>
 
       <!-- 🛡️ Dropdown de Servidores -->
@@ -338,53 +294,9 @@
         </div>
       {/if}
     </div>
-
-    {#if appState.activeServerId === 'home' && appState.homeTab === 'quests'}
-      <!-- ABAS DE QUESTS & CONQUISTAS (Exatamente como na Imagem 2) -->
-      <div class="quests-top-nav-cluster">
-        <button
-          type="button"
-          class="top-gear-icon-btn"
-          onclick={() => appState.openSettings('activity-privacy')}
-          title="Configurações de Quests"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
-        </button>
-
-        <button
-          type="button"
-          class="top-pill-tab"
-          class:active={appState.questsSubTab === 'all'}
-          onclick={() => appState.setQuestsSubTab('all')}
-        >
-          All Quests
-        </button>
-
-        <button
-          type="button"
-          class="top-pill-tab"
-          class:active={appState.questsSubTab === 'claimed'}
-          onclick={() => appState.setQuestsSubTab('claimed')}
-        >
-          Claimed Quests
-        </button>
-
-        <button
-          type="button"
-          class="top-pill-tab"
-          class:active={appState.questsSubTab === 'achievements'}
-          onclick={() => appState.setQuestsSubTab('achievements')}
-        >
-          🏆 Conquistas
-        </button>
-      </div>
-    {/if}
   </div>
 
-  <!-- 3. DIREITA: CONFIGURAÇÕES + ZIP VAULT + TELEMETRIA -->
+  <!-- 3. DIREITA: CONFIGURAÇÕES + TELEMETRIA -->
   <div class="top-right-section">
     <!-- Botão de Configurações do Loqui -->
     <button
@@ -397,18 +309,6 @@
         <circle cx="12" cy="12" r="3" />
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
       </svg>
-    </button>
-
-    <!-- Pílula de Saldo do Zip Vault -->
-    <button
-      type="button"
-      class="top-zip-pill"
-      onclick={() => appState.setHomeTab('shop')}
-      title="Seu saldo de Zip - Clique para acessar a Loja e Vault"
-    >
-      <ZipGem size={18} glow={true} />
-      <span class="zip-amount">{appState.currentUser.zip ?? 0}</span>
-      <span class="zip-tag">ZIP</span>
     </button>
 
     <!-- Telemetria Ultra-Light Loqui -->
@@ -518,35 +418,6 @@
     color: #8E6FFF;
     border: 1px solid rgba(142, 111, 255, 0.3);
     box-shadow: 0 0 12px rgba(142, 111, 255, 0.15);
-  }
-
-  .speed-link {
-    color: #cbd5e1;
-  }
-
-  .speed-link.active {
-    color: #8E6FFF;
-  }
-
-  .speed-pill-tag {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 10px;
-    font-weight: 900;
-    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
-    color: #080023;
-    padding: 2px 7px;
-    border-radius: 4px;
-    letter-spacing: 0.05em;
-  }
-
-  .dms-online-count {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    font-weight: 800;
-    background: rgba(142, 111, 255, 0.15);
-    color: #8E6FFF;
-    padding: 2px 7px;
-    border-radius: 999px;
   }
 
   /* Dropdown de Servidores */
@@ -738,57 +609,7 @@
     color: #9999a7;
   }
 
-  /* Abas de Quests e Conquistas (Imagem 2) */
-  .quests-top-nav-cluster {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .top-gear-icon-btn {
-    background: transparent;
-    border: none;
-    color: #949ba4;
-    cursor: pointer;
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.15s;
-  }
-
-  .top-gear-icon-btn:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.08);
-  }
-
-  .top-pill-tab {
-    background: transparent;
-    border: none;
-    color: #949ba4;
-    font-size: 13.5px;
-    font-weight: 600;
-    padding: 7px 15px;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    white-space: nowrap;
-  }
-
-  .top-pill-tab:hover {
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.05);
-  }
-
-  .top-pill-tab.active {
-    background: #2b2d31;
-    color: #ffffff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  }
-
-  /* 3. DIREITA: TELEMETRIA + ZIP VAULT + PERFIL */
+  /* 3. DIREITA: TELEMETRIA + PERFIL */
   .top-right-section {
     display: flex;
     align-items: center;
@@ -820,39 +641,6 @@
   .perf-stats {
     font-size: 12px;
     color: #cbd5e1;
-  }
-
-  .top-zip-pill {
-    background: #11141c;
-    border: 1px solid rgba(142, 111, 255, 0.4);
-    box-shadow: 0 0 14px rgba(142, 111, 255, 0.15);
-    border-radius: 20px;
-    padding: 7px 16px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  .top-zip-pill:hover {
-    border-color: #8E6FFF;
-    box-shadow: 0 0 20px rgba(142, 111, 255, 0.35);
-    transform: scale(1.02);
-  }
-
-  .zip-amount {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 13.5px;
-    font-weight: 800;
-    color: #8E6FFF;
-  }
-
-  .zip-tag {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    font-weight: 700;
-    color: #babcd8;
   }
 
   /* POD DE USUÁRIO NO TOPO ESQUERDO */
@@ -1193,11 +981,7 @@
       display: none;
     }
 
-    .top-main-nav-links .top-nav-link span:not(.dms-online-count):not(.serv-icon) {
-      display: none;
-    }
-
-    .speed-pill-tag {
+    .top-main-nav-links .top-nav-link span:not(.serv-icon) {
       display: none;
     }
 

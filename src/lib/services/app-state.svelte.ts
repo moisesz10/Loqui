@@ -78,8 +78,8 @@ class AppStateManager {
   sameAsDeviceTheme = $state<boolean>(false);
   currentUser = $state<User>(FOUNDER_USER);
   servers = $state<Server[]>(INITIAL_SERVERS);
-  activeServerId = $state<string>('home');
-  homeTab = $state<'friends' | 'speed' | 'shop' | 'quests' | 'dms'>('shop');
+  activeServerId = $state<string>('srv_1');
+  homeTab = $state<'friends' | 'speed' | 'shop' | 'quests' | 'dms'>('friends');
   questsSubTab = $state<'all' | 'claimed' | 'achievements'>('all');
   activeChannelId = $state<string>('ch_1');
   activeVoiceChannelId = $state<string | null>(null);
@@ -225,7 +225,7 @@ class AppStateManager {
     }
   }
 
-  selectHome(tab: 'friends' | 'speed' | 'shop' | 'quests' | 'dms' = 'speed'): void {
+  selectHome(tab: 'friends' | 'speed' | 'shop' | 'quests' | 'dms' = 'friends'): void {
     this.activeServerId = 'home';
     this.homeTab = tab;
   }

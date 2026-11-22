@@ -216,7 +216,7 @@
     } else if (type === 'quests') {
       appState.selectHome('quests');
     } else if (type === 'shop') {
-      appState.selectHome('shop');
+      appState.selectHome('friends');
     } else if (type === 'settings') {
       appState.openSettings('activity-privacy');
     }

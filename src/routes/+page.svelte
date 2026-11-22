@@ -6,9 +6,6 @@
   import SettingsModal from '$lib/components/settings/SettingsModal.svelte';
   import CreateChannelModal from '$lib/components/modals/CreateChannelModal.svelte';
   import CreateServerModal from '$lib/components/modals/CreateServerModal.svelte';
-  import SubscriptionView from '$lib/components/subscriptions/SubscriptionView.svelte';
-  import QuestsView from '$lib/components/quests/QuestsView.svelte';
-  import ShopView from '$lib/components/shop/ShopView.svelte';
   import UserProfilePopout from '$lib/components/profile/UserProfilePopout.svelte';
   import ProfileEditorModal from '$lib/components/profile/ProfileEditorModal.svelte';
   import BadgesModal from '$lib/components/profile/BadgesModal.svelte';
@@ -47,12 +44,6 @@
       {/if}
       {#if appState.activeServerId === 'home' && appState.homeTab === 'friends'}
         <FriendsView />
-      {:else if appState.activeServerId === 'home' && appState.homeTab === 'speed'}
-        <SubscriptionView />
-      {:else if appState.activeServerId === 'home' && appState.homeTab === 'quests'}
-        <QuestsView />
-      {:else if appState.activeServerId === 'home' && appState.homeTab === 'shop'}
-        <ShopView />
       {:else if appState.activeChannel?.type === 'voice'}
         <VoiceRoomStage />
       {:else}

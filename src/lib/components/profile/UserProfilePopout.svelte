@@ -1,7 +1,6 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
   import type { UserStatus } from '../../domain/models/user';
-  import ZipGem from '../common/ZipGem.svelte';
 
   let copiedToast = $state(false);
   let customThought = $state(appState.currentUser.customStatus || 'Shower thought?');
@@ -225,27 +224,6 @@
           <span class="menu-label">Badges</span>
         </button>
 
-        <!-- 4. Zip (Moedas Loqui) com Submenu (Conforme Capturas 13 e 14) -->
-        <button
-          class="popout-menu-item has-submenu"
-          class:active-sub={appState.userPopoutSubmenu === 'orbs' ||
-            appState.userPopoutSubmenu === 'zip'}
-          onclick={() =>
-            appState.setUserPopoutSubmenu(
-              appState.userPopoutSubmenu === 'zip' || appState.userPopoutSubmenu === 'orbs'
-                ? 'none'
-                : 'zip',
-            )}
-        >
-          <div class="menu-left">
-            <ZipGem size={18} glow={true} />
-            <span class="menu-label">
-              {appState.currentUser.zip ?? appState.currentUser.orbs ?? 0} Zip
-            </span>
-          </div>
-          <span class="menu-arrow">›</span>
-        </button>
-
         <div class="menu-divider"></div>
 
         <!-- 5. Switch Accounts com Submenu (Conforme Captura 15) -->
@@ -326,80 +304,6 @@
           </div>
           <span class="flyout-arrow">›</span>
         </button>
-      </div>
-    {/if}
-
-    <!-- SUBMENU: ZIP CHALLENGES (Conforme Captura 13 e 14) -->
-    {#if appState.userPopoutSubmenu === 'orbs' || appState.userPopoutSubmenu === 'zip'}
-      <div class="flyout-submenu orbs-flyout">
-        <div class="orbs-header-row">
-          <div class="orbs-big-gem">
-            <ZipGem size={34} glow={true} />
-          </div>
-          <span class="orbs-balance-val">
-            {appState.currentUser.zip ?? appState.currentUser.orbs ?? 0}
-          </span>
-        </div>
-
-        <div class="challenges-section">
-          <div class="challenges-title-row">
-            <span class="challenges-title">Active Challenges</span>
-            <span class="multiplier-pill">⚡ Unlock 1.2x</span>
-          </div>
-
-          <div class="challenge-item-card">
-            <div class="ch-left">
-              <div class="ch-icon">
-                <ZipGem size={22} glow={false} />
-              </div>
-              <div class="ch-texts">
-                <span class="ch-name">Buy a Shop item</span>
-                <span class="ch-reward">Earn <ZipGem size={14} /> 2000 Zip</span>
-              </div>
-            </div>
-            <span class="ch-arrow">›</span>
-          </div>
-
-          <div class="challenge-item-card">
-            <div class="ch-left">
-              <div class="ch-icon">
-                <ZipGem size={22} glow={false} />
-              </div>
-              <div class="ch-texts">
-                <span class="ch-name">Wishlist an item</span>
-                <span class="ch-reward">Earn <ZipGem size={14} /> 150 Zip</span>
-              </div>
-            </div>
-            <span class="ch-arrow">›</span>
-          </div>
-        </div>
-
-        <div class="orbs-actions-row">
-          <button
-            class="orbs-nav-btn"
-            onclick={() => {
-              appState.setHomeTab('quests');
-              appState.toggleUserPopout(false);
-            }}
-          >
-            🎖️ Quests
-          </button>
-          <button
-            class="orbs-nav-btn"
-            onclick={() => {
-              appState.setHomeTab('shop');
-              appState.toggleUserPopout(false);
-            }}
-          >
-            <ZipGem size={16} glow={false} /> Zip Shop
-          </button>
-        </div>
-
-        <div class="orbs-footer-info">
-          🏆 0 Zip redeemed all time • <a href="#help" onclick={(e) => e.preventDefault()}>
-            Need help?
-          </a>
-        </div>
       </div>
     {/if}
 
@@ -881,135 +785,6 @@
   .flyout-arrow {
     font-size: 16px;
     color: #949ba4;
-  }
-
-  /* Orbs Flyout (Captura 14) */
-  .orbs-flyout {
-    width: 280px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .orbs-header-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .orbs-big-gem {
-    font-size: 28px;
-  }
-
-  .orbs-balance-val {
-    font-size: 24px;
-    font-weight: 900;
-    color: #ffffff;
-  }
-
-  .challenges-title-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-  }
-
-  .challenges-title {
-    font-size: 11px;
-    font-weight: 800;
-    color: #949ba4;
-    text-transform: uppercase;
-  }
-
-  .multiplier-pill {
-    background: rgba(168, 85, 247, 0.2);
-    color: #c084fc;
-    font-size: 10px;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 9999px;
-  }
-
-  .challenge-item-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #111214;
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-bottom: 6px;
-    cursor: pointer;
-  }
-
-  .challenge-item-card:hover {
-    background: #1e1f22;
-  }
-
-  .ch-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .ch-icon {
-    font-size: 18px;
-  }
-
-  .ch-texts {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .ch-name {
-    font-size: 13px;
-    font-weight: 600;
-    color: #f2f3f5;
-  }
-
-  .ch-reward {
-    font-size: 11px;
-    color: #949ba4;
-  }
-
-  .ch-arrow {
-    font-size: 16px;
-    color: #949ba4;
-  }
-
-  .orbs-actions-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: 4px;
-  }
-
-  .orbs-nav-btn {
-    background: #111214;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 6px;
-    padding: 8px 12px;
-    color: #f2f3f5;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.12s ease;
-  }
-
-  .orbs-nav-btn:hover {
-    background: #2b2d31;
-  }
-
-  .orbs-footer-info {
-    font-size: 11px;
-    color: #949ba4;
-    text-align: center;
-    margin-top: 4px;
-  }
-
-  .orbs-footer-info a {
-    color: #00a8fc;
-    text-decoration: none;
   }
 
   /* Switch Accounts Flyout (Captura 15) */

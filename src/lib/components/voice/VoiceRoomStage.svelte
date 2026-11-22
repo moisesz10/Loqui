@@ -404,14 +404,6 @@
           <div class="input-icons-strip">
             <button
               type="button"
-              class="input-sub-icon"
-              title="Enviar Presente"
-              onclick={() => appState.setHomeTab('shop')}
-            >
-              🎁
-            </button>
-            <button
-              type="button"
               class="input-sub-icon gif"
               title="GIF"
               onclick={() => {
