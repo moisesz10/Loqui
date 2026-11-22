@@ -85,11 +85,7 @@
           <div class="field-group">
             <label class="field-label" for="edit-chan-topic">TÓPICO DO CANAL</label>
             <div class="input-box textarea-box">
-              <textarea
-                id="edit-chan-topic"
-                class="clean-textarea"
-                rows="3"
-                bind:value={topicInput}
+              <textarea id="edit-chan-topic" class="clean-textarea" rows="3" bind:value={topicInput}
               ></textarea>
             </div>
           </div>
@@ -131,9 +127,7 @@
             <button type="button" class="btn-ghost" onclick={() => appState.closeEditChannel()}>
               Cancelar
             </button>
-            <button type="submit" class="btn-primary-orchid">
-              Salvar Alterações
-            </button>
+            <button type="submit" class="btn-primary-orchid"> Salvar Alterações </button>
           </div>
         </div>
       </form>

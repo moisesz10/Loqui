@@ -177,6 +177,15 @@ class AppStateManager {
       this.currentTheme = (savedTheme.theme as ThemeMode) || 'midnight';
       this.sameAsDeviceTheme = !!savedTheme.sameAsDevice;
     }
+
+    if (typeof window !== 'undefined') {
+      try {
+        const savedIcon = localStorage.getItem('loqui_selected_app_icon');
+        if (savedIcon) {
+          this.selectedAppIconId = savedIcon;
+        }
+      } catch {}
+    }
   }
 
   openAudioCalibration(): void {
@@ -391,6 +400,11 @@ class AppStateManager {
 
   setAppIcon(iconId: string): void {
     this.selectedAppIconId = iconId;
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('loqui_selected_app_icon', iconId);
+      } catch {}
+    }
   }
 
   toggleAppIconDrawer(open?: boolean): void {

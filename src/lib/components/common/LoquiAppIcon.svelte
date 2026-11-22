@@ -43,16 +43,6 @@
       </svg>
     </div>
   {/if}
-
-  {#if !appState.currentUser.isSpeedSubscriber && icon.id !== 'default'}
-    <div class="lock-indicator-badge" title="Requer Loqui Speed">
-      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" stroke="none">
-        <path
-          d="M19 11h-1V7c0-3.31-2.69-6-6-6S6 3.69 6 7v4H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-8c0-1.1-.9-2-2-2zm-9-4c0-1.66 1.34-3 3-3s3 1.34 3 3v4H10V7z"
-        />
-      </svg>
-    </div>
-  {/if}
 </button>
 
 <style>
@@ -101,22 +91,6 @@
     justify-content: center;
     border: 2px solid #111214;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
-  }
-
-  .lock-indicator-badge {
-    position: absolute;
-    bottom: 4px;
-    right: 4px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: rgba(0, 0, 0, 0.7);
-    color: #fbbf24;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    backdrop-filter: blur(4px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
   }
 
   /* Estilos especiais de textura */

@@ -38,7 +38,8 @@
         <div>
           <h2 class="pane-title">Convidar para {appState.activeServer?.name || 'o Servidor'}</h2>
           <p class="pane-subtitle">
-            Canal de destino: {targetChannel?.type === 'voice' ? '🔊' : '#'}{targetChannel?.name || 'geral'}
+            Canal de destino: {targetChannel?.type === 'voice' ? '🔊' : '#'}{targetChannel?.name ||
+              'geral'}
           </p>
         </div>
         <button

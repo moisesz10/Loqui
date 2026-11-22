@@ -1,7 +1,7 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
   import type { InputMode } from '../../domain/models/audio-settings';
-  import LoquiAppIcon from '../common/LoquiAppIcon.svelte';
+  import LoquiLogo from '../common/LoquiLogo.svelte';
   import { APP_ICONS } from '../../domain/models/app-icons';
 
   let isRecordingKey = $state(false);
@@ -22,9 +22,7 @@
   ] as const;
 
   let currentTab = $derived(
-    navTabs.some((t) => t.id === appState.activeSettingsTab)
-      ? appState.activeSettingsTab
-      : 'voice',
+    navTabs.some((t) => t.id === appState.activeSettingsTab) ? appState.activeSettingsTab : 'voice',
   );
 
   function handleKeyCapture(event: KeyboardEvent) {
@@ -195,7 +193,6 @@
                 </div>
               </div>
             </div>
-
           {:else if currentTab === 'voice'}
             <!-- ABA: VOZ & ÁUDIO -->
             <div class="form-grid-row">
@@ -302,7 +299,9 @@
               <div class="toggle-row">
                 <div>
                   <span class="toggle-title">Supressão de Ruído</span>
-                  <span class="toggle-desc">Remove ruídos de teclado e ventiladores da sua voz.</span>
+                  <span class="toggle-desc">
+                    Remove ruídos de teclado e ventiladores da sua voz.
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -320,7 +319,9 @@
               <div class="toggle-row">
                 <div>
                   <span class="toggle-title">Cancelamento de Eco</span>
-                  <span class="toggle-desc">Evita retorno de áudio em caixas de som ou headsets abertos.</span>
+                  <span class="toggle-desc">
+                    Evita retorno de áudio em caixas de som ou headsets abertos.
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -353,7 +354,6 @@
                 </button>
               </div>
             </div>
-
           {:else if currentTab === 'appearance'}
             <!-- ABA: APARÊNCIA -->
             <div class="field-group">
@@ -362,7 +362,8 @@
                 <button
                   type="button"
                   class="theme-choice-card"
-                  class:active={appState.currentTheme === 'dark' || appState.currentTheme === 'midnight'}
+                  class:active={appState.currentTheme === 'dark' ||
+                    appState.currentTheme === 'midnight'}
                   onclick={() => appState.setTheme('midnight')}
                 >
                   <span class="theme-preview-circle orchid-dark"></span>
@@ -392,32 +393,44 @@
             </div>
 
             <div class="field-group">
-              <span class="field-label">ÍCONE DO APLICATIVO</span>
+              <div class="label-row">
+                <span class="field-label">ÍCONE DO APLICATIVO</span>
+                <span class="val-tag">
+                  {APP_ICONS.find((i) => i.id === appState.selectedAppIconId)?.name || 'Padrão'}
+                </span>
+              </div>
               <div class="icons-grid">
-                {#each APP_ICONS.slice(0, 6) as icon (icon.id)}
-                  <div
+                {#each APP_ICONS as icon (icon.id)}
+                  <button
+                    type="button"
                     class="icon-choice-btn"
                     class:active={appState.selectedAppIconId === icon.id}
+                    onclick={() => appState.setAppIcon(icon.id)}
                   >
-                    <LoquiAppIcon
-                      icon={icon}
-                      size={44}
-                      isSelected={appState.selectedAppIconId === icon.id}
-                      onselect={(id) => appState.setAppIcon(id)}
-                    />
+                    <div
+                      class="icon-squircle-preview {icon.extraClass || ''}"
+                      style={icon.bgStyle}
+                    >
+                      <LoquiLogo
+                        size={26}
+                        color={icon.logoColor || '#ffffff'}
+                        glow={icon.glow ?? false}
+                      />
+                    </div>
                     <span class="icon-name">{icon.name}</span>
-                  </div>
+                  </button>
                 {/each}
               </div>
             </div>
-
           {:else if currentTab === 'keybinds'}
             <!-- ABA: ATALHOS -->
             <div class="clean-card border_component">
               <div class="keybind-row">
                 <div>
                   <span class="toggle-title">Tecla de Push-to-Talk</span>
-                  <span class="toggle-desc">Pressione para transmitir sua voz quando o modo Push-to-Talk estiver ativo.</span>
+                  <span class="toggle-desc">
+                    Pressione para transmitir sua voz quando o modo Push-to-Talk estiver ativo.
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -440,7 +453,9 @@
               <div class="keybind-row">
                 <div>
                   <span class="toggle-title">Ensurdecer Áudio</span>
-                  <span class="toggle-desc">Desativa temporariamente a entrada e saída de voz.</span>
+                  <span class="toggle-desc">
+                    Desativa temporariamente a entrada e saída de voz.
+                  </span>
                 </div>
                 <kbd class="kbd-badge">Ctrl + Shift + D</kbd>
               </div>
@@ -448,19 +463,22 @@
               <div class="keybind-row">
                 <div>
                   <span class="toggle-title">Busca Rápida de Canais</span>
-                  <span class="toggle-desc">Abre o localizador instantâneo de conversas e salas.</span>
+                  <span class="toggle-desc">
+                    Abre o localizador instantâneo de conversas e salas.
+                  </span>
                 </div>
                 <kbd class="kbd-badge">Ctrl + K</kbd>
               </div>
             </div>
-
           {:else}
             <!-- ABA: NOTIFICAÇÕES -->
             <div class="toggles-stack">
               <div class="toggle-row">
                 <div>
                   <span class="toggle-title">Notificações na Área de Trabalho</span>
-                  <span class="toggle-desc">Exibe avisos quando você receber novas mensagens diretas.</span>
+                  <span class="toggle-desc">
+                    Exibe avisos quando você receber novas mensagens diretas.
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -496,7 +514,9 @@
               <div class="toggle-row">
                 <div>
                   <span class="toggle-title">Avisos de Sala de Voz</span>
-                  <span class="toggle-desc">Indica quando participantes entram ou saem da sua sala de voz.</span>
+                  <span class="toggle-desc">
+                    Indica quando participantes entram ou saem da sua sala de voz.
+                  </span>
                 </div>
                 <button
                   type="button"
@@ -575,11 +595,7 @@
   /* COLUNA ESQUERDA: NAVEGAÇÃO */
   .settings-nav-pane {
     padding: 30px 18px;
-    background: linear-gradient(
-      165deg,
-      rgba(94, 48, 255, 0.14) 0%,
-      rgba(8, 0, 35, 0.9) 100%
-    );
+    background: linear-gradient(165deg, rgba(94, 48, 255, 0.14) 0%, rgba(8, 0, 35, 0.9) 100%);
     border-right: 1px solid rgba(172, 145, 255, 0.14);
     display: flex;
     flex-direction: column;
@@ -1023,7 +1039,7 @@
 
   .icons-grid {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 10px;
   }
 
@@ -1031,8 +1047,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding: 10px 6px;
+    gap: 8px;
+    padding: 12px 8px;
     border-radius: 12px;
     background: rgba(8, 0, 35, 0.55);
     border: 1px solid rgba(172, 145, 255, 0.14);
@@ -1040,15 +1056,34 @@
     transition: all 0.15s ease;
   }
 
+  .icon-choice-btn:hover {
+    border-color: rgba(172, 145, 255, 0.4);
+    background: rgba(142, 111, 255, 0.1);
+  }
+
   .icon-choice-btn.active {
-    border-color: #ac91ff;
-    background: rgba(142, 111, 255, 0.14);
+    border-color: #ddff6f;
+    background: rgba(142, 111, 255, 0.18);
+    box-shadow: 0 0 0 2px rgba(221, 255, 111, 0.2);
+  }
+
+  .icon-squircle-preview {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    flex-shrink: 0;
   }
 
   .icon-name {
-    font-size: 0.72rem;
-    color: #babcd8;
+    font-size: 0.74rem;
+    color: #ededed;
     font-weight: 600;
+    text-align: center;
+    line-height: 1.2;
   }
 
   /* Atalhos */
