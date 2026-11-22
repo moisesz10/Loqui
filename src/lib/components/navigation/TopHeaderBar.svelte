@@ -89,72 +89,6 @@
       </div>
     </button>
 
-    <!-- PERFIL DO USUÁRIO NO LADO ESQUERDO (Identidade Gamer) -->
-    <div class="top-left-user-pod">
-      <button
-        type="button"
-        class="top-user-pill"
-        onclick={() => (appState.isUserPopoutOpen = !appState.isUserPopoutOpen)}
-        title="Abrir menu de perfil de {appState.currentUser.displayName}"
-      >
-        <div class="user-avatar-mini-wrap">
-          <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar-img" />
-          <span class="user-status-dot {appState.currentUser.status}"></span>
-        </div>
-        <div class="user-name-col">
-          <span class="user-name-short">{appState.currentUser.displayName}</span>
-          <span class="user-status-label">Online</span>
-        </div>
-      </button>
-
-      <!-- Controles Rápidos de Microfone e Fone Integrados ao Perfil -->
-      <div class="top-quick-audio-cluster" aria-label="Controles Rápidos de Comunicação">
-        <button
-          type="button"
-          class="top-icon-action-btn"
-          class:danger-active={appState.currentUser.isMuted}
-          onclick={() => appState.toggleMute()}
-          title={appState.currentUser.isMuted ? 'Desmutar Microfone' : 'Mutar Microfone'}
-        >
-          {#if appState.currentUser.isMuted}
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="2" y1="2" x2="22" y2="22" />
-              <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
-              <path d="M5 10v2a7 7 0 0 0 12 5" />
-              <line x1="12" y1="19" x2="12" y2="22" />
-              <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
-            </svg>
-          {:else}
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-              <line x1="12" y1="19" x2="12" y2="22" />
-            </svg>
-          {/if}
-        </button>
-
-        <button
-          type="button"
-          class="top-icon-action-btn"
-          class:danger-active={appState.currentUser.isDeafened}
-          onclick={() => appState.toggleDeafen()}
-          title={appState.currentUser.isDeafened ? 'Desativar Fone' : 'Ensurdecer'}
-        >
-          {#if appState.currentUser.isDeafened}
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="2" y1="2" x2="22" y2="22" />
-              <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
-            </svg>
-          {:else}
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
-              <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
-            </svg>
-          {/if}
-        </button>
-      </div>
-    </div>
-
     <!-- Divisor vertical discreto -->
     <div class="top-nav-cluster-separator"></div>
 
@@ -643,136 +577,12 @@
     color: #cbd5e1;
   }
 
-  /* POD DE USUÁRIO NO TOPO ESQUERDO */
-  .top-left-user-pod {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 999px;
-    padding: 4px 10px 4px 5px;
-    transition: all 0.15s ease;
-  }
-
-  .top-left-user-pod:hover {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(142, 111, 255, 0.25);
-  }
-
   .top-nav-cluster-separator {
     width: 1px;
     height: 36px;
     background: rgba(255, 255, 255, 0.1);
     margin: 0 4px;
     flex-shrink: 0;
-  }
-
-  /* Perfil do Usuário */
-  .top-user-pill {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: transparent;
-    border: none;
-    padding: 4px 10px 4px 4px;
-    border-radius: 20px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  .top-user-pill:hover {
-    background: rgba(255, 255, 255, 0.06);
-  }
-
-  .user-avatar-mini-wrap {
-    position: relative;
-    width: 34px;
-    height: 34px;
-    flex-shrink: 0;
-  }
-
-  .mini-avatar-img {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    display: block;
-    object-fit: cover;
-  }
-
-  .user-status-dot {
-    position: absolute;
-    bottom: -1px;
-    right: -1px;
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    border: 2px solid #080023;
-  }
-
-  .user-status-dot.online { background-color: #8E6FFF; }
-  .user-status-dot.dnd { background-color: #ef4444; }
-  .user-status-dot.idle { background-color: #f59e0b; }
-  .user-status-dot.offline { background-color: #9999a7; }
-
-  .user-name-col {
-    display: flex;
-    flex-direction: column;
-    text-align: left;
-    line-height: 1.15;
-  }
-
-  .user-name-short {
-    font-size: 14px;
-    font-weight: 700;
-    color: #ededed;
-    letter-spacing: -0.01em;
-  }
-
-  .user-status-label {
-    font-size: 11px;
-    font-weight: 600;
-    color: #8E6FFF;
-  }
-
-  /* Controles Rápidos de Áudio (Mic, Fone) */
-  .top-quick-audio-cluster {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    background: rgba(0, 0, 0, 0.35);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 999px;
-    padding: 3px 5px;
-  }
-
-  .top-icon-action-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: none;
-    background: transparent;
-    color: #babcd8;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  .top-icon-action-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: #ffffff;
-  }
-
-  .top-icon-action-btn.danger-active {
-    background: rgba(239, 68, 68, 0.2);
-    color: #f87171;
-  }
-
-  .top-icon-action-btn.danger-active:hover {
-    background: rgba(239, 68, 68, 0.35);
-    color: #ffffff;
   }
 
   /* Botão de Configurações no Lado Direito */
@@ -977,10 +787,6 @@
   }
 
   @media (max-width: 1080px) {
-    .top-user-name {
-      display: none;
-    }
-
     .top-main-nav-links .top-nav-link span:not(.serv-icon) {
       display: none;
     }

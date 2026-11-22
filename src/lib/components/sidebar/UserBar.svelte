@@ -1,6 +1,5 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
-  import ZipGem from '../common/ZipGem.svelte';
 </script>
 
 <footer class="user-bar" aria-label="Controles do Usuário">
@@ -21,26 +20,9 @@
       ></span>
     </div>
     <div class="user-names">
-      <div class="display-name-row">
-        <span class="display-name">{appState.currentUser.displayName}</span>
-        <span class="status-indicator-tag">🌙</span>
-      </div>
-      <span class="username">{appState.currentUser.username}</span>
+      <span class="display-name">{appState.currentUser.displayName}</span>
+      <span class="username">@{appState.currentUser.username}</span>
     </div>
-  </button>
-
-  <!-- Zip Quick Vault Pill (Identidade Exclusiva Loqui) -->
-  <button
-    type="button"
-    class="zip-quick-pill"
-    onclick={() => {
-      appState.toggleUserPopout(true);
-      appState.setUserPopoutSubmenu('zip');
-    }}
-    title="Cofre de Zip (Moeda do Loqui)"
-  >
-    <ZipGem size={14} glow={true} />
-    <span class="zip-amount">{appState.currentUser.zip ?? 0}</span>
   </button>
 
   <div class="controls">
@@ -148,60 +130,35 @@
 
 <style>
   .user-bar {
-    height: 56px;
+    height: 58px;
     background: #080023;
     padding: 0 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    gap: 8px;
+    border-top: 1px solid rgba(172, 145, 255, 0.14);
     flex-shrink: 0;
     transition: background-color 0.2s ease, border-color 0.2s ease;
-  }
-
-  .zip-quick-pill {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    background: rgba(142, 111, 255, 0.1);
-    border: 1px solid rgba(142, 111, 255, 0.25);
-    border-radius: 12px;
-    padding: 3px 8px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  .zip-quick-pill:hover {
-    background: rgba(142, 111, 255, 0.2);
-    border-color: #8E6FFF;
-    box-shadow: 0 0 10px rgba(142, 111, 255, 0.35);
-    transform: scale(1.05);
-  }
-
-  .zip-amount {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11px;
-    font-weight: 800;
-    color: #8E6FFF;
   }
 
   .user-info-btn {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     min-width: 0;
+    flex: 1;
     background: transparent;
     border: none;
-    padding: 3px 6px;
-    margin-left: -4px;
-    border-radius: 6px;
+    padding: 5px 8px;
+    border-radius: 8px;
     cursor: pointer;
     text-align: left;
     transition: background-color 0.15s ease;
   }
 
   .user-info-btn:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(172, 145, 255, 0.1);
   }
 
   .avatar-container {
@@ -214,14 +171,14 @@
   }
 
   .avatar-container.speaking {
-    box-shadow: 0 0 0 2px #8E6FFF;
+    box-shadow: 0 0 0 2px #8e6fff;
   }
 
   .avatar-img {
     width: 100%;
     height: 100%;
     border-radius: 50%;
-    background-color: #272a30;
+    background-color: #130d33;
     display: block;
     object-fit: cover;
   }
@@ -233,24 +190,24 @@
     width: 10px;
     height: 10px;
     background-color: #9ca3af;
-    border: 2px solid #16181d;
+    border: 2px solid #080023;
     border-radius: 50%;
   }
 
   .status-badge.online {
-    background-color: #23a55a;
+    background-color: #ddff6f;
   }
 
   .status-badge.idle {
-    background-color: #f0b232;
+    background-color: #f59e0b;
   }
 
   .status-badge.dnd {
-    background-color: #f23f43;
+    background-color: #ef4444;
   }
 
   .status-badge.offline {
-    background-color: #80848e;
+    background-color: #71717a;
   }
 
   .user-names {
@@ -259,30 +216,19 @@
     min-width: 0;
   }
 
-  .display-name-row {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-  }
-
-  .status-indicator-tag {
-    font-size: 11px;
-    line-height: 1;
-  }
-
   .display-name {
-    font-size: 13px;
-    font-weight: 600;
-    color: #f3f4f6;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ededed;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
   .username {
+    font-family: 'Inconsolata', monospace;
     font-size: 11px;
-    color: #9ca3af;
+    color: #9999a7;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -292,12 +238,13 @@
     display: flex;
     align-items: center;
     gap: 2px;
+    flex-shrink: 0;
   }
 
   .icon-button {
     background: transparent;
     border: none;
-    color: #9ca3af;
+    color: #babcd8;
     cursor: pointer;
     padding: 6px;
     border-radius: 6px;
@@ -310,8 +257,8 @@
   }
 
   .icon-button:hover {
-    background-color: #272a33;
-    color: #ffffff;
+    background-color: rgba(172, 145, 255, 0.14);
+    color: #ededed;
   }
 
   .icon-button.active-red {
@@ -319,6 +266,6 @@
   }
 
   .icon-button.active-red:hover {
-    background-color: rgba(239, 68, 68, 0.15);
+    background-color: rgba(239, 68, 68, 0.18);
   }
 </style>

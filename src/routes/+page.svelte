@@ -39,9 +39,7 @@
     <TopHeaderBar />
 
     <div class="loqui-main-workspace">
-      {#if appState.activeServerId !== 'home' || appState.homeTab === 'dms'}
-        <ChannelSidebar />
-      {/if}
+      <ChannelSidebar />
       {#if appState.activeServerId === 'home' && appState.homeTab === 'friends'}
         <FriendsView />
       {:else if appState.activeChannel?.type === 'voice'}
