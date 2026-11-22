@@ -1,7 +1,11 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
+  import { botService } from '../../services/bot-service.svelte';
 
   let channel = $derived(appState.editingChannel);
+  let channelWebhooks = $derived(
+    channel ? botService.webhooks.filter((w) => w.channelId === channel.id) : [],
+  );
 
   let nameInput = $state('');
   let topicInput = $state('');
@@ -10,6 +14,113 @@
   let hideAfterInactivity = $state('3 Days');
   let isDirty = $state(false);
   let showDeleteConfirm = $state(false);
+
+  // Estado do Gerenciador de Bots & Webhooks
+  let showNewBotForm = $state(false);
+  let newBotName = $state('');
+  let newBotUsername = $state('');
+  let newBotDescription = $state('');
+  let newBotCommand = $state('');
+  let newBotCommandDesc = $state('');
+  let newBotWebhookUrl = $state('');
+  let newWebhookName = $state('');
+  let botFeedbackMsg = $state('');
+
+  function notifyBotAction(msg: string) {
+    botFeedbackMsg = msg;
+    setTimeout(() => {
+      if (botFeedbackMsg === msg) botFeedbackMsg = '';
+    }, 3200);
+  }
+
+  function handleRegisterNewBot() {
+    if (!newBotName.trim()) {
+      notifyBotAction('Informe um nome para o Bot.');
+      return;
+    }
+    const cleanCmd = newBotCommand.trim().replace(/^\//, '').toLowerCase() || 'hello';
+    const isWs = newBotWebhookUrl.trim().startsWith('ws://') || newBotWebhookUrl.trim().startsWith('wss://');
+    const created = botService.registerBot({
+      name: newBotName.trim(),
+      username: newBotUsername.trim() || newBotName.trim(),
+      description: newBotDescription.trim() || 'Bot customizado conectado via Loqui Gateway.',
+      webhookUrl: !isWs ? newBotWebhookUrl.trim() || undefined : undefined,
+      wsUrl: isWs ? newBotWebhookUrl.trim() : undefined,
+      commands: [
+        {
+          command: `/${cleanCmd}`,
+          description: newBotCommandDesc.trim() || `Executa o comando /${cleanCmd}`,
+        },
+      ],
+    });
+    newBotName = '';
+    newBotUsername = '';
+    newBotDescription = '';
+    newBotCommand = '';
+    newBotCommandDesc = '';
+    newBotWebhookUrl = '';
+    showNewBotForm = false;
+    notifyBotAction(`Bot "${created.name}" conectado! Token: ${created.token}`);
+  }
+
+  function handleCreateChannelWebhook() {
+    if (!channel) return;
+    const wh = botService.createWebhook(
+      newWebhookName.trim() || `${channel.name} Webhook`,
+      channel.id,
+    );
+    newWebhookName = '';
+    notifyBotAction(`Webhook "${wh.name}" criado! Token: ${wh.token}`);
+  }
+
+  function handleTestBotInChannel(botId: string, botName: string) {
+    if (!channel) return;
+    botService.receiveExternalBotMessage({
+      botId,
+      channelId: channel.id,
+      content: `Teste de integração em tempo real no canal #${channel.name}.`,
+      embed: {
+        title: `${botName} • Gateway Conectado`,
+        description: 'O canal está pronto e recebendo eventos de bots, slash commands e payloads de webhook.',
+        color: '#8E6FFF',
+        badge: 'ONLINE • 200 OK',
+        fields: [
+          { name: 'Canal Alvo', value: `#${channel.name}`, inline: true },
+          { name: 'Protocolo', value: 'HTTP / WS / Broadcast', inline: true },
+          { name: 'Status', value: 'ONLINE (200 OK)', inline: true },
+        ],
+        footer: 'Loqui Bot Gateway v2.4',
+      },
+    });
+    notifyBotAction(`Mensagem de teste enviada por ${botName} em #${channel.name}!`);
+  }
+
+  function handleTestWebhookInChannel(whToken: string, whName: string) {
+    if (!channel) return;
+    botService.receiveExternalBotMessage({
+      webhookToken: whToken,
+      channelId: channel.id,
+      content: `Payload recebido via Webhook **${whName}** no canal **#${channel.name}**.`,
+      embed: {
+        title: 'Evento de Webhook Recebido',
+        description: 'Disparo externo autenticado via token de canal.',
+        color: '#ddff6f',
+        fields: [
+          { name: 'Origem', value: whName, inline: true },
+          { name: 'Canal', value: `#${channel.name}`, inline: true },
+        ],
+        footer: 'Loqui Webhook Engine',
+      },
+    });
+    notifyBotAction(`Webhook "${whName}" disparou mensagem em #${channel.name}!`);
+  }
+
+  function copyToClipboard(text: string, label: string) {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+    }
+    notifyBotAction(`${label} copiado para a área de transferência!`);
+  }
 
   // Sincroniza campos quando abrir um canal
   $effect(() => {
@@ -299,64 +410,241 @@
           </div>
 
         {:else if appState.editingChannelTab === 'integrations'}
-          <!-- ABA: INTEGRATIONS (Imagem 3) -->
-          <h2 class="pane-title">Integrations</h2>
-          <p class="pane-subtitle">
-            Customize your server with integrations. Manage webhooks and followed channels that post into this channel.
-            <button type="button" class="inline-link" onclick={() => alert('Gerenciamento de Integrações Loqui')}>
-              Learn more about managing integrations.
+          <!-- ABA: INTEGRATIONS & BOTS -->
+          <div class="integ-header-row">
+            <div>
+              <h2 class="pane-title">Bots & Integrações</h2>
+              <p class="pane-subtitle">
+                Conecte bots via HTTP Webhook, WebSocket ou Slash Commands (<code>/</code>) e gerencie tokens de integração para <strong>#{channel.name}</strong>.
+              </p>
+            </div>
+            <button
+              type="button"
+              class="integ-action-btn primary"
+              onclick={() => (showNewBotForm = !showNewBotForm)}
+            >
+              {showNewBotForm ? 'Fechar Formulário' : '+ Conectar Novo Bot'}
             </button>
-          </p>
+          </div>
+
+          {#if botFeedbackMsg}
+            <div class="bot-feedback-banner">
+              <span>⚡ {botFeedbackMsg}</span>
+            </div>
+          {/if}
+
+          {#if showNewBotForm}
+            <div class="bot-create-panel">
+              <h4 class="bot-panel-heading">Registrar Novo Bot no Loqui Gateway</h4>
+              <div class="bot-form-grid">
+                <div class="bot-form-field">
+                  <label class="field-label" for="new-bot-name">NOME DO BOT</label>
+                  <input
+                    id="new-bot-name"
+                    type="text"
+                    class="channel-text-input"
+                    bind:value={newBotName}
+                    placeholder="Ex: Guardião Orchid"
+                  />
+                </div>
+                <div class="bot-form-field">
+                  <label class="field-label" for="new-bot-user">HANDLE (@USERNAME)</label>
+                  <input
+                    id="new-bot-user"
+                    type="text"
+                    class="channel-text-input"
+                    bind:value={newBotUsername}
+                    placeholder="Ex: orchid_guard"
+                  />
+                </div>
+                <div class="bot-form-field">
+                  <label class="field-label" for="new-bot-cmd">SLASH COMMAND PRINCIPAL</label>
+                  <input
+                    id="new-bot-cmd"
+                    type="text"
+                    class="channel-text-input"
+                    bind:value={newBotCommand}
+                    placeholder="Ex: alerta"
+                  />
+                </div>
+                <div class="bot-form-field">
+                  <label class="field-label" for="new-bot-cmd-desc">DESCRIÇÃO DO COMANDO</label>
+                  <input
+                    id="new-bot-cmd-desc"
+                    type="text"
+                    class="channel-text-input"
+                    bind:value={newBotCommandDesc}
+                    placeholder="Ex: Dispara status de segurança no canal"
+                  />
+                </div>
+              </div>
+
+              <div class="bot-form-field" style="margin-top: 12px;">
+                <label class="field-label" for="new-bot-webhook">ENDPOINT EXTERNO (HTTP WEBHOOK OU WS:// OPCIONAL)</label>
+                <input
+                  id="new-bot-webhook"
+                  type="text"
+                  class="channel-text-input"
+                  bind:value={newBotWebhookUrl}
+                  placeholder="https://seu-bot.com/api/loqui-webhook ou ws://localhost:4000"
+                />
+              </div>
+
+              <div class="bot-form-actions">
+                <button type="button" class="integ-action-btn secondary" onclick={() => (showNewBotForm = false)}>
+                  Cancelar
+                </button>
+                <button type="button" class="integ-action-btn primary" onclick={handleRegisterNewBot}>
+                  Gerar Token & Conectar Bot
+                </button>
+              </div>
+            </div>
+          {/if}
 
           <div class="integrations-cards-stack">
-            <!-- Card 1: Webhooks -->
-            <div class="integration-card">
-              <div class="card-left-info">
-                <div class="card-icon-bubble">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <circle cx="18" cy="5" r="3" />
-                    <circle cx="6" cy="12" r="3" />
-                    <circle cx="18" cy="19" r="3" />
-                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-                  </svg>
+            <div class="integ-section-label">BOTS ATIVOS NO SERVIDOR ({botService.bots.length})</div>
+
+            {#each botService.bots as bot (bot.id)}
+              <div class="integration-card bot-item-card">
+                <div class="card-left-info">
+                  <div class="card-icon-bubble bot-avatar-bubble">
+                    <span>🤖</span>
+                  </div>
+                  <div class="card-title-col">
+                    <div class="bot-name-line">
+                      <span class="integ-title">{bot.name}</span>
+                      <span class="bot-tag-mini">BOT</span>
+                      <span class="bot-status-pill" class:paused={!bot.enabled}>
+                        {bot.enabled ? 'ONLINE' : 'PAUSADO'}
+                      </span>
+                    </div>
+                    <span class="integ-sub">{bot.description}</span>
+                    <div class="bot-commands-pills">
+                      {#each bot.commands as cmd (cmd.command)}
+                        <span class="cmd-chip">{cmd.command}</span>
+                      {/each}
+                    </div>
+                    <div class="bot-token-bar">
+                      <code class="token-code">Token: {bot.token}</code>
+                      <button
+                        type="button"
+                        class="token-copy-btn"
+                        onclick={() => copyToClipboard(bot.token, 'Token do Bot')}
+                      >
+                        Copiar Token
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <div class="card-title-col">
-                  <span class="integ-title">Webhooks</span>
-                  <span class="integ-sub">0 webhooks</span>
+
+                <div class="bot-card-actions">
+                  <button
+                    type="button"
+                    class="integ-action-btn primary"
+                    onclick={() => handleTestBotInChannel(bot.id, bot.name)}
+                  >
+                    ⚡ Testar no Canal
+                  </button>
+                  <button
+                    type="button"
+                    class="integ-action-btn secondary"
+                    onclick={() => botService.toggleBot(bot.id)}
+                  >
+                    {bot.enabled ? 'Pausar' : 'Ativar'}
+                  </button>
+                  {#if bot.id !== 'bot_loqui_core'}
+                    <button
+                      type="button"
+                      class="integ-action-btn danger"
+                      onclick={() => botService.removeBot(bot.id)}
+                    >
+                      Remover
+                    </button>
+                  {/if}
                 </div>
               </div>
-              <button
-                type="button"
-                class="integ-action-btn primary"
-                onclick={() => alert('Webhook criado com sucesso para este canal!')}
-              >
-                Create Webhook
+            {/each}
+
+            <div class="section-divider"></div>
+
+            <!-- Seção de Webhooks do Canal -->
+            <div class="integ-section-label">
+              WEBHOOKS DESTE CANAL ({channelWebhooks.length})
+            </div>
+
+            <div class="webhook-create-row">
+              <input
+                type="text"
+                class="channel-text-input"
+                bind:value={newWebhookName}
+                placeholder="Nome do novo Webhook (ex: GitHub Deploy, Alerta Servidor)"
+              />
+              <button type="button" class="integ-action-btn primary" onclick={handleCreateChannelWebhook}>
+                + Criar Webhook
               </button>
             </div>
 
-            <!-- Card 2: Channels Followed -->
-            <div class="integration-card">
-              <div class="card-left-info">
-                <div class="card-icon-bubble">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="2" y="2" width="20" height="20" rx="4" />
-                    <path d="m10 15 5-3-5-3v6Z" />
-                  </svg>
-                </div>
-                <div class="card-title-col">
-                  <span class="integ-title">Channels Followed</span>
-                  <span class="integ-sub">0 channels</span>
+            {#if channelWebhooks.length === 0}
+              <div class="integration-card">
+                <div class="card-left-info">
+                  <div class="card-icon-bubble">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="18" cy="5" r="3" />
+                      <circle cx="6" cy="12" r="3" />
+                      <circle cx="18" cy="19" r="3" />
+                      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                    </svg>
+                  </div>
+                  <div class="card-title-col">
+                    <span class="integ-title">Nenhum Webhook criado em #{channel.name}</span>
+                    <span class="integ-sub">Crie um Webhook acima para receber mensagens externas via token ou SDK.</span>
+                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                class="integ-action-btn secondary"
-                onclick={() => alert('Canais seguidos trazem atualizações automáticas de outros servidores.')}
-              >
-                Learn More
-              </button>
-            </div>
+            {:else}
+              {#each channelWebhooks as wh (wh.id)}
+                <div class="integration-card">
+                  <div class="card-left-info">
+                    <div class="card-icon-bubble">
+                      <span>🔗</span>
+                    </div>
+                    <div class="card-title-col">
+                      <div class="bot-name-line">
+                        <span class="integ-title">{wh.name}</span>
+                        <span class="bot-tag-mini">WEBHOOK</span>
+                      </div>
+                      <div class="bot-token-bar">
+                        <code class="token-code">Token: {wh.token}</code>
+                        <button
+                          type="button"
+                          class="token-copy-btn"
+                          onclick={() => copyToClipboard(wh.token, 'Token do Webhook')}
+                        >
+                          Copiar Token
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bot-card-actions">
+                    <button
+                      type="button"
+                      class="integ-action-btn primary"
+                      onclick={() => handleTestWebhookInChannel(wh.token, wh.name)}
+                    >
+                      Disparar Teste
+                    </button>
+                    <button
+                      type="button"
+                      class="integ-action-btn danger"
+                      onclick={() => botService.removeWebhook(wh.id)}
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                </div>
+              {/each}
+            {/if}
           </div>
 
         {:else if appState.editingChannelTab === 'invites'}
@@ -833,7 +1121,67 @@
     line-height: 1.35;
   }
 
-  /* Integrations */
+  /* Integrations & Bots */
+  .integ-header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .bot-feedback-banner {
+    background: rgba(142, 111, 255, 0.16);
+    border: 1px solid rgba(172, 145, 255, 0.45);
+    color: #ddff6f;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+
+  .bot-create-panel {
+    background: #120d2b;
+    border: 1px solid rgba(172, 145, 255, 0.3);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 18px;
+  }
+
+  .bot-panel-heading {
+    margin: 0 0 14px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ededed;
+  }
+
+  .bot-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .bot-form-field {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bot-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .integ-section-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #ac91ff;
+    margin-top: 4px;
+  }
+
   .integrations-cards-stack {
     display: flex;
     flex-direction: column;
@@ -841,8 +1189,9 @@
   }
 
   .integration-card {
-    background: #2b2d31;
-    border-radius: 6px;
+    background: #110c28;
+    border: 1px solid rgba(172, 145, 255, 0.2);
+    border-radius: 10px;
     padding: 16px;
     display: flex;
     align-items: center;
@@ -850,66 +1199,190 @@
     gap: 16px;
   }
 
+  .bot-item-card {
+    align-items: flex-start;
+  }
+
   .card-left-info {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 14px;
+    flex: 1;
+    min-width: 0;
   }
 
   .card-icon-bubble {
     width: 44px;
     height: 44px;
-    border-radius: 50%;
-    background: #1e1f22;
+    border-radius: 12px;
+    background: #080023;
+    border: 1px solid rgba(172, 145, 255, 0.25);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #dbdee1;
+    color: #ac91ff;
+    flex-shrink: 0;
+  }
+
+  .bot-avatar-bubble {
+    font-size: 20px;
   }
 
   .card-title-col {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .bot-name-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .bot-tag-mini {
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ededed;
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 0.06em;
+  }
+
+  .bot-status-pill {
+    font-size: 9.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(221, 255, 111, 0.14);
+    color: #ddff6f;
+    border: 1px solid rgba(221, 255, 111, 0.35);
+  }
+
+  .bot-status-pill.paused {
+    background: rgba(153, 153, 167, 0.14);
+    color: #9999a7;
+    border-color: rgba(153, 153, 167, 0.3);
+  }
+
+  .bot-commands-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .cmd-chip {
+    font-family: 'Inconsolata', monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #ddff6f;
+    background: rgba(142, 111, 255, 0.14);
+    border: 1px solid rgba(172, 145, 255, 0.25);
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+
+  .bot-token-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+
+  .token-code {
+    font-family: 'Inconsolata', monospace;
+    font-size: 11px;
+    color: #babcd8;
+    background: rgba(8, 0, 35, 0.75);
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(172, 145, 255, 0.16);
+  }
+
+  .token-copy-btn {
+    background: transparent;
+    border: 1px solid rgba(172, 145, 255, 0.3);
+    color: #ac91ff;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .token-copy-btn:hover {
+    background: rgba(172, 145, 255, 0.15);
+    color: #ededed;
+  }
+
+  .bot-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .webhook-create-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
 
   .integ-title {
     font-size: 14px;
     font-weight: 700;
-    color: #f2f3f5;
+    color: #ededed;
   }
 
   .integ-sub {
     font-size: 12px;
-    color: #949ba4;
+    color: #9999a7;
   }
 
   .integ-action-btn {
     border: none;
-    border-radius: 4px;
-    padding: 8px 16px;
-    font-size: 13px;
-    font-weight: 600;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: all 0.15s;
+    white-space: nowrap;
   }
 
   .integ-action-btn.primary {
-    background: #5865f2;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
     color: #ffffff;
+    border: 1px solid rgba(172, 145, 255, 0.4);
   }
 
   .integ-action-btn.primary:hover {
-    background: #4752c4;
+    filter: brightness(1.1);
   }
 
   .integ-action-btn.secondary {
-    background: #4e5058;
-    color: #ffffff;
+    background: rgba(172, 145, 255, 0.12);
+    color: #ededed;
+    border: 1px solid rgba(172, 145, 255, 0.25);
   }
 
   .integ-action-btn.secondary:hover {
-    background: #6d6f78;
+    background: rgba(172, 145, 255, 0.22);
+  }
+
+  .integ-action-btn.danger {
+    background: rgba(237, 66, 69, 0.16);
+    color: #ff8a8c;
+    border: 1px solid rgba(237, 66, 69, 0.35);
+  }
+
+  .integ-action-btn.danger:hover {
+    background: rgba(237, 66, 69, 0.28);
   }
 
   /* Invites */

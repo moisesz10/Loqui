@@ -7,6 +7,7 @@ import { achievementService } from './achievement-service.svelte';
 import { soundService } from './sound-service';
 import { persistenceService } from './persistence-service';
 import { webrtcVoiceService } from './webrtc-voice-service';
+import { botService } from './bot-service.svelte';
 
 const FOUNDER_USER: User = {
   id: 'usr_founder',
@@ -145,6 +146,10 @@ class AppStateManager {
 
   constructor() {
     this.loadPersistedData();
+    botService.bindAppSinks(
+      (msg) => this.appendMessage(msg),
+      (channelId) => this.clearChannelMessages(channelId),
+    );
   }
 
   private loadPersistedData(): void {
@@ -556,9 +561,28 @@ class AppStateManager {
     };
   }
 
+  appendMessage(msg: ChatMessage): void {
+    const chId = msg.channelId || this.activeChannelId;
+    if (!this.messages[chId]) {
+      this.messages[chId] = [];
+    }
+    this.messages[chId] = [...this.messages[chId], msg];
+    persistenceService.saveMessages(this.messages);
+  }
+
+  clearChannelMessages(channelId: string): void {
+    this.messages[channelId] = [];
+    persistenceService.saveMessages(this.messages);
+  }
+
   sendMessage(content: string): void {
     const trimmed = content.trim();
     if (!trimmed) return;
+
+    if (trimmed.toLowerCase() === '/clear') {
+      this.clearChannelMessages(this.activeChannelId);
+      return;
+    }
 
     const newMessage: ChatMessage = {
       id: `msg_${Date.now()}`,
@@ -568,13 +592,10 @@ class AppStateManager {
       createdAt: new Date(),
     };
 
-    if (!this.messages[this.activeChannelId]) {
-      this.messages[this.activeChannelId] = [];
-    }
-    this.messages[this.activeChannelId] = [...this.messages[this.activeChannelId], newMessage];
+    this.appendMessage(newMessage);
     soundService.playMessage();
-    persistenceService.saveMessages(this.messages);
     achievementService.trackMessageSent();
+    botService.processOutgoingMessage(trimmed, this.activeChannelId, this.currentUser);
   }
 
   openSettings(

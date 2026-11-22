@@ -30,6 +30,8 @@ export interface User {
   readonly status: UserStatus;
   readonly role?: UserRole;
   readonly isAdmin?: boolean;
+  readonly isBot?: boolean;
+  readonly botTag?: string;
   readonly customStatus?: string;
   readonly bio?: string;
   readonly bannerColor?: string;
