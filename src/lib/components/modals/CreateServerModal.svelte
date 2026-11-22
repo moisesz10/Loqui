@@ -36,9 +36,9 @@
     >
       <header class="pane-header">
         <div>
-          <h2 id="create-server-title" class="pane-title">Criar Nova Comunidade</h2>
+          <h2 id="create-server-title" class="pane-title">Criar Novo Servidor</h2>
           <p class="pane-subtitle">
-            Crie um espaço com fórum de tópicos, sugestões, chat e salas de voz.
+            Crie um espaço dedicado com canais de texto e salas de voz.
           </p>
         </div>
         <button class="close-btn" onclick={() => appState.closeCreateServer()} aria-label="Fechar">
@@ -48,7 +48,7 @@
 
       <form class="clean-form" onsubmit={handleSubmit} autocomplete="off">
         <div class="field-group">
-          <label for="new-server-name" class="field-label">NOME DA COMUNIDADE</label>
+          <label for="new-server-name" class="field-label">NOME DO SERVIDOR</label>
           <div class="input-box">
             <input
               id="new-server-name"
@@ -65,7 +65,7 @@
             Cancelar
           </button>
           <button type="submit" class="btn-primary-orchid" disabled={!serverName.trim()}>
-            Criar Comunidade
+            Criar Servidor
           </button>
         </footer>
       </form>

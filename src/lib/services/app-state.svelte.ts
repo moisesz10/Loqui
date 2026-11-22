@@ -55,8 +55,8 @@ const FOUNDER_USER: User = {
 const INITIAL_SERVERS: Server[] = [
   {
     id: 'srv_1',
-    name: 'Loqui',
-    iconInitials: 'LQ',
+    name: 'Meu Servidor',
+    iconInitials: 'MS',
     channels: [
       { id: 'ch_1', name: 'comunicados-oficiais', type: 'text', topic: 'Atualizações oficiais e novidades do ecossistema Loqui' },
       { id: 'ch_2', name: 'chat-geral', type: 'text', topic: 'Conversas e bate-papo livre' },
@@ -181,24 +181,35 @@ class AppStateManager {
 
     const savedServers = persistenceService.loadServers();
     if (savedServers && savedServers.length > 0) {
-      this.servers = savedServers.map((srv) => ({
-        ...srv,
-        channels: srv.channels
-          .filter(
-            (ch) =>
-              ch.name !== 'setup-hardware' &&
-              ch.name !== 'projetos-e-ideias' &&
-              ch.id !== 'ch_forum_sugestoes' &&
-              ch.id !== 'ch_forum_topicos' &&
-              ch.name !== 'sugestoes-e-ideias' &&
-              ch.name !== 'topicos-da-comunidade'
-          )
-          .map((ch) => {
-            if (ch.name === 'Voz Tática CS2') return { ...ch, name: 'Sala de Voz' };
-            if (ch.name.includes('Lounge')) return { ...ch, name: 'Lounge & Reunião' };
-            return ch;
-          }),
-      }));
+      this.servers = savedServers.map((srv) => {
+        const isOldDefaultName =
+          srv.id === 'srv_1' &&
+          (srv.name === 'Comunidade' ||
+            srv.name === 'Comunidade Loqui' ||
+            srv.name === 'Loqui HQ' ||
+            srv.name === 'Loqui Alpha HQ' ||
+            srv.name === 'Loqui');
+        return {
+          ...srv,
+          name: isOldDefaultName ? 'Meu Servidor' : srv.name,
+          iconInitials: isOldDefaultName ? 'MS' : srv.iconInitials,
+          channels: srv.channels
+            .filter(
+              (ch) =>
+                ch.name !== 'setup-hardware' &&
+                ch.name !== 'projetos-e-ideias' &&
+                ch.id !== 'ch_forum_sugestoes' &&
+                ch.id !== 'ch_forum_topicos' &&
+                ch.name !== 'sugestoes-e-ideias' &&
+                ch.name !== 'topicos-da-comunidade'
+            )
+            .map((ch) => {
+              if (ch.name === 'Voz Tática CS2') return { ...ch, name: 'Sala de Voz' };
+              if (ch.name.includes('Lounge')) return { ...ch, name: 'Lounge & Reunião' };
+              return ch;
+            }),
+        };
+      });
     }
 
     if (typeof window !== 'undefined') {

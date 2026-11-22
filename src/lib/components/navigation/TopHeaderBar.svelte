@@ -150,7 +150,7 @@
         <span>Comunidade</span>
       </button>
 
-      <!-- 🔊 Canais (Texto & Voz) -->
+      <!-- Servidores (Canais de Texto & Voz) -->
       <div class="top-server-dropdown-wrap">
         <button
           type="button"
@@ -159,14 +159,14 @@
           onclick={() => (isServerDropdownOpen = !isServerDropdownOpen)}
         >
           <span class="serv-icon">#</span>
-          <span>Canais</span>
+          <span>{appState.activeServerId !== 'home' ? appState.activeServer?.name : 'Servidores'}</span>
           <span class="dropdown-chevron">{isServerDropdownOpen ? '▲' : '▼'}</span>
         </button>
 
         {#if isServerDropdownOpen}
           <div class="dropdown-backdrop" onclick={() => (isServerDropdownOpen = false)} role="presentation"></div>
           <div class="top-servers-menu" role="menu">
-            <div class="menu-kicker">// ESPAÇOS DE CANAIS</div>
+            <div class="menu-kicker">// SEUS SERVIDORES</div>
             {#each appState.servers as server (server.id)}
               <button
                 type="button"
@@ -194,7 +194,7 @@
                 appState.openCreateServer();
               }}
             >
-              <span>+ Novo Espaço de Canais</span>
+              <span>+ Criar Novo Servidor</span>
             </button>
           </div>
         {/if}
