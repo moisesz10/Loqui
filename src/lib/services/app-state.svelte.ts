@@ -55,8 +55,8 @@ const FOUNDER_USER: User = {
 const INITIAL_SERVERS: Server[] = [
   {
     id: 'srv_1',
-    name: 'Comunidade Loqui',
-    iconInitials: 'CL',
+    name: 'Comunidade',
+    iconInitials: 'CM',
     channels: [
       {
         id: 'ch_forum_sugestoes',
@@ -208,7 +208,7 @@ class AppStateManager {
     const savedServers = persistenceService.loadServers();
     if (savedServers && savedServers.length > 0) {
       this.servers = savedServers.map((srv) => {
-        const isDefaultSrv = srv.id === 'srv_1' || srv.name.includes('Loqui');
+        const isDefaultSrv = srv.id === 'srv_1' || srv.name.includes('Loqui') || srv.name.includes('Comunidade');
         const cleanedChannels = srv.channels
           .filter((ch) => ch.name !== 'setup-hardware' && ch.name !== 'projetos-e-ideias')
           .map((ch) => {
@@ -239,8 +239,8 @@ class AppStateManager {
 
         return {
           ...srv,
-          name: isDefaultSrv ? 'Comunidade Loqui' : srv.name,
-          iconInitials: isDefaultSrv ? 'CL' : srv.iconInitials,
+          name: isDefaultSrv ? 'Comunidade' : srv.name,
+          iconInitials: isDefaultSrv ? 'CM' : srv.iconInitials,
           channels: [...forumDefaults, ...cleanedChannels],
         };
       });
