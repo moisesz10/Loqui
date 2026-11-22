@@ -126,9 +126,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #080023;
-    border-bottom: 1px solid rgba(172, 145, 255, 0.14);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    background: var(--bg-header, #080023);
+    border-bottom: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.14));
     flex-shrink: 0;
     gap: 12px;
   }
@@ -142,16 +141,15 @@
 
   .hash {
     font-size: 18px;
-    color: #8e6fff;
+    color: #6833ff;
     font-weight: 700;
-    text-shadow: 0 0 10px rgba(142, 111, 255, 0.4);
   }
 
   .channel-title {
     font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 15px;
     font-weight: 700;
-    color: #ededed;
+    color: var(--text-primary, #ededed);
     margin: 0;
     letter-spacing: -0.01em;
   }
@@ -159,13 +157,13 @@
   .topic-divider {
     width: 1px;
     height: 16px;
-    background-color: rgba(172, 145, 255, 0.2);
+    background-color: var(--border-subtle, rgba(172, 145, 255, 0.2));
     margin: 0 4px;
   }
 
   .channel-topic {
     font-size: 12px;
-    color: #babcd8;
+    color: var(--text-muted, #babcd8);
     margin: 0;
     white-space: nowrap;
     overflow: hidden;
@@ -183,27 +181,26 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    background: rgba(142, 111, 255, 0.06);
-    border: 1px solid rgba(142, 111, 255, 0.22);
+    background: var(--bg-hover, rgba(142, 111, 255, 0.06));
+    border: 1px solid var(--border-subtle, rgba(142, 111, 255, 0.22));
     padding: 4px 10px;
     border-radius: 6px;
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
-    color: #cbd5e1;
+    color: var(--text-secondary, #cbd5e1);
     user-select: none;
   }
 
   .perf-dot {
     width: 6px;
     height: 6px;
-    background-color: #8e6fff;
+    background-color: #6833ff;
     border-radius: 50%;
-    box-shadow: 0 0 8px #8e6fff;
   }
 
   .perf-text strong {
-    color: #ac91ff;
-    font-weight: 600;
+    color: #6833ff;
+    font-weight: 700;
   }
 
   .messages-area {
@@ -217,7 +214,7 @@
 
   .channel-welcome {
     padding: 16px 0;
-    border-bottom: 1px solid rgba(172, 145, 255, 0.14);
+    border-bottom: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.14));
     margin-bottom: 8px;
   }
 
@@ -225,27 +222,27 @@
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #24113d, #352154);
-    border: 1px solid rgba(172, 145, 255, 0.3);
+    background: var(--bg-active, rgba(142, 111, 255, 0.16));
+    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.3));
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 26px;
     font-weight: 700;
-    color: #ac91ff;
+    color: #6833ff;
     margin-bottom: 12px;
   }
 
   .channel-welcome h2 {
     font-size: 22px;
     font-weight: 800;
-    color: #ededed;
+    color: var(--text-primary, #ededed);
     margin-bottom: 4px;
   }
 
   .channel-welcome p {
     font-size: 13px;
-    color: #babcd8;
+    color: var(--text-muted, #babcd8);
   }
 
   .messages-list {
@@ -263,16 +260,16 @@
   }
 
   .message-row:hover {
-    background-color: rgba(172, 145, 255, 0.05);
+    background-color: var(--bg-hover, rgba(172, 145, 255, 0.05));
   }
 
   .message-avatar {
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background-color: #130d33;
+    background-color: var(--bg-card, #130d33);
     flex-shrink: 0;
-    border: 1px solid rgba(172, 145, 255, 0.25);
+    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.25));
   }
 
   .message-content {
@@ -292,17 +289,17 @@
   .author-name {
     font-size: 14px;
     font-weight: 700;
-    color: #ededed;
+    color: var(--text-primary, #ededed);
   }
 
   .timestamp {
     font-size: 11px;
-    color: #9999a7;
+    color: var(--text-muted, #9999a7);
   }
 
   .message-body {
     font-size: 14px;
-    color: #ededed;
+    color: var(--text-primary, #ededed);
     line-height: 1.45;
     word-break: break-word;
     white-space: pre-wrap;
@@ -316,8 +313,8 @@
   .input-wrapper {
     display: flex;
     align-items: center;
-    background-color: rgba(237, 237, 237, 0.08);
-    border: 1.5px solid rgba(172, 145, 255, 0.18);
+    background-color: var(--bg-input, rgba(237, 237, 237, 0.08));
+    border: 1.5px solid var(--border-subtle, rgba(172, 145, 255, 0.18));
     border-radius: 10px;
     padding: 4px 12px;
     transition:
@@ -326,8 +323,8 @@
   }
 
   .input-wrapper:focus-within {
-    border-color: #ac91ff;
-    box-shadow: 0 0 0 3px rgba(172, 145, 255, 0.16);
+    border-color: #6833ff;
+    box-shadow: 0 0 0 3px rgba(104, 51, 255, 0.16);
   }
 
   .input-wrapper input {
@@ -335,19 +332,19 @@
     background: transparent;
     border: none;
     outline: none;
-    color: #ededed;
+    color: var(--text-primary, #ededed);
     font-size: 14px;
     padding: 10px 0;
   }
 
   .input-wrapper input::placeholder {
-    color: #9999a7;
+    color: var(--text-muted, #9999a7);
   }
 
   .send-btn {
     background: transparent;
     border: none;
-    color: #ac91ff;
+    color: #6833ff;
     cursor: pointer;
     padding: 6px;
     border-radius: 6px;
@@ -360,7 +357,7 @@
   }
 
   .send-btn:hover {
-    color: #ddff6f;
-    background-color: rgba(172, 145, 255, 0.15);
+    color: #5e30ff;
+    background-color: var(--bg-hover, rgba(172, 145, 255, 0.15));
   }
 </style>

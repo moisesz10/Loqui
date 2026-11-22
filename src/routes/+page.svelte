@@ -110,16 +110,20 @@
     --border--dark-stroke-color: #3a2490;
 
     /* Mapped Workspace Tokens */
+    --bg-header: #080023;
     --bg-sidebar-servers: #080023;
     --bg-sidebar-channels: #0d0a21;
     --bg-chat: #080023;
     --bg-members: #0d0a21;
     --bg-userbar: #06001a;
     --bg-input: rgba(237, 237, 237, 0.08);
+    --bg-hover: rgba(172, 145, 255, 0.08);
+    --bg-active: rgba(142, 111, 255, 0.16);
     --bg-settings-sidebar: #0d0a21;
     --bg-settings-content: #080023;
     --bg-card: #0d0a21;
     --text-primary: #ededed;
+    --text-secondary: #babcd8;
     --text-muted: #9999a7;
     --border-subtle: rgba(172, 145, 255, 0.16);
     --brand-emerald: #ac91ff;
@@ -131,33 +135,41 @@
   }
 
   :global([data-theme='ash']) {
+    --bg-header: #0d0a21;
     --bg-sidebar-servers: #0d0a21;
     --bg-sidebar-channels: #130e2e;
     --bg-chat: #100b28;
     --bg-members: #130e2e;
     --bg-userbar: #09051d;
     --bg-input: rgba(237, 237, 237, 0.1);
+    --bg-hover: rgba(172, 145, 255, 0.1);
+    --bg-active: rgba(142, 111, 255, 0.18);
     --bg-settings-sidebar: #130e2e;
     --bg-settings-content: #100b28;
     --bg-card: #161036;
     --text-primary: #ededed;
-    --text-muted: #babcd8;
+    --text-secondary: #babcd8;
+    --text-muted: #9999a7;
     --border-subtle: rgba(172, 145, 255, 0.2);
   }
 
   :global([data-theme='light']) {
-    --bg-sidebar-servers: #f2ecff;
-    --bg-sidebar-channels: #f8f5ff;
+    --bg-header: #f3eeff;
+    --bg-sidebar-servers: #efe8ff;
+    --bg-sidebar-channels: #f7f4ff;
     --bg-chat: #ffffff;
-    --bg-members: #f8f5ff;
-    --bg-userbar: #ebe3ff;
-    --bg-input: #ede6ff;
-    --bg-settings-sidebar: #f8f5ff;
+    --bg-members: #f7f4ff;
+    --bg-userbar: #ece4ff;
+    --bg-input: #f0eaff;
+    --bg-hover: rgba(94, 48, 255, 0.08);
+    --bg-active: rgba(94, 48, 255, 0.14);
+    --bg-settings-sidebar: #f7f4ff;
     --bg-settings-content: #ffffff;
     --bg-card: #f5f0ff;
-    --text-primary: #1d1d1b;
-    --text-muted: #5a5475;
-    --border-subtle: rgba(94, 48, 255, 0.15);
+    --text-primary: #160c36;
+    --text-secondary: #3f3466;
+    --text-muted: #665b8c;
+    --border-subtle: rgba(94, 48, 255, 0.16);
   }
 
   :global(*),
@@ -174,8 +186,8 @@
     height: 100vh;
     overflow: hidden;
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #080023;
-    color: #ededed;
+    background-color: var(--bg-chat, #080023);
+    color: var(--text-primary, #ededed);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     letter-spacing: -0.01em;
@@ -183,7 +195,7 @@
 
   :global(::selection) {
     background-color: rgba(142, 111, 255, 0.35);
-    color: #ededed;
+    color: var(--text-primary, #ededed);
   }
 
   .loqui-app-layout {
@@ -192,7 +204,7 @@
     width: 100vw;
     height: 100vh;
     overflow: hidden;
-    background-color: #080023;
+    background-color: var(--bg-chat, #080023);
   }
 
   .loqui-main-workspace {

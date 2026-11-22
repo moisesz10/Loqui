@@ -153,8 +153,8 @@
     flex-direction: column;
     gap: 22px;
     padding: 32px 36px;
-    background: #080023;
-    color: #ededed;
+    background: var(--bg-chat, #080023);
+    color: var(--text-primary, #ededed);
   }
 
   .border_component {
@@ -184,7 +184,7 @@
   }
 
   .ach-summary-card {
-    background: #0d0a21;
+    background: var(--bg-card, #0d0a21);
     border-radius: 18px;
     padding: 24px 28px;
     display: flex;
@@ -204,8 +204,8 @@
   .summary-badge-icon {
     width: 56px;
     height: 56px;
-    background: rgba(142, 111, 255, 0.14);
-    border: 1px solid rgba(172, 145, 255, 0.3);
+    background: rgba(104, 51, 255, 0.14);
+    border: 1px solid rgba(104, 51, 255, 0.3);
     border-radius: 14px;
     display: flex;
     align-items: center;
@@ -218,21 +218,21 @@
     font-family: 'Inconsolata', monospace;
     font-size: 0.72rem;
     font-weight: 700;
-    color: #ac91ff;
+    color: #6833ff;
     letter-spacing: 0.08em;
   }
 
   .summary-title {
     font-size: 1.35rem;
     font-weight: 600;
-    color: #ededed;
+    color: var(--text-primary, #ededed);
     margin: 2px 0 4px;
     letter-spacing: -0.02em;
   }
 
   .summary-desc {
     font-size: 0.86rem;
-    color: #9999a7;
+    color: var(--text-muted, #9999a7);
     margin: 0;
   }
 
@@ -243,7 +243,7 @@
   }
 
   .stat-box {
-    background: #080023;
+    background: var(--bg-chat, #080023);
     border-radius: 14px;
     padding: 14px 20px;
     min-width: 140px;
@@ -255,7 +255,7 @@
   .stat-label {
     font-family: 'Inconsolata', monospace;
     font-size: 0.7rem;
-    color: #babcd8;
+    color: var(--text-secondary, #babcd8);
     font-weight: 700;
     letter-spacing: 0.06em;
     margin-bottom: 4px;
@@ -270,28 +270,28 @@
   .stat-num {
     font-size: 1.5rem;
     font-weight: 600;
-    color: #ededed;
+    color: var(--text-primary, #ededed);
   }
 
   .stat-num.lime {
-    color: #ddff6f;
+    color: #6833ff;
   }
 
   .stat-total {
     font-size: 0.9rem;
-    color: #9999a7;
+    color: var(--text-muted, #9999a7);
   }
 
   .stat-sub {
     font-size: 0.76rem;
-    color: #9999a7;
+    color: var(--text-muted, #9999a7);
     margin-top: 2px;
   }
 
   .mini-progress-track {
     width: 100%;
     height: 4px;
-    background: rgba(237, 237, 237, 0.08);
+    background: var(--bg-hover, rgba(237, 237, 237, 0.08));
     border-radius: 999px;
     margin-top: 8px;
     overflow: hidden;
@@ -299,7 +299,7 @@
 
   .mini-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #8e6fff, #ddff6f);
+    background: linear-gradient(90deg, #8e6fff, #6833ff);
     border-radius: 999px;
   }
 
@@ -311,9 +311,9 @@
   }
 
   .filter-tab-btn {
-    background: rgba(237, 237, 237, 0.05);
-    border: 1px solid rgba(172, 145, 255, 0.16);
-    color: #babcd8;
+    background: var(--bg-hover, rgba(237, 237, 237, 0.05));
+    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.16));
+    color: var(--text-secondary, #babcd8);
     padding: 8px 16px;
     border-radius: 999px;
     font-size: 0.84rem;
@@ -323,14 +323,14 @@
   }
 
   .filter-tab-btn:hover {
-    color: #ededed;
-    border-color: rgba(172, 145, 255, 0.35);
+    color: var(--text-primary, #ededed);
+    border-color: #6833ff;
   }
 
   .filter-tab-btn.active {
     background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
     border-color: rgba(172, 145, 255, 0.45);
-    color: #ededed;
+    color: #ffffff;
   }
 
   .achievements-cards-grid {
@@ -340,7 +340,7 @@
   }
 
   .achievement-card {
-    background: #0d0a21;
+    background: var(--bg-card, #0d0a21);
     border-radius: 16px;
     padding: 18px 20px;
     display: flex;
@@ -351,8 +351,8 @@
   .ach-icon-container {
     width: 44px;
     height: 44px;
-    background: #080023;
-    border: 1px solid rgba(172, 145, 255, 0.22);
+    background: var(--bg-chat, #080023);
+    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.22));
     border-radius: 12px;
     display: flex;
     align-items: center;
@@ -382,7 +382,7 @@
   .ach-name {
     font-size: 0.96rem;
     font-weight: 600;
-    color: #ededed;
+    color: var(--text-primary, #ededed);
     margin: 0;
   }
 
@@ -390,20 +390,20 @@
     font-family: 'Inconsolata', monospace;
     font-size: 0.72rem;
     font-weight: 700;
-    color: #babcd8;
-    background: rgba(172, 145, 255, 0.1);
+    color: var(--text-secondary, #babcd8);
+    background: var(--bg-hover, rgba(172, 145, 255, 0.1));
     padding: 2px 8px;
     border-radius: 999px;
   }
 
   .status-pill.unlocked {
-    background: rgba(221, 255, 111, 0.14);
-    color: #ddff6f;
+    background: rgba(34, 197, 94, 0.15);
+    color: #16a34a;
   }
 
   .ach-description {
     font-size: 0.82rem;
-    color: #9999a7;
+    color: var(--text-muted, #9999a7);
     margin: 0;
     line-height: 1.4;
   }
@@ -418,13 +418,13 @@
   .progress-labels {
     font-family: 'Inconsolata', monospace;
     font-size: 0.72rem;
-    color: #9999a7;
+    color: var(--text-muted, #9999a7);
   }
 
   .progress-bar-track {
     width: 100%;
     height: 5px;
-    background: rgba(237, 237, 237, 0.08);
+    background: var(--bg-hover, rgba(237, 237, 237, 0.08));
     border-radius: 999px;
     overflow: hidden;
   }
@@ -436,6 +436,6 @@
   }
 
   .progress-bar-fill.completed {
-    background: #ddff6f;
+    background: #22c55e;
   }
 </style>

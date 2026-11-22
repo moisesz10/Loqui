@@ -50,7 +50,7 @@
   .member-category {
     font-size: 11px;
     font-weight: 800;
-    color: #9999a7;
+    color: var(--text-muted, #9999a7);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     padding: 0 6px 8px 6px;
@@ -74,7 +74,7 @@
   }
 
   .member-row:hover {
-    background-color: rgba(172, 145, 255, 0.08);
+    background-color: var(--bg-hover, rgba(172, 145, 255, 0.08));
   }
 
   .avatar-wrapper {
@@ -98,12 +98,12 @@
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    border: 2px solid #0d0a21;
+    border: 2px solid var(--bg-members, #0d0a21);
     background-color: #6b7280;
   }
 
   .status-indicator.online {
-    background-color: #ddff6f;
+    background-color: #22c55e;
   }
 
   .status-indicator.idle {
@@ -126,7 +126,7 @@
   .member-name {
     font-size: 13px;
     font-weight: 600;
-    color: #ededed;
+    color: var(--text-primary, #ededed);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -134,12 +134,12 @@
 
   .speaking-tag {
     font-size: 10px;
-    color: #ddff6f;
+    color: #6833ff;
     font-weight: 600;
   }
 
   .you-tag {
     font-size: 10px;
-    color: #9999a7;
+    color: var(--text-muted, #9999a7);
   }
 </style>

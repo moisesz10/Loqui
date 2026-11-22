@@ -131,13 +131,13 @@
 <style>
   .user-bar {
     height: 58px;
-    background: #080023;
+    background: var(--bg-userbar, #080023);
     padding: 0 10px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    border-top: 1px solid rgba(172, 145, 255, 0.14);
+    border-top: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.14));
     flex-shrink: 0;
     transition: background-color 0.2s ease, border-color 0.2s ease;
   }
@@ -158,7 +158,7 @@
   }
 
   .user-info-btn:hover {
-    background-color: rgba(172, 145, 255, 0.1);
+    background-color: var(--bg-hover, rgba(172, 145, 255, 0.1));
   }
 
   .avatar-container {
@@ -171,7 +171,7 @@
   }
 
   .avatar-container.speaking {
-    box-shadow: 0 0 0 2px #8e6fff;
+    box-shadow: 0 0 0 2px #6833ff;
   }
 
   .avatar-img {
@@ -190,12 +190,12 @@
     width: 10px;
     height: 10px;
     background-color: #9ca3af;
-    border: 2px solid #080023;
+    border: 2px solid var(--bg-userbar, #080023);
     border-radius: 50%;
   }
 
   .status-badge.online {
-    background-color: #ddff6f;
+    background-color: #22c55e;
   }
 
   .status-badge.idle {
@@ -219,7 +219,7 @@
   .display-name {
     font-size: 13.5px;
     font-weight: 700;
-    color: #ededed;
+    color: var(--text-primary, #ededed);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -228,7 +228,7 @@
   .username {
     font-family: 'Inconsolata', monospace;
     font-size: 11px;
-    color: #9999a7;
+    color: var(--text-muted, #9999a7);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -244,7 +244,7 @@
   .icon-button {
     background: transparent;
     border: none;
-    color: #babcd8;
+    color: var(--text-secondary, #babcd8);
     cursor: pointer;
     padding: 6px;
     border-radius: 6px;
@@ -257,8 +257,8 @@
   }
 
   .icon-button:hover {
-    background-color: rgba(172, 145, 255, 0.14);
-    color: #ededed;
+    background-color: var(--bg-hover, rgba(172, 145, 255, 0.14));
+    color: var(--text-primary, #ededed);
   }
 
   .icon-button.active-red {
