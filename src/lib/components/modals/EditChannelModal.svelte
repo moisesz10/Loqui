@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { appState } from '../../services/app-state.svelte';
 
   let channel = $derived(appState.editingChannel);
@@ -7,14 +8,20 @@
   let topicInput = $state('');
   let slowmode = $state('Off');
   let showDeleteConfirm = $state(false);
+  let lastEditedChannelId: string | null = null;
 
   $effect(() => {
-    if (channel) {
-      nameInput = channel.name || '';
-      topicInput = channel.topic || '';
-      slowmode = channel.slowmode || 'Off';
-      showDeleteConfirm = false;
+    const currentId = appState.isEditChannelOpen && channel ? channel.id : null;
+    if (currentId && currentId !== lastEditedChannelId) {
+      untrack(() => {
+        if (!channel) return;
+        nameInput = channel.name || '';
+        topicInput = channel.topic || '';
+        slowmode = channel.slowmode || 'Off';
+        showDeleteConfirm = false;
+      });
     }
+    lastEditedChannelId = currentId;
   });
 
   function handleSave(e: Event) {

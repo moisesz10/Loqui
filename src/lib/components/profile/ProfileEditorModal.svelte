@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { appState } from '../../services/app-state.svelte';
   import type { UserStatus } from '../../domain/models/user';
 
@@ -9,6 +10,7 @@
   let editAvatarUrl = $state(appState.currentUser.avatarUrl || '/loqui-logo.svg');
   let editStatus = $state<UserStatus>(appState.currentUser.status || 'online');
   let fileInputEl = $state<HTMLInputElement | null>(null);
+  let wasModalOpen = false;
 
   const presetColors = [
     '#150d38',
@@ -27,14 +29,18 @@
   ];
 
   $effect(() => {
-    if (appState.isProfileEditorOpen) {
-      editDisplayName = appState.currentUser.displayName || '';
-      editCustomStatus = appState.currentUser.customStatus || '';
-      editBio = appState.currentUser.bio || '';
-      editBannerColor = appState.currentUser.bannerColor || '#150d38';
-      editAvatarUrl = appState.currentUser.avatarUrl || '/loqui-logo.svg';
-      editStatus = appState.currentUser.status || 'online';
+    const isOpen = appState.isProfileEditorOpen;
+    if (isOpen && !wasModalOpen) {
+      untrack(() => {
+        editDisplayName = appState.currentUser.displayName || '';
+        editCustomStatus = appState.currentUser.customStatus || '';
+        editBio = appState.currentUser.bio || '';
+        editBannerColor = appState.currentUser.bannerColor || '#150d38';
+        editAvatarUrl = appState.currentUser.avatarUrl || '/loqui-logo.svg';
+        editStatus = appState.currentUser.status || 'online';
+      });
     }
+    wasModalOpen = isOpen;
   });
 
   function triggerPhotoPicker() {

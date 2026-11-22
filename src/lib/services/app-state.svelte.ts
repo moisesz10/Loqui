@@ -569,10 +569,11 @@ class AppStateManager {
   }
 
   setSpeaking(speaking: boolean): void {
-    if (this.currentUser.isMuted && speaking) return;
+    const next = this.currentUser.isMuted ? false : speaking;
+    if (this.currentUser.isSpeaking === next) return;
     this.currentUser = {
       ...this.currentUser,
-      isSpeaking: speaking,
+      isSpeaking: next,
     };
   }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { appState } from '../../services/app-state.svelte';
   import type { InputMode } from '../../domain/models/audio-settings';
   import LoquiLogo from '../common/LoquiLogo.svelte';
@@ -8,6 +9,7 @@
   let isTestingMic = $state(false);
   let micVolumeMeter = $state(0);
   let testIntervalId: number | null = null;
+  let wasSettingsOpen = false;
 
   // Minha Conta
   let accUsername = $state(appState.currentUser.username || '');
@@ -70,11 +72,15 @@
   );
 
   $effect(() => {
-    if (appState.isSettingsOpen) {
-      accUsername = appState.currentUser.username || '';
-      accountFeedback = '';
-      securityFeedback = '';
+    const isOpen = appState.isSettingsOpen;
+    if (isOpen && !wasSettingsOpen) {
+      untrack(() => {
+        accUsername = appState.currentUser.username || '';
+        accountFeedback = '';
+        securityFeedback = '';
+      });
     }
+    wasSettingsOpen = isOpen;
   });
 
   function handleSaveAccount(e: Event) {
