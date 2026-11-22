@@ -3,7 +3,7 @@
 
   let channelName = $state('');
   let channelTopic = $state('');
-  let selectedType = $state<'text' | 'voice' | 'forum'>('text');
+  let selectedType = $state<'text' | 'voice'>('text');
 
   $effect(() => {
     if (appState.isCreateChannelOpen) {
@@ -55,16 +55,6 @@
             <button
               type="button"
               class="type-choice"
-              class:active={selectedType === 'forum'}
-              onclick={() => (selectedType = 'forum')}
-            >
-              <span class="type-symbol">💬</span>
-              <span>Tópicos</span>
-            </button>
-
-            <button
-              type="button"
-              class="type-choice"
               class:active={selectedType === 'text'}
               onclick={() => (selectedType = 'text')}
             >
@@ -85,9 +75,9 @@
         </div>
 
         <div class="field-group">
-          <label for="new-channel-name" class="field-label">NOME DO ESPAÇO</label>
+          <label for="new-channel-name" class="field-label">NOME DO CANAL</label>
           <div class="input-box">
-            <span class="prefix">{selectedType === 'forum' ? '💬' : selectedType === 'text' ? '#' : '🔊'}</span>
+            <span class="prefix">{selectedType === 'text' ? '#' : '🔊'}</span>
             <input
               id="new-channel-name"
               type="text"
@@ -98,9 +88,9 @@
           </div>
         </div>
 
-        {#if selectedType === 'text' || selectedType === 'forum'}
+        {#if selectedType === 'text'}
           <div class="field-group">
-            <label for="new-channel-topic" class="field-label">DESCRIÇÃO / TÓPICO (OPCIONAL)</label>
+            <label for="new-channel-topic" class="field-label">TÓPICO (OPCIONAL)</label>
             <div class="input-box">
               <input
                 id="new-channel-topic"
@@ -235,7 +225,7 @@
 
   .type-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
 

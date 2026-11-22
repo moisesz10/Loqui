@@ -9,7 +9,6 @@ export interface CommunityTopicReply {
 
 export interface CommunityTopic {
   readonly id: string;
-  readonly channelId: string;
   readonly title: string;
   readonly content: string;
   readonly tag?: string;

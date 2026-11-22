@@ -44,13 +44,12 @@
       <ChannelSidebar />
       {#if appState.activeServerId === 'home' && appState.homeTab === 'friends'}
         <FriendsView />
+      {:else if appState.activeServerId === 'home' && appState.homeTab === 'community'}
+        <CommunityForumArea />
       {:else if appState.activeServerId === 'home' && appState.homeTab === 'quests'}
         <AchievementsPanel />
       {:else if appState.activeChannel?.type === 'voice'}
         <VoiceRoomStage />
-      {:else if appState.activeServerId !== 'home' && appState.activeChannel?.type === 'forum'}
-        <CommunityForumArea />
-        <MemberList />
       {:else}
         <ChatArea />
         {#if appState.activeServerId !== 'home'}

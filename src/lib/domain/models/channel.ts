@@ -1,6 +1,6 @@
 import type { User } from './user';
 
-export type ChannelType = 'text' | 'voice' | 'forum';
+export type ChannelType = 'text' | 'voice';
 
 export interface Channel {
   id: string;

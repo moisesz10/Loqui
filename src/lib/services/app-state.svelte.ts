@@ -55,17 +55,11 @@ const FOUNDER_USER: User = {
 const INITIAL_SERVERS: Server[] = [
   {
     id: 'srv_1',
-    name: 'Comunidade',
-    iconInitials: 'CM',
+    name: 'Loqui',
+    iconInitials: 'LQ',
     channels: [
-      {
-        id: 'ch_forum_topicos',
-        name: 'topicos-da-comunidade',
-        type: 'forum',
-        topic: 'Espaço aberto para os membros criarem seus próprios tópicos e conversas.',
-      },
       { id: 'ch_1', name: 'comunicados-oficiais', type: 'text', topic: 'Atualizações oficiais e novidades do ecossistema Loqui' },
-      { id: 'ch_2', name: 'chat-geral', type: 'text', topic: 'Conversas e bate-papo livre da comunidade' },
+      { id: 'ch_2', name: 'chat-geral', type: 'text', topic: 'Conversas e bate-papo livre' },
       {
         id: 'ch_voice_jogos',
         name: 'Sala de Voz',
@@ -96,10 +90,10 @@ class AppStateManager {
   sameAsDeviceTheme = $state<boolean>(false);
   currentUser = $state<User>(FOUNDER_USER);
   servers = $state<Server[]>(INITIAL_SERVERS);
-  activeServerId = $state<string>('srv_1');
-  homeTab = $state<'friends' | 'speed' | 'shop' | 'quests' | 'dms'>('friends');
+  activeServerId = $state<string>('home');
+  homeTab = $state<'friends' | 'speed' | 'shop' | 'quests' | 'dms' | 'community'>('community');
   questsSubTab = $state<'all' | 'claimed' | 'achievements'>('all');
-  activeChannelId = $state<string>('ch_forum_topicos');
+  activeChannelId = $state<string>('ch_1');
   activeVoiceChannelId = $state<string | null>(null);
 
   // Autenticação & Administração Master
@@ -136,7 +130,7 @@ class AppStateManager {
     | 'connections'
   >('account');
   isCreateChannelOpen = $state<boolean>(false);
-  createChannelType = $state<'text' | 'voice' | 'forum'>('text');
+  createChannelType = $state<'text' | 'voice'>('text');
   isCreateServerOpen = $state<boolean>(false);
   pingMs = $state<number>(14);
   selectedAppIconId = $state<string>('default');
@@ -187,40 +181,24 @@ class AppStateManager {
 
     const savedServers = persistenceService.loadServers();
     if (savedServers && savedServers.length > 0) {
-      this.servers = savedServers.map((srv) => {
-        const isDefaultSrv = srv.id === 'srv_1' || srv.name.includes('Loqui') || srv.name.includes('Comunidade');
-        const cleanedChannels = srv.channels
+      this.servers = savedServers.map((srv) => ({
+        ...srv,
+        channels: srv.channels
           .filter(
             (ch) =>
               ch.name !== 'setup-hardware' &&
               ch.name !== 'projetos-e-ideias' &&
               ch.id !== 'ch_forum_sugestoes' &&
-              ch.name !== 'sugestoes-e-ideias'
+              ch.id !== 'ch_forum_topicos' &&
+              ch.name !== 'sugestoes-e-ideias' &&
+              ch.name !== 'topicos-da-comunidade'
           )
           .map((ch) => {
             if (ch.name === 'Voz Tática CS2') return { ...ch, name: 'Sala de Voz' };
             if (ch.name.includes('Lounge')) return { ...ch, name: 'Lounge & Reunião' };
             return ch;
-          });
-
-        const hasTopicos = cleanedChannels.some((ch) => ch.id === 'ch_forum_topicos');
-        const forumDefaults: Channel[] = [];
-        if (isDefaultSrv && !hasTopicos) {
-          forumDefaults.push({
-            id: 'ch_forum_topicos',
-            name: 'topicos-da-comunidade',
-            type: 'forum',
-            topic: 'Espaço aberto para os membros criarem seus próprios tópicos e conversas.',
-          });
-        }
-
-        return {
-          ...srv,
-          name: isDefaultSrv ? 'Comunidade' : srv.name,
-          iconInitials: isDefaultSrv ? 'CM' : srv.iconInitials,
-          channels: [...forumDefaults, ...cleanedChannels],
-        };
-      });
+          }),
+      }));
     }
 
     if (typeof window !== 'undefined') {
@@ -385,13 +363,13 @@ class AppStateManager {
 
   selectServer(serverId: string): void {
     this.activeServerId = serverId;
-    const firstChannel = this.activeServer?.channels.find((c) => c.type === 'forum' || c.type === 'text');
+    const firstChannel = this.activeServer?.channels.find((c) => c.type === 'text');
     if (firstChannel) {
       this.activeChannelId = firstChannel.id;
     }
   }
 
-  selectHome(tab: 'friends' | 'speed' | 'shop' | 'quests' | 'dms' = 'friends'): void {
+  selectHome(tab: 'friends' | 'speed' | 'shop' | 'quests' | 'dms' | 'community' = 'friends'): void {
     this.activeServerId = 'home';
     this.homeTab = tab;
     if (tab === 'dms' && !this.activeDmUserId && this.dmConversations.length > 0) {
@@ -530,7 +508,7 @@ class AppStateManager {
     persistenceService.saveUserProfile(this.currentUser);
   }
 
-  setHomeTab(tab: 'friends' | 'speed' | 'shop' | 'quests' | 'dms'): void {
+  setHomeTab(tab: 'friends' | 'speed' | 'shop' | 'quests' | 'dms' | 'community'): void {
     this.homeTab = tab;
   }
 
@@ -917,7 +895,6 @@ class AppStateManager {
 
     const newTopic: CommunityTopic = {
       id: `top_${Date.now()}`,
-      channelId: this.activeChannelId,
       title,
       content,
       tag: tag || undefined,
@@ -981,7 +958,7 @@ class AppStateManager {
     }
   }
 
-  openCreateChannel(type: 'text' | 'voice' | 'forum' = 'text'): void {
+  openCreateChannel(type: 'text' | 'voice' = 'text'): void {
     this.createChannelType = type;
     this.isCreateChannelOpen = true;
   }
@@ -990,12 +967,12 @@ class AppStateManager {
     this.isCreateChannelOpen = false;
   }
 
-  createChannel(name: string, type: 'text' | 'voice' | 'forum', topic?: string): void {
+  createChannel(name: string, type: 'text' | 'voice', topic?: string): void {
     const trimmed = name.trim();
     if (!trimmed) return;
 
     const formattedName =
-      type === 'text' || type === 'forum'
+      type === 'text'
         ? trimmed
             .toLowerCase()
             .replace(/\s+/g, '-')
@@ -1008,13 +985,7 @@ class AppStateManager {
       id: `ch_${Date.now()}`,
       name: formattedName,
       type,
-      topic:
-        topic?.trim() ||
-        (type === 'forum'
-          ? 'Fórum de tópicos e sugestões da comunidade'
-          : type === 'text'
-            ? 'Novo canal de texto'
-            : 'Canal de voz'),
+      topic: topic?.trim() || (type === 'text' ? 'Novo canal de texto' : 'Canal de voz'),
       connectedUsers: [],
     };
 
@@ -1030,7 +1001,7 @@ class AppStateManager {
 
     persistenceService.saveServers(this.servers);
 
-    if (type === 'text' || type === 'forum') {
+    if (type === 'text') {
       this.activeChannelId = newChannel.id;
     }
     this.closeCreateChannel();
@@ -1062,12 +1033,6 @@ class AppStateManager {
       name: trimmed,
       iconInitials: initials,
       channels: [
-        {
-          id: `ch_${timestamp}_forum`,
-          name: 'topicos-da-comunidade',
-          type: 'forum',
-          topic: 'Espaço aberto para os membros criarem seus próprios tópicos e conversas',
-        },
         { id: `ch_${timestamp}_1`, name: 'geral', type: 'text', topic: 'Canal principal' },
         { id: `ch_${timestamp}_2`, name: 'Sala de Voz', type: 'voice', connectedUsers: [] },
       ],
