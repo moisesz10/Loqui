@@ -98,12 +98,12 @@
   <div class="ambient-orchid-orb orb-2"></div>
 
   <div class="auth-studio-shell border_component">
-    <!-- COLUNA ESQUERDA: ORCHID IDENTITY & TELEMETRY SHOWCASE (CLEAN) -->
+    <!-- COLUNA ESQUERDA: ORCHID IDENTITY SHOWCASE (CLEAN) -->
     <aside class="auth-brand-showcase">
       <div class="showcase-top">
         <div class="brand-badge-row">
           <div class="logo-squircle border_component">
-            <LoquiLogo size={30} glow={true} />
+            <LoquiLogo size={42} glow={true} />
           </div>
           <span class="brand-title">LOQUI</span>
         </div>
@@ -111,38 +111,6 @@
         <h2 class="showcase-headline">
           Comunicação <span class="text-color-lime">instantânea</span>, leve e sem distrações.
         </h2>
-      </div>
-
-      <!-- Bento Stats Grid Limpo -->
-      <div class="orchid-bento-metrics">
-        <div class="orchid-stat-card border_component">
-          <div class="stat-top-line">
-            <span class="stat-number">384</span>
-            <span class="stat-unit lavendar-gradient">kbps</span>
-          </div>
-          <span class="stat-caption">Opus Hi-Fi Estéreo</span>
-        </div>
-
-        <div class="orchid-stat-card border_component">
-          <div class="stat-top-line">
-            <span class="stat-number">34</span>
-            <span class="stat-unit lavendar-gradient">MB</span>
-          </div>
-          <span class="stat-caption">Motor Nativo Leve</span>
-        </div>
-
-        <div class="orchid-stat-card border_component">
-          <div class="stat-top-line">
-            <span class="stat-number">11</span>
-            <span class="stat-unit text-color-lime">ms</span>
-          </div>
-          <span class="stat-caption">Rota LATAM Edge</span>
-        </div>
-      </div>
-
-      <div class="showcase-footer">
-        <span class="status-led"></span>
-        <span>Servidores São Paulo • Criptografia P2P Ativa</span>
       </div>
     </aside>
 
@@ -491,127 +459,48 @@
   .auth-brand-showcase {
     background: linear-gradient(165deg, rgba(36, 17, 61, 0.55) 0%, rgba(8, 0, 35, 0.92) 100%);
     border-right: 1px solid rgba(172, 145, 255, 0.14);
-    padding: 40px 36px;
+    padding: 48px 42px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 28px;
+    justify-content: center;
   }
 
   .brand-badge-row {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 28px;
+    gap: 18px;
+    margin-bottom: 32px;
   }
 
   .logo-squircle {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: linear-gradient(180deg, #24113d 0%, #15092b 100%);
+    width: 68px;
+    height: 68px;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 20px rgba(142, 111, 255, 0.25);
+    box-shadow: 0 0 28px rgba(142, 111, 255, 0.4);
   }
 
   .brand-title {
-    font-size: 1.25rem;
+    font-size: 2.05rem;
     font-weight: 900;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.16em;
     color: #ededed;
   }
 
   .showcase-headline {
-    font-size: 1.8rem;
+    font-size: 2rem;
     font-weight: 800;
-    line-height: 1.2;
+    line-height: 1.24;
     color: #ededed;
-    margin: 0 0 14px 0;
-    letter-spacing: -0.02em;
+    margin: 0;
+    letter-spacing: -0.025em;
   }
 
   .text-color-lime {
     color: #ddff6f;
-  }
-
-  .lavendar-gradient {
-    background: -webkit-linear-gradient(
-      rgba(142, 111, 255, 0.45),
-      rgba(172, 145, 255, 1)
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  /* Bento Stats */
-  .orchid-bento-metrics {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-  }
-
-  .orchid-stat-card {
-    background-color: #080023;
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.05) 100%);
-    border-radius: 1rem;
-    padding: 16px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    transition: transform 0.2s ease;
-  }
-
-  .orchid-stat-card:hover {
-    transform: translateY(-2px);
-  }
-
-  .stat-top-line {
-    display: flex;
-    align-items: baseline;
-    gap: 3px;
-  }
-
-  .stat-number {
-    font-size: 1.55rem;
-    font-weight: 800;
-    background: -webkit-linear-gradient(
-      rgba(237, 237, 237, 0.45),
-      rgba(237, 237, 237, 1)
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .stat-unit {
-    font-size: 0.85rem;
-    font-weight: 800;
-  }
-
-  .stat-caption {
-    font-size: 0.72rem;
-    color: #9999a7;
-    line-height: 1.3;
-  }
-
-  .showcase-footer {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.74rem;
-    font-weight: 600;
-    color: #babcd8;
-  }
-
-  .status-led {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #ddff6f;
-    box-shadow: 0 0 10px #ddff6f;
   }
 
   /* COLUNA DIREITA: FORMULÁRIO (.hbspt-form style) */
