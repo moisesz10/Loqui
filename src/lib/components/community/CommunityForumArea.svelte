@@ -749,7 +749,7 @@
   /* Barra Superior Editorial */
   .community-topbar {
     min-height: 68px;
-    padding: 12px 32px;
+    padding: 12px 28px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -879,19 +879,21 @@
     cursor: pointer;
   }
 
-  /* Área Principal com Grid 2 Colunas */
+  /* Área Principal em Largura Total (Full Width) */
   .community-scroll {
     flex: 1;
     overflow-y: auto;
-    padding: 28px 32px 48px;
+    padding: 24px 28px 40px;
+    width: 100%;
   }
 
   .community-grid {
-    max-width: 1120px;
-    margin: 0 auto;
+    width: 100%;
+    max-width: none;
+    margin: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 280px;
-    gap: 28px;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 24px;
     align-items: start;
   }
 
