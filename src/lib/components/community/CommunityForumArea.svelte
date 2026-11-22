@@ -435,37 +435,8 @@
           </section>
         </div>
 
-        <!-- Coluna Lateral Direita: Metadados do Tópico -->
+        <!-- Coluna Lateral Direita: Participantes -->
         <aside class="side-column">
-          <div class="side-card">
-            <h4 class="side-card-title">DETALHES DO TÓPICO</h4>
-
-            <div class="meta-rows">
-              <div class="meta-row">
-                <span class="meta-label">Autor</span>
-                <span class="meta-value">{selectedTopic.author.displayName}</span>
-              </div>
-              <div class="meta-row">
-                <span class="meta-label">Publicado</span>
-                <span class="meta-value">{selectedTopic.createdAt}</span>
-              </div>
-              <div class="meta-row">
-                <span class="meta-label">Curtidas</span>
-                <span class="meta-value">{selectedTopic.upvotes.length}</span>
-              </div>
-              <div class="meta-row">
-                <span class="meta-label">Respostas</span>
-                <span class="meta-value">{selectedTopic.replies.length}</span>
-              </div>
-              {#if selectedTopic.tag}
-                <div class="meta-row">
-                  <span class="meta-label">Assunto</span>
-                  <span class="tag-pill compact">{selectedTopic.tag}</span>
-                </div>
-              {/if}
-            </div>
-          </div>
-
           <div class="side-card">
             <h4 class="side-card-title">
               PARTICIPANTES ({topicParticipants.length})
@@ -1715,30 +1686,6 @@
   .shortcut-hint {
     font-size: 11.5px;
     color: var(--text-muted, #9999a7);
-  }
-
-  /* Sidebar de Detalhes do Tópico */
-  .meta-rows {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .meta-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 13px;
-  }
-
-  .meta-label {
-    color: var(--text-muted, #9999a7);
-  }
-
-  .meta-value {
-    font-weight: 600;
-    color: var(--text-primary, #ededed);
   }
 
   .participants-list {
