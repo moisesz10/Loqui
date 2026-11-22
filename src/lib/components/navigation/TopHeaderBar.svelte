@@ -191,7 +191,7 @@
 
   <!-- 2. CENTRO: BUSCA & SUB-ABAS CONTEXTUAIS (Se estiver em Quests, exibe as abas da Imagem 2) -->
   <div class="top-center-section">
-    <!-- Campo de Busca Global "Find or start a conversation" -->
+    <!-- Campo de Busca Global -->
     <div class="top-search-container">
       <button
         type="button"
@@ -202,7 +202,7 @@
         }}
         title="Buscar ou iniciar conversa (Ctrl+K)"
       >
-        <span class="search-text-placeholder">Find or start a conversation</span>
+        <span class="search-text-placeholder">Buscar canais ou conversas...</span>
         <kbd class="top-search-kbd">⌘K</kbd>
       </button>
 
@@ -640,10 +640,10 @@
     transform: translateX(-50%);
     width: 90%;
     max-width: 580px;
-    background: #11141c;
-    border: 1px solid rgba(142, 111, 255, 0.25);
-    border-radius: 12px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(142, 111, 255, 0.15);
+    background: var(--bg-card, #0d0a21);
+    border: 1px solid var(--border-subtle, rgba(142, 111, 255, 0.25));
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
     z-index: 9999;
     overflow: hidden;
     animation: qsFadeIn 0.15s ease-out;
@@ -665,12 +665,12 @@
     align-items: center;
     gap: 12px;
     padding: 14px 16px;
-    background: #0d1017;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--bg-header, #080023);
+    border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   }
 
   .search-input-icon {
-    color: #8E6FFF;
+    color: #6833ff;
     flex-shrink: 0;
   }
 
@@ -679,7 +679,7 @@
     background: transparent;
     border: none;
     outline: none;
-    color: #ffffff;
+    color: var(--text-primary, #ffffff);
     font-size: 15px;
     font-weight: 500;
   }

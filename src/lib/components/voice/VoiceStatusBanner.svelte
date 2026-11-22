@@ -50,8 +50,8 @@
 
 <style>
   .voice-status-banner {
-    background-color: #1a1e24;
-    border-top: 1px solid #282d37;
+    background-color: var(--bg-card, #0d0a21);
+    border-top: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.16));
     padding: 8px 12px;
     display: flex;
     align-items: center;
@@ -71,13 +71,13 @@
   }
 
   .status-title {
-    color: #8E6FFF;
-    font-weight: 600;
+    color: #6833ff;
+    font-weight: 700;
     line-height: 1.2;
   }
 
   .channel-name {
-    color: #9ca3af;
+    color: var(--text-muted, #9ca3af);
     font-size: 11px;
     line-height: 1.2;
   }

@@ -12,10 +12,10 @@
       <!-- Seção: Mensagens Diretas (DMs) -->
       <div class="category dm-category">
         <div class="category-header">
-          <span class="category-title">DIRECT MESSAGES</span>
+          <span class="category-title">// MENSAGENS DIRETAS</span>
           <button
             class="add-channel-btn"
-            title="Create DM"
+            title="Nova Mensagem Direta"
             aria-label="Criar Mensagem Direta"
             onclick={() => appState.setHomeTab('friends')}
           >
@@ -269,44 +269,31 @@
               </div>
             </div>
 
-            <!-- Usuários Conectados neste Canal de Voz (Imagem 6) -->
-            {#if channel.name === 'Jogos' || channel.id === appState.activeVoiceChannelId}
+            <!-- Usuário Conectado neste Canal de Voz -->
+            {#if channel.id === appState.activeVoiceChannelId}
               <div class="connected-users-sublist">
-                <!-- MACABRO com badge SKIN -->
                 <div class="connected-user-row">
-                  <div class="avatar-ring speaking">
-                    <img src="https://api.dicebear.com/7.x/bottts/svg?seed=macabro" alt="MACABRO" class="mini-avatar" />
+                  <div class="avatar-ring" class:speaking={appState.currentUser.isSpeaking}>
+                    <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar" />
                   </div>
-                  <span class="user-name">MACABRO</span>
-                  <span class="user-tag-skin">SKIN</span>
+                  <span class="user-name">{appState.currentUser.displayName}</span>
+                  {#if appState.currentUser.isMuted}
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#ef4444"
+                      stroke-width="2"
+                    >
+                      <line x1="2" y1="2" x2="22" y2="22" />
+                      <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
+                      <path d="M5 10v2a7 7 0 0 0 12 5" />
+                      <line x1="12" y1="19" x2="12" y2="22" />
+                      <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
+                    </svg>
+                  {/if}
                 </div>
-
-                <!-- Moisés com badge CS2 (Apenas enquanto estiver conectado na chamada) -->
-                {#if channel.id === appState.activeVoiceChannelId}
-                  <div class="connected-user-row">
-                    <div class="avatar-ring">
-                      <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar" />
-                    </div>
-                    <span class="user-name">{appState.currentUser.displayName}</span>
-                    <span class="user-tag-cs">CS2</span>
-                    {#if appState.currentUser.isMuted}
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="#ef4444"
-                        stroke-width="2"
-                      >
-                        <line x1="2" y1="2" x2="22" y2="22" />
-                        <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
-                        <path d="M5 10v2a7 7 0 0 0 12 5" />
-                        <line x1="12" y1="19" x2="12" y2="22" />
-                        <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
-                      </svg>
-                    {/if}
-                  </div>
-                {/if}
               </div>
             {/if}
           {/each}
@@ -494,26 +481,6 @@
     margin-bottom: 4px;
   }
 
-  .user-tag-skin {
-    background: linear-gradient(135deg, #06b6d4, #3b82f6);
-    color: #ffffff;
-    font-size: 9px;
-    font-weight: 800;
-    padding: 1px 5px;
-    border-radius: 3px;
-    margin-left: 2px;
-  }
-
-  .user-tag-cs {
-    background: #f59e0b;
-    color: #000000;
-    font-size: 9px;
-    font-weight: 800;
-    padding: 1px 5px;
-    border-radius: 3px;
-    margin-left: 2px;
-  }
-
   .channel-btn {
     width: 100%;
     display: flex;
@@ -604,7 +571,7 @@
 
   .user-name {
     font-size: 13px;
-    color: #d1d5db;
+    color: var(--text-primary, #d1d5db);
     flex: 1;
   }
 
