@@ -578,20 +578,6 @@
     authorizedApps = authorizedApps.filter((a) => a.id !== id);
   }
 
-  // Estados de Desenvolvedor (Developer Mode - Captura de Tela)
-  let developerMode = $state(true);
-  let applicationTestMode = $state(false);
-  let developerAppId = $state('');
-  let devFeedback = $state<string | null>(null);
-
-  function handleSaveAppTestMode() {
-    if (!developerAppId.trim()) return;
-    devFeedback = `Modo de teste ativado para a aplicação ID: ${developerAppId}`;
-    setTimeout(() => {
-      devFeedback = null;
-    }, 3500);
-  }
-
   function playAudioCue(sound: 'deafen' | 'undeafen' | 'mute' | 'unmute') {
     try {
       const ctx = new (
@@ -1104,32 +1090,6 @@
                 <line x1="18" y1="13" x2="18" y2="13.01" />
               </svg>
               <span>Registered Games</span>
-            </button>
-          </div>
-
-          <div class="section-divider"></div>
-
-          <!-- Grupo: Desenvolvedor -->
-          <div class="nav-section">
-            <span class="section-title">Desenvolvedor</span>
-
-            <button
-              class="nav-item"
-              class:active={appState.activeSettingsTab === 'developer'}
-              onclick={() => appState.setSettingsTab('developer')}
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <polyline points="16 18 22 12 16 6" />
-                <polyline points="8 6 2 12 8 18" />
-              </svg>
-              <span>Developer</span>
             </button>
           </div>
 
@@ -5039,74 +4999,6 @@
               </div>
             </div>
           </section>
-        {:else if appState.activeSettingsTab === 'developer'}
-          <!-- ABA: DEVELOPER SETTINGS (CONFORME CAPTURA DE TELA 7) -->
-          <section class="tab-pane developer-pane">
-            <h1 class="page-title">Developer Settings</h1>
-
-            <div class="settings-group">
-              <!-- Developer Mode Toggle -->
-              <div class="activity-toggle-item">
-                <div class="activity-text">
-                  <span class="activity-label">Developer Mode</span>
-                  <span class="activity-sub">
-                    Developer Mode exposes context menu items helpful for people writing apps using
-                    the Loqui API.
-                  </span>
-                </div>
-                <button
-                  class="toggle-switch"
-                  class:active={developerMode}
-                  onclick={() => (developerMode = !developerMode)}
-                  role="switch"
-                  aria-label="Ativar Developer Mode"
-                  aria-checked={developerMode}
-                >
-                  <span class="toggle-knob"></span>
-                </button>
-              </div>
-
-              <!-- Application Test Mode Toggle -->
-              <div class="activity-toggle-item">
-                <div class="activity-text">
-                  <span class="activity-label">Application Test Mode</span>
-                  <span class="activity-sub">
-                    Enter your Loqui application ID to enable test mode for that application.
-                  </span>
-                </div>
-                <button
-                  class="toggle-switch"
-                  class:active={applicationTestMode}
-                  onclick={() => (applicationTestMode = !applicationTestMode)}
-                  role="switch"
-                  aria-label="Ativar Application Test Mode"
-                  aria-checked={applicationTestMode}
-                >
-                  <span class="toggle-knob"></span>
-                </button>
-              </div>
-
-              {#if applicationTestMode}
-                <div class="dev-test-mode-box">
-                  <span class="small-header">Application ID</span>
-                  <div class="dev-input-row">
-                    <input
-                      type="text"
-                      class="clean-input"
-                      placeholder="e.g. 109283749281734912"
-                      bind:value={developerAppId}
-                    />
-                    <button class="primary-btn" onclick={handleSaveAppTestMode}>
-                      Activate Test Mode
-                    </button>
-                  </div>
-                  {#if devFeedback}
-                    <span class="dev-success-msg">{devFeedback}</span>
-                  {/if}
-                </div>
-              {/if}
-            </div>
-          </section>
         {:else}
           <!-- OUTRAS ABAS -->
           <section class="tab-pane">
@@ -8083,28 +7975,6 @@
   .deauthorize-btn:hover {
     background: #f23f43;
     color: white;
-  }
-
-  .dev-test-mode-box {
-    margin-top: 16px;
-    background: #2b2d31;
-    border-radius: 8px;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .dev-input-row {
-    display: flex;
-    gap: 10px;
-  }
-
-  .dev-success-msg {
-    font-size: 13px;
-    color: #23a55a;
-    font-weight: 500;
-    margin-top: 4px;
   }
 
   /* --- ESTILOS DE ÍCONES DE APLICATIVO (IN-APP ICONS) --- */

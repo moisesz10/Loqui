@@ -111,7 +111,6 @@ class AppStateManager {
     | 'registered-games'
     | 'activity-privacy'
     | 'connections'
-    | 'developer'
   >('voice');
   isCreateChannelOpen = $state<boolean>(false);
   createChannelType = $state<'text' | 'voice'>('text');
@@ -611,8 +610,7 @@ class AppStateManager {
       | 'language'
       | 'registered-games'
       | 'activity-privacy'
-      | 'connections'
-      | 'developer' = 'voice',
+      | 'connections' = 'voice',
   ): void {
     this.activeSettingsTab = tab;
     this.isSettingsOpen = true;
@@ -631,8 +629,7 @@ class AppStateManager {
       | 'language'
       | 'registered-games'
       | 'activity-privacy'
-      | 'connections'
-      | 'developer',
+      | 'connections',
   ): void {
     this.activeSettingsTab = tab;
   }

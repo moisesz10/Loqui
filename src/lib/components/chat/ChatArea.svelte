@@ -1,31 +1,13 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
-  import { botService } from '../../services/bot-service.svelte';
 
   let inputContent = $state('');
 
-  let matchingSlashCommands = $derived.by(() => {
-    const raw = inputContent.trim();
-    if (!raw.startsWith('/')) return [];
-    const q = raw.split(' ')[0].toLowerCase();
-    return botService.allSlashCommands.filter((c) => c.command.toLowerCase().startsWith(q));
-  });
-
   function handleKeydown(event: KeyboardEvent) {
-    if (event.key === 'Tab' && matchingSlashCommands.length > 0) {
-      event.preventDefault();
-      inputContent = `${matchingSlashCommands[0].command} `;
-      return;
-    }
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault();
       sendMessage();
     }
-  }
-
-  function selectSlashCommand(cmd: string) {
-    inputContent = cmd;
-    sendMessage();
   }
 
   function sendMessage() {
@@ -58,17 +40,6 @@
     </div>
 
     <div class="header-right-actions">
-      <button
-        type="button"
-        class="bots-manage-btn"
-        onclick={() =>
-          appState.openEditChannel(appState.activeChannel?.id || 'ch_1', 'integrations')}
-        title="Gerenciar Bots, Comandos Slash e Webhooks deste canal"
-      >
-        <span class="bot-dot"></span>
-        <span>Bots & Integrações ({botService.bots.filter((b) => b.enabled).length})</span>
-      </button>
-
       <div class="perf-badge" title="Telemetria de performance local Loqui">
         <span class="perf-dot"></span>
         <span class="perf-text">
@@ -83,15 +54,12 @@
     <div class="channel-welcome">
       <div class="welcome-icon">#</div>
       <h2>Bem-vindo a #{appState.activeChannel?.name}!</h2>
-      <p>
-        Este canal está pronto para conversar e receber eventos de bots. Digite
-        <code>/help</code> ou <code>/ping</code> para testar o gateway de bots.
-      </p>
+      <p>Este é o início do canal #{appState.activeChannel?.name}.</p>
     </div>
 
     <div class="messages-list">
       {#each appState.currentChannelMessages as message (message.id)}
-        <div class="message-row" class:is-bot-msg={message.author.isBot}>
+        <div class="message-row">
           <img
             src={message.author.avatarUrl}
             alt={message.author.displayName}
@@ -100,9 +68,6 @@
           <div class="message-content">
             <div class="message-meta">
               <span class="author-name">{message.author.displayName}</span>
-              {#if message.author.isBot}
-                <span class="bot-badge-pill">{message.author.botTag || 'BOT'}</span>
-              {/if}
               <span class="timestamp">{formatTime(message.createdAt)}</span>
             </div>
 
@@ -111,75 +76,18 @@
                 {message.content}
               </div>
             {/if}
-
-            {#if message.embed}
-              <div
-                class="bot-embed-card"
-                style="--embed-accent: {message.embed.color || '#ac91ff'};"
-              >
-                <div class="embed-header-row">
-                  {#if message.embed.title}
-                    <h4 class="embed-title">{message.embed.title}</h4>
-                  {/if}
-                  {#if message.embed.badge}
-                    <span class="embed-status-pill">{message.embed.badge}</span>
-                  {/if}
-                </div>
-
-                {#if message.embed.description}
-                  <p class="embed-description">{message.embed.description}</p>
-                {/if}
-
-                {#if message.embed.fields && message.embed.fields.length > 0}
-                  <div class="embed-fields-grid">
-                    {#each message.embed.fields as field (`${field.name}_${field.value}`)}
-                      <div class="embed-field-box" class:inline={field.inline}>
-                        <span class="field-name">{field.name}</span>
-                        <span class="field-val">{field.value}</span>
-                      </div>
-                    {/each}
-                  </div>
-                {/if}
-
-                {#if message.embed.footer}
-                  <div class="embed-footer">{message.embed.footer}</div>
-                {/if}
-              </div>
-            {/if}
           </div>
         </div>
       {/each}
     </div>
   </div>
 
-  <!-- Message Input Bar with Slash Command Autocomplete -->
+  <!-- Message Input Bar -->
   <footer class="input-container">
-    {#if matchingSlashCommands.length > 0}
-      <div class="slash-autocomplete-menu" role="listbox" aria-label="Comandos de Bot">
-        <div class="slash-menu-header">
-          <span>COMANDOS DE BOTS DISPONÍVEIS</span>
-          <span class="slash-hint">Clique ou pressione Enter</span>
-        </div>
-        {#each matchingSlashCommands as cmd (cmd.command)}
-          <button
-            type="button"
-            class="slash-cmd-item"
-            onclick={() => selectSlashCommand(cmd.command)}
-          >
-            <div class="cmd-left">
-              <span class="cmd-name">{cmd.command}</span>
-              <span class="cmd-desc">{cmd.description}</span>
-            </div>
-            <span class="cmd-bot-tag">{cmd.botName}</span>
-          </button>
-        {/each}
-      </div>
-    {/if}
-
     <div class="input-wrapper">
       <input
         type="text"
-        placeholder={`Conversar ou digitar / para comandos de bot em #${appState.activeChannel?.name || 'chat'}`}
+        placeholder={`Conversar em #${appState.activeChannel?.name || 'chat'}`}
         aria-label={`Mensagem para o canal #${appState.activeChannel?.name || 'chat'}`}
         bind:value={inputContent}
         onkeydown={handleKeydown}
@@ -271,35 +179,6 @@
     flex-shrink: 0;
   }
 
-  .bots-manage-btn {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    background: linear-gradient(180deg, rgba(118, 85, 221, 0.2) 0%, rgba(88, 44, 223, 0.14) 100%);
-    border: 1px solid rgba(172, 145, 255, 0.35);
-    color: #ededed;
-    padding: 5px 12px;
-    border-radius: 999px;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.18s ease;
-  }
-
-  .bots-manage-btn:hover {
-    border-color: #ac91ff;
-    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
-    box-shadow: 0 0 16px rgba(142, 111, 255, 0.35);
-  }
-
-  .bot-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #ddff6f;
-    box-shadow: 0 0 8px #ddff6f;
-  }
-
   .perf-badge {
     display: flex;
     align-items: center;
@@ -369,15 +248,6 @@
     color: #babcd8;
   }
 
-  .channel-welcome code {
-    background: rgba(172, 145, 255, 0.15);
-    color: #ddff6f;
-    padding: 2px 6px;
-    border-radius: 5px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-  }
-
   .messages-list {
     display: flex;
     flex-direction: column;
@@ -394,10 +264,6 @@
 
   .message-row:hover {
     background-color: rgba(172, 145, 255, 0.05);
-  }
-
-  .message-row.is-bot-msg {
-    background-color: rgba(142, 111, 255, 0.04);
   }
 
   .message-avatar {
@@ -429,17 +295,6 @@
     color: #ededed;
   }
 
-  .bot-badge-pill {
-    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
-    color: #ddff6f;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 1px 6px;
-    border-radius: 4px;
-    letter-spacing: 0.05em;
-    border: 1px solid rgba(221, 255, 111, 0.35);
-  }
-
   .timestamp {
     font-size: 11px;
     color: #9999a7;
@@ -453,177 +308,9 @@
     white-space: pre-wrap;
   }
 
-  /* Bot Embed Card (Orchid Style) */
-  .bot-embed-card {
-    margin-top: 4px;
-    max-width: 520px;
-    background: #0d0a21;
-    background-image: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.01) 0%,
-      rgba(255, 255, 255, 0.05) 100%
-    );
-    border: 1px solid rgba(172, 145, 255, 0.22);
-    border-left: 3.5px solid var(--embed-accent, #ac91ff);
-    border-radius: 12px;
-    padding: 14px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .embed-header-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .embed-title {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 800;
-    color: #ededed;
-  }
-
-  .embed-status-pill {
-    background: rgba(221, 255, 111, 0.14);
-    border: 1px solid rgba(221, 255, 111, 0.35);
-    color: #ddff6f;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 2px 8px;
-    border-radius: 999px;
-    letter-spacing: 0.04em;
-  }
-
-  .embed-description {
-    margin: 0;
-    font-size: 13px;
-    color: #babcd8;
-    line-height: 1.5;
-    white-space: pre-wrap;
-  }
-
-  .embed-fields-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-    gap: 8px;
-  }
-
-  .embed-field-box {
-    background: rgba(8, 0, 35, 0.6);
-    border: 1px solid rgba(172, 145, 255, 0.14);
-    border-radius: 8px;
-    padding: 8px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .field-name {
-    font-size: 10px;
-    font-weight: 700;
-    color: #9999a7;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .field-val {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: #ededed;
-  }
-
-  .embed-footer {
-    font-size: 11px;
-    color: #9999a7;
-    border-top: 1px solid rgba(172, 145, 255, 0.12);
-    padding-top: 8px;
-  }
-
-  /* Input & Slash Command Autocomplete */
   .input-container {
     position: relative;
     padding: 0 16px 20px 16px;
-  }
-
-  .slash-autocomplete-menu {
-    position: absolute;
-    bottom: 72px;
-    left: 16px;
-    right: 16px;
-    max-width: 540px;
-    background: #0d0a21;
-    border: 1px solid rgba(172, 145, 255, 0.35);
-    border-radius: 12px;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75);
-    padding: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    z-index: 50;
-  }
-
-  .slash-menu-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 4px 10px 6px 10px;
-    font-size: 10px;
-    font-weight: 800;
-    color: #ac91ff;
-    letter-spacing: 0.06em;
-  }
-
-  .slash-hint {
-    color: #9999a7;
-    font-weight: 600;
-  }
-
-  .slash-cmd-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    background: transparent;
-    border: none;
-    border-radius: 8px;
-    padding: 8px 10px;
-    text-align: left;
-    cursor: pointer;
-    transition: background 0.15s ease;
-  }
-
-  .slash-cmd-item:hover {
-    background: rgba(142, 111, 255, 0.16);
-  }
-
-  .cmd-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .cmd-name {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 13px;
-    font-weight: 800;
-    color: #ddff6f;
-  }
-
-  .cmd-desc {
-    font-size: 12.5px;
-    color: #babcd8;
-  }
-
-  .cmd-bot-tag {
-    font-size: 10px;
-    font-weight: 700;
-    color: #ac91ff;
-    background: rgba(172, 145, 255, 0.12);
-    padding: 2px 7px;
-    border-radius: 999px;
   }
 
   .input-wrapper {

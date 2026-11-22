@@ -1,11 +1,7 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
-  import { botService } from '../../services/bot-service.svelte';
 
   const humanMembers = $derived(appState.activeServer?.members || []);
-  const activeBots = $derived(
-    botService.bots.filter((b) => b.enabled).map((b) => botService.getBotAsUser(b)),
-  );
 </script>
 
 <aside class="member-list" aria-label="Membros do Servidor">
@@ -35,27 +31,6 @@
         </div>
       </div>
     {/each}
-
-    {#if activeBots.length > 0}
-      <span class="member-category bots-cat">Bots Conectados — {activeBots.length}</span>
-      {#each activeBots as botUser (botUser.id)}
-        <div class="member-row bot-row">
-          <div class="avatar-wrapper">
-            <img src={botUser.avatarUrl} alt={botUser.displayName} class="member-avatar" />
-            <span class="status-indicator online"></span>
-          </div>
-          <div class="member-info">
-            <div class="name-line">
-              <span class="member-name">{botUser.displayName}</span>
-              <span class="bot-chip">{botUser.botTag || 'BOT'}</span>
-            </div>
-            <span class="member-sub">
-              <span class="you-tag">Gateway Ativo</span>
-            </span>
-          </div>
-        </div>
-      {/each}
-    {/if}
   </div>
 </aside>
 
@@ -79,11 +54,6 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
     padding: 0 6px 8px 6px;
-  }
-
-  .member-category.bots-cat {
-    margin-top: 14px;
-    color: #ac91ff;
   }
 
   .member-scroll {
@@ -160,16 +130,6 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .bot-chip {
-    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
-    color: #ddff6f;
-    font-size: 9px;
-    font-weight: 800;
-    padding: 1px 5px;
-    border-radius: 4px;
-    letter-spacing: 0.04em;
   }
 
   .speaking-tag {

@@ -52,7 +52,7 @@ const DEFAULT_SYSTEM_BOT: LoquiBot = {
 };
 
 class BotService {
-  bots = $state<LoquiBot[]>([DEFAULT_SYSTEM_BOT]);
+  bots = $state<LoquiBot[]>([]);
   webhooks = $state<LoquiWebhook[]>([]);
 
   private gatewayChannel: BroadcastChannel | null = null;
