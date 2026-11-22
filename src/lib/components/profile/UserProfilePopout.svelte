@@ -102,6 +102,16 @@
           class="popout-menu-item"
           onclick={() => {
             appState.toggleUserPopout(false);
+            appState.openSettings('account');
+          }}
+        >
+          <span class="menu-label">Configurações</span>
+        </button>
+
+        <button
+          class="popout-menu-item"
+          onclick={() => {
+            appState.toggleUserPopout(false);
             appState.selectHome('quests');
           }}
         >
@@ -185,14 +195,14 @@
 
   .user-profile-popout {
     position: fixed;
-    bottom: 58px;
-    left: 78px;
-    width: 280px;
+    bottom: 66px;
+    left: 12px;
+    width: 260px;
     background: #0d0a21;
     border-radius: 14px;
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
     border: 1px solid rgba(172, 145, 255, 0.22);
-    z-index: 1000;
+    z-index: 1500;
     overflow: visible;
     animation: popoutIn 0.16s ease-out;
   }
@@ -398,7 +408,7 @@
 
   .flyout-submenu {
     position: absolute;
-    left: 288px;
+    left: 268px;
     bottom: 0;
     background: #0d0a21;
     border-radius: 12px;
