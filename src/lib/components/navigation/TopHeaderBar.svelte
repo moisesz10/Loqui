@@ -244,14 +244,15 @@
     </div>
   </div>
 
-  <!-- 3. DIREITA: CONFIGURAÇÕES + TELEMETRIA -->
+  <!-- 3. DIREITA: CONFIGURAÇÕES + SAIR -->
   <div class="top-right-section">
     <!-- Botão de Configurações do Loqui -->
     <button
       type="button"
       class="top-settings-icon-btn"
-      onclick={() => appState.openSettings('appearance')}
+      onclick={() => appState.openSettings('account')}
       title="Configurações do Loqui"
+      aria-label="Configurações do Loqui"
     >
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="3" />
@@ -259,18 +260,13 @@
       </svg>
     </button>
 
-    <!-- Telemetria Ultra-Light Loqui -->
-    <div class="top-perf-pill" title="Loqui Ultra-light Engine Performance">
-      <span class="perf-glow-dot"></span>
-      <span class="perf-stats">34 MB • 12ms</span>
-    </div>
-
     <!-- Botão de Desconectar / Sair -->
     <button
       type="button"
       class="top-logout-icon-btn"
       onclick={() => appState.logout()}
       title="Sair da Conta (Voltar ao Login)"
+      aria-label="Sair da Conta"
     >
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -554,37 +550,12 @@
     color: var(--text-muted, #9999a7);
   }
 
-  /* 3. DIREITA: TELEMETRIA + PERFIL */
+  /* 3. DIREITA: AÇÕES */
   .top-right-section {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     flex-shrink: 0;
-  }
-
-  .top-perf-pill {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    background: var(--bg-hover, rgba(142, 111, 255, 0.06));
-    border: 1px solid var(--border-subtle, rgba(142, 111, 255, 0.2));
-    padding: 7px 14px;
-    border-radius: 10px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 12px;
-    color: var(--text-secondary, #cbd5e1);
-  }
-
-  .perf-glow-dot {
-    width: 8px;
-    height: 8px;
-    background-color: #6833ff;
-    border-radius: 50%;
-  }
-
-  .perf-stats {
-    font-size: 12px;
-    color: var(--text-secondary, #cbd5e1);
   }
 
   .top-nav-cluster-separator {
@@ -814,10 +785,6 @@
     .search-text-placeholder,
     .top-search-kbd {
       display: none;
-    }
-
-    .top-perf-pill .perf-stats {
-      font-size: 11px;
     }
   }
   .top-logout-icon-btn {

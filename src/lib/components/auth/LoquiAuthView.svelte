@@ -11,7 +11,6 @@
   let regEmail = $state('');
   let regPassword = $state('');
   let regConfirmPassword = $state('');
-  let playStyle = $state<'competitive' | 'audiophile' | 'creator'>('competitive');
 
   let errorMessage = $state('');
   let successMessage = $state('');
@@ -76,18 +75,12 @@
       return;
     }
 
-    const styleLabels = {
-      competitive: 'Competitivo FPS',
-      audiophile: 'Audiófilo Hi-Fi',
-      creator: 'Streamer & Creator',
-    };
-
     appState.registerAccount({
       username: cleanUser,
       displayName: cleanName,
       email: cleanEmail,
       password: regPassword,
-      playStyle: styleLabels[playStyle],
+      playStyle: 'Online no Loqui',
     });
   }
 </script>
@@ -330,42 +323,9 @@
             </div>
           </div>
 
-          <div class="field-block">
-            <span class="field-label">PERFIL DE ÁUDIO & JOGO</span>
-            <div class="profile-type-grid">
-              <button
-                type="button"
-                class="profile-type-btn"
-                class:active={playStyle === 'competitive'}
-                onclick={() => (playStyle = 'competitive')}
-              >
-                <span>🎯</span>
-                <span>Competitivo</span>
-              </button>
-              <button
-                type="button"
-                class="profile-type-btn"
-                class:active={playStyle === 'audiophile'}
-                onclick={() => (playStyle = 'audiophile')}
-              >
-                <span>🎧</span>
-                <span>Audiófilo</span>
-              </button>
-              <button
-                type="button"
-                class="profile-type-btn"
-                class:active={playStyle === 'creator'}
-                onclick={() => (playStyle = 'creator')}
-              >
-                <span>🎙️</span>
-                <span>Streamer</span>
-              </button>
-            </div>
-          </div>
-
           <button type="submit" class="orchid-submit-btn border_component">
             <span>Criar Minha Conta</span>
-            <span class="btn-icon">⚡</span>
+            <span class="btn-icon">→</span>
           </button>
         </form>
       {/if}
@@ -684,39 +644,6 @@
     accent-color: #643cde;
     width: 16px;
     height: 16px;
-  }
-
-  .profile-type-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-
-  .profile-type-btn {
-    background: rgba(237, 237, 237, 0.06);
-    border: 1.5px solid rgba(172, 145, 255, 0.15);
-    border-radius: 0.65rem;
-    padding: 9px 8px;
-    color: #babcd8;
-    font-size: 0.74rem;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-  }
-
-  .profile-type-btn:hover {
-    border-color: rgba(172, 145, 255, 0.4);
-    color: #ededed;
-  }
-
-  .profile-type-btn.active {
-    background: linear-gradient(180deg, rgba(118, 85, 221, 0.28) 0%, rgba(88, 44, 223, 0.22) 100%);
-    border-color: #ac91ff;
-    color: #ddff6f;
   }
 
   /* Assinatura .hs-button / .new-button.purple do Orchid Security */

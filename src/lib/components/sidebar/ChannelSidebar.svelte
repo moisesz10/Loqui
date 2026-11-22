@@ -34,9 +34,46 @@
         </div>
 
         <div class="channel-group">
-          <div class="empty-dms-box">
-            <span class="empty-dms-text">Nenhuma mensagem direta recente.</span>
-          </div>
+          {#if appState.dmConversations.length === 0}
+            <div class="empty-dms-box">
+              <span class="empty-dms-text">Nenhuma mensagem direta recente.</span>
+            </div>
+          {:else}
+            {#each appState.dmConversations as dm (dm.id)}
+              <div
+                class="channel-item-wrap"
+                class:active={appState.homeTab === 'dms' && appState.activeDmUserId === dm.id}
+              >
+                <button
+                  type="button"
+                  class="channel-btn dm-item-btn"
+                  class:active={appState.homeTab === 'dms' && appState.activeDmUserId === dm.id}
+                  onclick={() => appState.openDirectMessage(dm)}
+                >
+                  <div class="dm-avatar-wrap">
+                    <img src={dm.avatar} alt={dm.name} class="dm-avatar-mini" />
+                    <span class="dm-status-pip {dm.status}"></span>
+                  </div>
+                  <span class="channel-name">{dm.name}</span>
+                </button>
+
+                <div class="channel-actions-hover">
+                  <button
+                    type="button"
+                    class="chan-action-btn"
+                    title="Fechar conversa"
+                    aria-label="Fechar conversa com {dm.name}"
+                    onclick={(e) => {
+                      e.stopPropagation();
+                      appState.closeDirectMessage(dm.id);
+                    }}
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            {/each}
+          {/if}
         </div>
       </div>
     </div>
@@ -139,12 +176,12 @@
       <!-- Seção de Canais de Voz -->
       <div class="category">
         <div class="category-header">
-          <span class="category-title">// ARENAS DE VOZ</span>
+          <span class="category-title">// CANAIS DE VOZ</span>
           <button
             class="add-channel-btn"
             onclick={() => appState.openCreateChannel('voice')}
-            title="Criar Arena de Voz"
-            aria-label="Criar Arena de Voz"
+            title="Criar Canal de Voz"
+            aria-label="Criar Canal de Voz"
           >
             <svg
               width="14"
@@ -587,5 +624,31 @@
   .empty-dms-text {
     font-size: 12px;
     color: var(--text-muted, #9999a7);
+  }
+
+  .dm-avatar-wrap {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .dm-avatar-mini {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .dm-status-pip {
+    position: absolute;
+    bottom: -1px;
+    right: -1px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    border: 1.5px solid var(--bg-sidebar-channels, #0d0a21);
   }
 </style>

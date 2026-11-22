@@ -7,5 +7,7 @@ export interface ChatMessage {
   readonly author: User;
   readonly content: string;
   readonly createdAt: Date;
+  readonly imageUrl?: string;
+  readonly edited?: boolean;
   readonly embed?: BotMessageEmbed;
 }

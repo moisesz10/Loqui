@@ -1,49 +1,27 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
 
-  interface FriendItem {
-    id: string;
-    name: string;
-    tag: string;
-    avatar: string;
-    status: 'online' | 'idle' | 'offline';
-    activity: string;
-    game?: string;
-  }
-
   let activeSubTab = $state<'online' | 'all' | 'pending' | 'add'>('online');
   let friendSearchQuery = $state('');
   let addFriendInput = $state('');
   let addFriendFeedback = $state('');
-  let friends = $state<FriendItem[]>([]);
 
   let filteredFriends = $derived(
-    friends
+    appState.friends
       .filter((f) => {
         if (activeSubTab === 'online') return f.status === 'online' || f.status === 'idle';
         return true;
       })
-      .filter((f) => f.name.toLowerCase().includes(friendSearchQuery.toLowerCase()))
+      .filter((f) => f.name.toLowerCase().includes(friendSearchQuery.toLowerCase())),
   );
 
   function handleAddFriend(e: Event) {
     e.preventDefault();
-    const clean = addFriendInput.trim().replace(/^@/, '');
-    if (!clean) return;
+    const created = appState.addFriend(addFriendInput);
+    if (!created) return;
 
-    friends = [
-      ...friends,
-      {
-        id: `fr_${Date.now()}`,
-        name: clean,
-        tag: `#${Math.floor(1000 + Math.random() * 9000)}`,
-        avatar: '/loqui-logo.svg',
-        status: 'online',
-        activity: 'Online no Loqui',
-      },
-    ];
     addFriendInput = '';
-    addFriendFeedback = `Convite enviado e ${clean} foi adicionado à sua lista!`;
+    addFriendFeedback = `${created.name} (@${created.username}) foi adicionado à sua lista de amigos!`;
     setTimeout(() => {
       addFriendFeedback = '';
     }, 3000);
@@ -59,7 +37,7 @@
         class:active={activeSubTab === 'online'}
         onclick={() => (activeSubTab = 'online')}
       >
-        Online ({friends.filter((f) => f.status !== 'offline').length})
+        Online ({appState.friends.filter((f) => f.status !== 'offline').length})
       </button>
 
       <button
@@ -68,7 +46,7 @@
         class:active={activeSubTab === 'all'}
         onclick={() => (activeSubTab = 'all')}
       >
-        Todos ({friends.length})
+        Todos ({appState.friends.length})
       </button>
 
       <button
@@ -105,12 +83,11 @@
       {#if activeSubTab === 'add'}
         <div class="add-friend-panel">
           <h3 class="add-title">Adicionar Amigo no Loqui</h3>
-          <p class="add-desc">Digite a Tag Gamer (@usuario) para adicionar à sua conexão tática.</p>
-          <form class="add-friend-form" onsubmit={handleAddFriend}>
+          <p class="add-desc">Digite o nome de usuário (@usuario) para adicionar e iniciar uma conversa.</p>
+          <form class="add-friend-form" onsubmit={handleAddFriend} autocomplete="off">
             <input
               type="text"
               class="add-friend-input"
-              placeholder="Ex: @jogador"
               bind:value={addFriendInput}
             />
             <button type="submit" class="add-friend-submit">Adicionar</button>
@@ -148,7 +125,7 @@
               <div class="friend-details">
                 <div class="friend-name-line">
                   <strong class="friend-name">{friend.name}</strong>
-                  <span class="friend-tag">{friend.tag}</span>
+                  <span class="friend-tag">@{friend.username}</span>
                 </div>
                 <span class="friend-activity">{friend.activity}</span>
               </div>
@@ -157,13 +134,20 @@
                 <button
                   type="button"
                   class="action-circle-btn"
-                  onclick={() => {
-                    appState.setHomeTab('dms');
-                    appState.selectServer('srv_1');
-                  }}
-                  title="Enviar Mensagem"
+                  onclick={() => appState.openDirectMessage(friend)}
+                  title="Abrir Mensagem Direta com {friend.name}"
+                  aria-label="Abrir Mensagem Direta com {friend.name}"
                 >
                   💬
+                </button>
+                <button
+                  type="button"
+                  class="action-circle-btn remove-btn"
+                  onclick={() => appState.removeFriend(friend.id)}
+                  title="Remover amigo"
+                  aria-label="Remover {friend.name}"
+                >
+                  ✕
                 </button>
               </div>
             </div>
@@ -409,7 +393,8 @@
   }
 
   .friend-tag {
-    font-size: 0.72rem;
+    font-family: 'Inconsolata', monospace;
+    font-size: 0.75rem;
     color: var(--text-muted, #9999a7);
     margin-left: 4px;
   }
@@ -419,12 +404,34 @@
     color: var(--text-secondary, #babcd8);
   }
 
+  .friend-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
   .action-circle-btn {
     background: var(--bg-hover, rgba(255, 255, 255, 0.06));
-    border: none;
+    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.14));
+    color: var(--text-secondary, #babcd8);
     border-radius: 8px;
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+
+  .action-circle-btn:hover {
+    background: var(--bg-active, rgba(142, 111, 255, 0.18));
+    color: var(--text-primary, #ededed);
+  }
+
+  .action-circle-btn.remove-btn:hover {
+    background: rgba(239, 68, 68, 0.16);
+    color: #ef4444;
+    border-color: rgba(239, 68, 68, 0.35);
   }
 </style>

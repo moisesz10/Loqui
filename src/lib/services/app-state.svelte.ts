@@ -54,23 +54,32 @@ const FOUNDER_USER: User = {
 const INITIAL_SERVERS: Server[] = [
   {
     id: 'srv_1',
-    name: '⚡ Loqui Alpha HQ',
+    name: 'Loqui HQ',
     iconInitials: 'LQ',
     channels: [
       { id: 'ch_1', name: 'comunicados-oficiais', type: 'text', topic: 'Atualizações oficiais e novidades do ecossistema Loqui' },
-      { id: 'ch_2', name: 'chat-geral', type: 'text', topic: 'Comunidade gamer e bate-papo' },
-      { id: 'ch_3', name: 'setup-hardware', type: 'text', topic: 'Compartilhe seu setup, periféricos e calibração de áudio' },
+      { id: 'ch_2', name: 'chat-geral', type: 'text', topic: 'Conversas e bate-papo livre' },
+      { id: 'ch_3', name: 'projetos-e-ideias', type: 'text', topic: 'Compartilhe projetos, links e ideias' },
       {
         id: 'ch_voice_jogos',
-        name: 'Voz Tática CS2',
+        name: 'Sala de Voz',
         type: 'voice',
         connectedUsers: [],
       },
-      { id: 'ch_voice_lounge', name: 'Lounge Hi-Fi (Opus 384k)', type: 'voice', connectedUsers: [] },
+      { id: 'ch_voice_lounge', name: 'Lounge & Reunião', type: 'voice', connectedUsers: [] },
     ],
     members: [FOUNDER_USER],
   },
 ];
+
+export interface FriendContact {
+  readonly id: string;
+  readonly name: string;
+  readonly username: string;
+  readonly avatar: string;
+  readonly status: 'online' | 'idle' | 'offline';
+  readonly activity: string;
+}
 
 export type ThemeMode = 'light' | 'ash' | 'dark' | 'midnight' | 'system';
 
@@ -95,6 +104,9 @@ class AppStateManager {
   }
 
   messages = $state<Record<string, ChatMessage[]>>({});
+  friends = $state<FriendContact[]>([]);
+  dmConversations = $state<FriendContact[]>([]);
+  activeDmUserId = $state<string | null>(null);
 
   audioSettings = $state<AudioSettings>(DEFAULT_AUDIO_SETTINGS);
   isSettingsOpen = $state<boolean>(false);
@@ -166,7 +178,28 @@ class AppStateManager {
 
     const savedServers = persistenceService.loadServers();
     if (savedServers && savedServers.length > 0) {
-      this.servers = savedServers;
+      this.servers = savedServers.map((srv) => ({
+        ...srv,
+        channels: srv.channels.map((ch) => {
+          if (ch.name === 'Voz Tática CS2') return { ...ch, name: 'Sala de Voz' };
+          if (ch.name === 'setup-hardware')
+            return { ...ch, name: 'projetos-e-ideias', topic: 'Compartilhe projetos, links e ideias' };
+          return ch;
+        }),
+      }));
+    }
+
+    if (typeof window !== 'undefined') {
+      try {
+        const savedFriends = localStorage.getItem('loqui_friends_list');
+        if (savedFriends) {
+          this.friends = JSON.parse(savedFriends);
+        }
+        const savedDms = localStorage.getItem('loqui_dm_conversations');
+        if (savedDms) {
+          this.dmConversations = JSON.parse(savedDms);
+        }
+      } catch {}
     }
 
     const savedMessages = persistenceService.loadMessages();
@@ -210,8 +243,80 @@ class AppStateManager {
     return this.activeServer?.channels.find((c) => c.id === this.activeChannelId);
   }
 
+  get activeDmUser(): FriendContact | undefined {
+    if (!this.activeDmUserId) return undefined;
+    return (
+      this.dmConversations.find((f) => f.id === this.activeDmUserId) ||
+      this.friends.find((f) => f.id === this.activeDmUserId)
+    );
+  }
+
   get currentChannelMessages(): ChatMessage[] {
-    return this.messages[this.activeChannelId] || [];
+    const targetId =
+      this.activeServerId === 'home' && this.homeTab === 'dms' && this.activeDmUserId
+        ? `dm_${this.activeDmUserId}`
+        : this.activeChannelId;
+    return this.messages[targetId] || [];
+  }
+
+  addFriend(rawInput: string): FriendContact | null {
+    const clean = rawInput.trim().replace(/^@/, '');
+    if (!clean) return null;
+    const username = clean.toLowerCase().replace(/[^a-z0-9_]/g, '') || `user_${Date.now()}`;
+    const existing = this.friends.find((f) => f.username.toLowerCase() === username);
+    if (existing) return existing;
+
+    const created: FriendContact = {
+      id: `fr_${Date.now()}`,
+      name: clean,
+      username,
+      avatar: '/loqui-logo.svg',
+      status: 'online',
+      activity: 'Online no Loqui',
+    };
+    this.friends = [...this.friends, created];
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('loqui_friends_list', JSON.stringify(this.friends));
+      } catch {}
+    }
+    achievementService.trackFriendAdded();
+    return created;
+  }
+
+  removeFriend(friendId: string): void {
+    this.friends = this.friends.filter((f) => f.id !== friendId);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('loqui_friends_list', JSON.stringify(this.friends));
+      } catch {}
+    }
+  }
+
+  openDirectMessage(friend: FriendContact): void {
+    if (!this.dmConversations.some((d) => d.id === friend.id)) {
+      this.dmConversations = [friend, ...this.dmConversations];
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem('loqui_dm_conversations', JSON.stringify(this.dmConversations));
+        } catch {}
+      }
+    }
+    this.activeServerId = 'home';
+    this.homeTab = 'dms';
+    this.activeDmUserId = friend.id;
+  }
+
+  closeDirectMessage(friendId: string): void {
+    this.dmConversations = this.dmConversations.filter((d) => d.id !== friendId);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('loqui_dm_conversations', JSON.stringify(this.dmConversations));
+      } catch {}
+    }
+    if (this.activeDmUserId === friendId) {
+      this.activeDmUserId = this.dmConversations[0]?.id || null;
+    }
   }
 
   get activeVoiceChannel(): Channel | undefined {
@@ -243,6 +348,9 @@ class AppStateManager {
   selectHome(tab: 'friends' | 'speed' | 'shop' | 'quests' | 'dms' = 'friends'): void {
     this.activeServerId = 'home';
     this.homeTab = tab;
+    if (tab === 'dms' && !this.activeDmUserId && this.dmConversations.length > 0) {
+      this.activeDmUserId = this.dmConversations[0].id;
+    }
   }
 
   openAdminPanel(): void {
@@ -591,27 +699,49 @@ class AppStateManager {
     persistenceService.saveMessages(this.messages);
   }
 
-  sendMessage(content: string): void {
+  sendMessage(content: string, imageUrl?: string): void {
     const trimmed = content.trim();
-    if (!trimmed) return;
+    if (!trimmed && !imageUrl) return;
+
+    const targetChannelId =
+      this.activeServerId === 'home' && this.homeTab === 'dms' && this.activeDmUserId
+        ? `dm_${this.activeDmUserId}`
+        : this.activeChannelId;
 
     if (trimmed.toLowerCase() === '/clear') {
-      this.clearChannelMessages(this.activeChannelId);
+      this.clearChannelMessages(targetChannelId);
       return;
     }
 
     const newMessage: ChatMessage = {
       id: `msg_${Date.now()}`,
-      channelId: this.activeChannelId,
+      channelId: targetChannelId,
       author: this.currentUser,
       content: trimmed,
+      imageUrl,
       createdAt: new Date(),
     };
 
     this.appendMessage(newMessage);
     soundService.playMessage();
     achievementService.trackMessageSent();
-    botService.processOutgoingMessage(trimmed, this.activeChannelId, this.currentUser);
+    botService.processOutgoingMessage(trimmed, targetChannelId, this.currentUser);
+  }
+
+  editMessage(channelId: string, messageId: string, newContent: string): void {
+    const trimmed = newContent.trim();
+    if (!trimmed) return;
+    const list = this.messages[channelId] || [];
+    this.messages[channelId] = list.map((m) =>
+      m.id === messageId ? { ...m, content: trimmed, edited: true } : m,
+    );
+    persistenceService.saveMessages(this.messages);
+  }
+
+  deleteMessage(channelId: string, messageId: string): void {
+    const list = this.messages[channelId] || [];
+    this.messages[channelId] = list.filter((m) => m.id !== messageId);
+    persistenceService.saveMessages(this.messages);
   }
 
   openSettings(

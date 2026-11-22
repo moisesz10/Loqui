@@ -49,7 +49,9 @@
         <VoiceRoomStage />
       {:else}
         <ChatArea />
-        <MemberList />
+        {#if appState.activeServerId !== 'home'}
+          <MemberList />
+        {/if}
       {/if}
     </div>
 
