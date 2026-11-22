@@ -11,7 +11,7 @@
           height="16"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#10b981"
+          stroke="#8E6FFF"
           stroke-width="2.5"
         >
           <path d="M2 20h.01" />
@@ -71,7 +71,7 @@
   }
 
   .status-title {
-    color: #10b981;
+    color: #8E6FFF;
     font-weight: 600;
     line-height: 1.2;
   }

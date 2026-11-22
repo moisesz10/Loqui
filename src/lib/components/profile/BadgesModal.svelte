@@ -755,14 +755,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    filter: drop-shadow(0 0 4px #10b981);
+    filter: drop-shadow(0 0 4px #8E6FFF);
   }
 
   .loqui-speed-3d-disc {
     width: 90px;
     height: 90px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #334155, #0f172a);
+    background: radial-gradient(circle at 35% 35%, #334155, #0d0a21);
     box-shadow:
       0 8px 24px rgba(0, 0, 0, 0.6),
       inset 0 2px 4px rgba(255, 255, 255, 0.2);
@@ -792,14 +792,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle, #0f172a 0%, #020617 100%);
+    background: radial-gradient(circle, #0d0a21 0%, #080023 100%);
   }
 
   .disc-inner-glow {
     display: flex;
     align-items: center;
     justify-content: center;
-    filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.8));
+    filter: drop-shadow(0 0 10px rgba(142, 111, 255, 0.8));
   }
 
   .zip-gem-hero-icon {
@@ -807,7 +807,7 @@
     align-items: center;
     justify-content: center;
     margin: 0 auto;
-    filter: drop-shadow(0 0 16px rgba(16, 185, 129, 0.7));
+    filter: drop-shadow(0 0 16px rgba(172, 145, 255, 0.7));
   }
 
   /* Milestones de Speed com Cores Metálicas da Captura 10 */
@@ -828,9 +828,9 @@
   }
 
   .ms-speed-tier-disc.starter {
-    background: #1e293b;
-    border-color: #64748b;
-    filter: drop-shadow(0 0 4px #64748b);
+    background: #1c1245;
+    border-color: #9999a7;
+    filter: drop-shadow(0 0 4px #9999a7);
   }
 
   .ms-speed-tier-disc.bronze {
@@ -840,7 +840,7 @@
   }
 
   .ms-speed-tier-disc.silver {
-    background: #1e293b;
+    background: #1c1245;
     border-color: #e2e8f0;
     filter: drop-shadow(0 0 4px #cbd5e1);
   }
@@ -864,9 +864,9 @@
   }
 
   .ms-speed-tier-disc.emerald {
-    background: #022c22;
-    border-color: #10b981;
-    filter: drop-shadow(0 0 6px #34d399);
+    background: #15092b;
+    border-color: #8E6FFF;
+    filter: drop-shadow(0 0 6px #ac91ff);
   }
 
   .ms-speed-tier-disc.ruby {
@@ -876,7 +876,7 @@
   }
 
   .ms-speed-tier-disc.opal {
-    background: linear-gradient(135deg, #f472b6, #818cf8, #34d399, #fde047);
+    background: linear-gradient(135deg, #f472b6, #818cf8, #ac91ff, #fde047);
     border-color: #ffffff;
     filter: drop-shadow(0 0 8px rgba(244, 114, 182, 0.8));
   }

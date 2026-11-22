@@ -10,7 +10,7 @@
   let {
     id,
     size = 48,
-    colorAccent = '#10b981',
+    colorAccent = '#8E6FFF',
     glow = true,
     animated = false,
   }: Props = $props();
@@ -45,7 +45,7 @@
       <circle cx="24" cy="24" r="21" stroke={colorAccent} stroke-width="1.5" stroke-dasharray="4 3" opacity="0.4" />
       <defs>
         <linearGradient id="grad-bolt-{id}" x1="10" y1="4" x2="38" y2="44" gradientUnits="userSpaceOnUse">
-          <stop stop-color="#10b981" />
+          <stop stop-color="#8E6FFF" />
           <stop offset="1" stop-color="#06b6d4" />
         </linearGradient>
       </defs>
@@ -93,8 +93,8 @@
       <!-- Aura Ring Esmeralda -->
       <circle cx="24" cy="24" r="17" stroke={colorAccent} stroke-width="3" stroke-linecap="round" />
       <circle cx="24" cy="24" r="21" stroke={colorAccent} stroke-width="1.5" stroke-dasharray="3 4" opacity="0.6" />
-      <circle cx="36" cy="12" r="3" fill="#34d399" />
-      <circle cx="12" cy="36" r="2" fill="#34d399" />
+      <circle cx="36" cy="12" r="3" fill="#ac91ff" />
+      <circle cx="12" cy="36" r="2" fill="#ac91ff" />
 
     {:else if id === 'glitch-ring'}
       <!-- Matrix Glitch Ring -->
@@ -182,8 +182,8 @@
       <path d="M26 18L23 24H27L24 30" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
       <defs>
         <linearGradient id="grad-voucher-{id}" x1="8" y1="12" x2="40" y2="36" gradientUnits="userSpaceOnUse">
-          <stop stop-color="#10b981" />
-          <stop offset="1" stop-color="#047857" />
+          <stop stop-color="#8E6FFF" />
+          <stop offset="1" stop-color="#582cdf" />
         </linearGradient>
       </defs>
 

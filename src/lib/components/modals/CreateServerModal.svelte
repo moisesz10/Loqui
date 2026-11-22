@@ -168,7 +168,7 @@
   }
 
   .text-input:focus {
-    border-color: #10b981;
+    border-color: #8E6FFF;
   }
 
   .modal-footer {
@@ -196,7 +196,7 @@
   }
 
   .submit-btn {
-    background-color: #10b981;
+    background-color: #8E6FFF;
     color: #ffffff;
     border: none;
     font-size: 13px;
@@ -208,7 +208,7 @@
   }
 
   .submit-btn:hover:not(:disabled) {
-    background-color: #059669;
+    background-color: #5e30ff;
   }
 
   .submit-btn:disabled {

@@ -12,9 +12,9 @@ export const APP_ICONS: AppIconDefinition[] = [
   // Linha 1
   {
     id: 'default',
-    name: 'Padrão (Blurple / Esmeralda)',
-    bgStyle: 'background: linear-gradient(135deg, #10b981 0%, #059669 100%);',
-    logoColor: '#ffffff',
+    name: 'Padrão (Orchid Violet)',
+    bgStyle: 'background: linear-gradient(135deg, #7655dd 0%, #582cdf 100%);',
+    logoColor: '#ededed',
   },
   {
     id: 'dark',

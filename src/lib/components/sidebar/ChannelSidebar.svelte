@@ -324,7 +324,7 @@
   .channel-sidebar {
     width: 240px;
     height: 100%;
-    background-color: var(--bg-sidebar-channels, #0b0d13);
+    background-color: var(--bg-sidebar-channels, #0d0a21);
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
@@ -341,7 +341,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #0b0d13;
+    background: #0d0a21;
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
     color: #f3f4f6;
@@ -387,7 +387,7 @@
   .add-channel-btn {
     background: transparent;
     border: none;
-    color: #64748b;
+    color: #9999a7;
     cursor: pointer;
     padding: 2px;
     border-radius: 4px;
@@ -398,8 +398,8 @@
   }
 
   .add-channel-btn:hover {
-    color: #00f59b;
-    background-color: rgba(0, 245, 155, 0.1);
+    color: #8E6FFF;
+    background-color: rgba(142, 111, 255, 0.1);
   }
 
   .channel-group {
@@ -422,15 +422,15 @@
   }
 
   .channel-item-wrap.active {
-    background: rgba(0, 245, 155, 0.08);
-    border-left: 2px solid #00f59b;
+    background: rgba(142, 111, 255, 0.08);
+    border-left: 2px solid #8E6FFF;
     border-top-left-radius: 2px;
     border-bottom-left-radius: 2px;
   }
 
   .channel-item-wrap.in-call {
-    background: rgba(0, 245, 155, 0.12);
-    border-left: 2px solid #00f59b;
+    background: rgba(142, 111, 255, 0.12);
+    border-left: 2px solid #8E6FFF;
   }
 
   .channel-actions-hover {
@@ -457,7 +457,7 @@
   .chan-action-btn {
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: #babcd8;
     cursor: pointer;
     padding: 3px;
     border-radius: 4px;
@@ -468,8 +468,8 @@
   }
 
   .chan-action-btn:hover {
-    color: #00f59b;
-    background: rgba(0, 245, 155, 0.15);
+    color: #8E6FFF;
+    background: rgba(142, 111, 255, 0.15);
   }
 
   .leave-red-action {
@@ -544,8 +544,8 @@
   }
 
   .channel-btn.voice.in-call {
-    color: #10b981;
-    background-color: rgba(16, 185, 129, 0.1);
+    color: #8E6FFF;
+    background-color: rgba(172, 145, 255, 0.1);
   }
 
   .channel-icon {
@@ -564,7 +564,7 @@
   }
 
   .channel-btn.voice.in-call .channel-icon-svg {
-    color: #10b981;
+    color: #8E6FFF;
   }
 
   .channel-name {
@@ -593,7 +593,7 @@
   }
 
   .avatar-ring.speaking {
-    box-shadow: 0 0 0 2px #10b981;
+    box-shadow: 0 0 0 2px #8E6FFF;
   }
 
   .mini-avatar {
@@ -620,6 +620,6 @@
 
   .empty-dms-text {
     font-size: 12px;
-    color: var(--text-muted, #64748b);
+    color: var(--text-muted, #9999a7);
   }
 </style>

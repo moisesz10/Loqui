@@ -181,8 +181,8 @@
     flex-direction: column;
     min-width: 0;
     height: 100%;
-    background-color: #07080b;
-    color: #f1f5f9;
+    background-color: #080023;
+    color: #ededed;
     overflow: hidden;
   }
 
@@ -193,7 +193,7 @@
     align-items: center;
     justify-content: space-between;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    background: #090b0f;
+    background: #080023;
     flex-shrink: 0;
   }
 
@@ -206,7 +206,7 @@
   .friend-tab-btn {
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: #babcd8;
     font-size: 13px;
     font-weight: 600;
     padding: 5px 12px;
@@ -226,15 +226,15 @@
   }
 
   .friend-tab-btn.add-btn {
-    background: rgba(16, 185, 129, 0.14);
-    color: #34d399;
-    border: 1px solid rgba(16, 185, 129, 0.3);
+    background: rgba(172, 145, 255, 0.14);
+    color: #ac91ff;
+    border: 1px solid rgba(172, 145, 255, 0.3);
   }
 
   .friends-search-input {
-    background: #0d1117;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    color: #f8fafc;
+    color: #ededed;
     font-size: 12px;
     padding: 6px 12px;
     border-radius: 7px;
@@ -254,7 +254,7 @@
   }
 
   .empty-friends-state {
-    background: #0b0f17;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 14px;
     padding: 48px 24px;
@@ -272,19 +272,19 @@
   .empty-friends-state h4 {
     margin: 0;
     font-size: 1rem;
-    color: #f8fafc;
+    color: #ededed;
   }
 
   .empty-friends-state p {
     margin: 0;
     font-size: 0.8rem;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .empty-add-btn {
     margin-top: 8px;
-    background: #10b981;
-    color: #042f22;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ededed;
     border: none;
     border-radius: 8px;
     padding: 9px 16px;
@@ -294,7 +294,7 @@
   }
 
   .add-friend-panel {
-    background: #0b0f17;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 14px;
     padding: 24px;
@@ -312,7 +312,7 @@
   .add-desc {
     margin: 0;
     font-size: 0.8rem;
-    color: #94a3b8;
+    color: #babcd8;
   }
 
   .add-friend-form {
@@ -322,18 +322,18 @@
 
   .add-friend-input {
     flex: 1;
-    background: #06090e;
+    background: #0a0426;
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 8px;
     padding: 10px 14px;
-    color: #f8fafc;
+    color: #ededed;
     font-size: 0.84rem;
     outline: none;
   }
 
   .add-friend-submit {
-    background: #10b981;
-    color: #042f22;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ededed;
     border: none;
     border-radius: 8px;
     padding: 10px 18px;
@@ -344,7 +344,7 @@
 
   .add-feedback {
     margin: 0;
-    color: #34d399;
+    color: #ac91ff;
     font-size: 0.78rem;
     font-weight: 700;
   }
@@ -352,7 +352,7 @@
   .list-section-header {
     font-size: 11px;
     font-weight: 800;
-    color: #64748b;
+    color: #9999a7;
     margin-bottom: 12px;
     letter-spacing: 0.06em;
   }
@@ -364,7 +364,7 @@
   }
 
   .friend-card-row {
-    background: #0b0f17;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 10px;
     padding: 10px 14px;
@@ -392,8 +392,8 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #10b981;
-    border: 2px solid #0b0f17;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    border: 2px solid #0d0a21;
   }
 
   .friend-details {
@@ -404,18 +404,18 @@
 
   .friend-name {
     font-size: 0.85rem;
-    color: #f8fafc;
+    color: #ededed;
   }
 
   .friend-tag {
     font-size: 0.72rem;
-    color: #64748b;
+    color: #9999a7;
     margin-left: 4px;
   }
 
   .friend-activity {
     font-size: 0.72rem;
-    color: #94a3b8;
+    color: #babcd8;
   }
 
   .action-circle-btn {

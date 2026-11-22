@@ -674,7 +674,7 @@
   }
 
   .clean-field-input:focus {
-    border-color: #10b981;
+    border-color: #8E6FFF;
   }
 
   .field-right-icon {
@@ -743,7 +743,7 @@
   }
 
   .clean-textarea:focus {
-    border-color: #10b981;
+    border-color: #8E6FFF;
   }
 
   .char-count {
@@ -767,7 +767,7 @@
   }
 
   .clean-select:focus {
-    border-color: #10b981;
+    border-color: #8E6FFF;
   }
 
   .field-help {
@@ -810,8 +810,8 @@
   }
 
   .radio-card-row input[type='radio']:checked + .radio-knob {
-    border-color: #10b981;
-    background: #10b981;
+    border-color: #8E6FFF;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
     box-shadow: inset 0 0 0 4px #2b2d31;
   }
 
@@ -956,7 +956,7 @@
   .inv-code {
     font-size: 14px;
     font-weight: 700;
-    color: #10b981;
+    color: #8E6FFF;
   }
 
   .inv-meta {

@@ -36,7 +36,7 @@
       description: 'Play Delta Force for 15 minutes and win 700 Zip.',
       btnActionText: 'Accept Quest',
       btnSecondaryText: 'Play Now',
-      bgAccent: '#0f172a',
+      bgAccent: '#0d0a21',
       iconEmoji: '🪖',
     },
     {
@@ -136,7 +136,7 @@
       description: 'Play Illegal Soccer on Roblox for 15 minutes with your Loqui client open.',
       btnActionText: 'Accept Quest',
       btnSecondaryText: 'Play Now',
-      bgAccent: '#064e3b',
+      bgAccent: '#24113d',
       iconEmoji: '⚽',
     },
     {
@@ -180,7 +180,7 @@
       description: 'Explore the new 3D Badges system to win 200 Zip!',
       btnActionText: 'Watch 30s+',
       btnSecondaryText: 'Learn More',
-      bgAccent: '#064e3b',
+      bgAccent: '#24113d',
       iconEmoji: '🎖️',
       hasVideo: true,
     },
@@ -535,7 +535,7 @@
   }
 
   .sponsor-check {
-    color: #10b981;
+    color: #8E6FFF;
     font-weight: 900;
   }
 
@@ -669,8 +669,8 @@
   }
 
   .btn-primary.claimed {
-    background: #064e3b;
-    color: #34d399;
+    background: #24113d;
+    color: #ac91ff;
     cursor: default;
   }
 

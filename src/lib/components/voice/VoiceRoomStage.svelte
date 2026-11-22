@@ -467,7 +467,7 @@
   .voice-stage-header {
     height: 48px;
     padding: 0 16px;
-    background: #090b0f;
+    background: #080023;
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     display: flex;
     align-items: center;
@@ -480,13 +480,13 @@
     align-items: center;
     gap: 8px;
     background: rgba(13, 17, 23, 0.85);
-    border: 1px solid rgba(0, 245, 155, 0.25);
+    border: 1px solid rgba(142, 111, 255, 0.25);
     border-radius: 20px;
     padding: 4px 14px;
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
     font-weight: 700;
-    box-shadow: 0 0 16px rgba(0, 245, 155, 0.1);
+    box-shadow: 0 0 16px rgba(142, 111, 255, 0.1);
   }
 
   .hud-item.fps {
@@ -494,7 +494,7 @@
   }
 
   .hud-item.ram {
-    color: #00f59b;
+    color: #8E6FFF;
   }
 
   .hud-item.ping {
@@ -534,7 +534,7 @@
 
   .v-chevron-hint {
     font-size: 11px;
-    color: #64748b;
+    color: #9999a7;
     transition: transform 0.2s ease;
   }
 
@@ -604,7 +604,7 @@
   }
 
   .v-icon {
-    color: #00f59b;
+    color: #8E6FFF;
   }
 
   .v-title {
@@ -616,9 +616,9 @@
 
   .v-badge {
     font-size: 9px;
-    color: #00f59b;
-    background: rgba(0, 245, 155, 0.1);
-    border: 1px solid rgba(0, 245, 155, 0.3);
+    color: #8E6FFF;
+    background: rgba(142, 111, 255, 0.1);
+    border: 1px solid rgba(142, 111, 255, 0.3);
     padding: 2px 6px;
     border-radius: 4px;
     font-weight: 800;
@@ -646,16 +646,16 @@
   }
 
   .stage-ctrl-btn:hover {
-    background: rgba(0, 245, 155, 0.15);
-    border-color: rgba(0, 245, 155, 0.4);
-    color: #00f59b;
+    background: rgba(142, 111, 255, 0.15);
+    border-color: rgba(142, 111, 255, 0.4);
+    color: #8E6FFF;
   }
 
   .stage-ctrl-btn.chat-toggle.active {
-    background: rgba(0, 245, 155, 0.2);
-    border-color: #00f59b;
-    color: #00f59b;
-    box-shadow: 0 0 10px rgba(0, 245, 155, 0.3);
+    background: rgba(142, 111, 255, 0.2);
+    border-color: #8E6FFF;
+    color: #8E6FFF;
+    box-shadow: 0 0 10px rgba(142, 111, 255, 0.3);
   }
 
   /* Grid de Vídeo / Voz */
@@ -683,8 +683,8 @@
   }
 
   .participant-card.speaking-card {
-    border-color: rgba(0, 245, 155, 0.5);
-    box-shadow: 0 0 30px rgba(0, 245, 155, 0.15), inset 0 0 40px rgba(0, 245, 155, 0.04);
+    border-color: rgba(142, 111, 255, 0.5);
+    box-shadow: 0 0 30px rgba(142, 111, 255, 0.15), inset 0 0 40px rgba(142, 111, 255, 0.04);
   }
 
   /* Cantoneiras Estilo HUD Gamer */
@@ -693,35 +693,35 @@
     width: 10px;
     height: 10px;
     pointer-events: none;
-    border-color: rgba(0, 245, 155, 0.5);
+    border-color: rgba(142, 111, 255, 0.5);
   }
 
   .cyber-corner.top-left {
     top: 6px;
     left: 6px;
-    border-top: 2px solid #00f59b;
-    border-left: 2px solid #00f59b;
+    border-top: 2px solid #8E6FFF;
+    border-left: 2px solid #8E6FFF;
   }
 
   .cyber-corner.top-right {
     top: 6px;
     right: 6px;
-    border-top: 2px solid #00f59b;
-    border-right: 2px solid #00f59b;
+    border-top: 2px solid #8E6FFF;
+    border-right: 2px solid #8E6FFF;
   }
 
   .cyber-corner.bottom-left {
     bottom: 6px;
     left: 6px;
-    border-bottom: 2px solid #00f59b;
-    border-left: 2px solid #00f59b;
+    border-bottom: 2px solid #8E6FFF;
+    border-left: 2px solid #8E6FFF;
   }
 
   .cyber-corner.bottom-right {
     bottom: 6px;
     right: 6px;
-    border-bottom: 2px solid #00f59b;
-    border-right: 2px solid #00f59b;
+    border-bottom: 2px solid #8E6FFF;
+    border-right: 2px solid #8E6FFF;
   }
 
   .participant-avatar-container {
@@ -735,7 +735,7 @@
   .audio-radar-ring {
     position: absolute;
     border-radius: 50%;
-    border: 1.5px solid #00f59b;
+    border: 1.5px solid #8E6FFF;
     animation: radarPulse 2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
     pointer-events: none;
   }
@@ -776,7 +776,7 @@
   }
 
   .big-avatar-ring.speaking {
-    box-shadow: 0 0 0 3px #00f59b, 0 0 24px rgba(0, 245, 155, 0.7);
+    box-shadow: 0 0 0 3px #8E6FFF, 0 0 24px rgba(142, 111, 255, 0.7);
   }
 
   .stage-big-avatar {
@@ -787,7 +787,7 @@
   }
 
   .user-photo {
-    border: 2px solid #00f59b;
+    border: 2px solid #8E6FFF;
   }
 
   /* Barras Equalizadoras Waveform de Áudio */
@@ -803,7 +803,7 @@
 
   .wave-bar {
     width: 3px;
-    background: linear-gradient(180deg, #00f59b, #06b6d4);
+    background: linear-gradient(180deg, #8E6FFF, #06b6d4);
     border-radius: 2px;
     animation: waveBounce 0.8s ease-in-out infinite alternate;
   }
@@ -823,8 +823,8 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #00f59b;
-    box-shadow: 0 0 6px #00f59b;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    box-shadow: 0 0 6px #8E6FFF;
     animation: blink 1s infinite alternate;
   }
 

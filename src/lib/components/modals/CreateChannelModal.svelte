@@ -220,8 +220,8 @@
   }
 
   .type-option.selected {
-    border-color: #10b981;
-    background-color: rgba(16, 185, 129, 0.08);
+    border-color: #8E6FFF;
+    background-color: rgba(172, 145, 255, 0.08);
   }
 
   .type-icon {
@@ -232,7 +232,7 @@
   }
 
   .type-option.selected .type-icon {
-    color: #10b981;
+    color: #8E6FFF;
   }
 
   .type-info {
@@ -261,7 +261,7 @@
   }
 
   .input-prefix-box:focus-within {
-    border-color: #10b981;
+    border-color: #8E6FFF;
   }
 
   .prefix {
@@ -289,7 +289,7 @@
   }
 
   .text-input:focus {
-    border-color: #10b981;
+    border-color: #8E6FFF;
   }
 
   .modal-footer {
@@ -317,7 +317,7 @@
   }
 
   .submit-btn {
-    background-color: #10b981;
+    background-color: #8E6FFF;
     color: #ffffff;
     border: none;
     font-size: 13px;
@@ -329,7 +329,7 @@
   }
 
   .submit-btn:hover:not(:disabled) {
-    background-color: #059669;
+    background-color: #5e30ff;
   }
 
   .submit-btn:disabled {

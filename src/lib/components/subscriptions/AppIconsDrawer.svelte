@@ -297,7 +297,7 @@
   .unlock-speed-btn {
     width: 100%;
     padding: 10px;
-    background: linear-gradient(135deg, #10b981, #059669);
+    background: linear-gradient(135deg, #8E6FFF, #5e30ff);
     color: #ffffff;
     border: none;
     border-radius: 6px;
@@ -308,13 +308,13 @@
     justify-content: center;
     gap: 8px;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 2px 8px rgba(172, 145, 255, 0.3);
     transition: all 0.15s ease;
   }
 
   .unlock-speed-btn:hover {
-    background: linear-gradient(135deg, #059669, #047857);
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.5);
+    background: linear-gradient(135deg, #5e30ff, #582cdf);
+    box-shadow: 0 4px 12px rgba(172, 145, 255, 0.5);
   }
 
   .exit-preview-btn {

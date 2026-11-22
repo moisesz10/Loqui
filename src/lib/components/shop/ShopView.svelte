@@ -280,7 +280,7 @@
     {#if fittedFrame || fittedEffect}
       <aside class="fitting-dock-clean" aria-label="Provador ao Vivo">
         <div class="dock-avatar-preview">
-          <div class="dock-frame-ring" style="border-color: {fittedFrame?.colorAccent || '#10b981'};">
+          <div class="dock-frame-ring" style="border-color: {fittedFrame?.colorAccent || '#8E6FFF'};">
             <img src={appState.currentUser.avatarUrl} alt="Provador" class="dock-avatar-thumb" />
           </div>
         </div>
@@ -792,7 +792,7 @@
     flex-direction: column;
     height: 100%;
     width: 100%;
-    background-color: #090d14;
+    background-color: #080023;
     color: #e2e8f0;
     overflow: hidden;
     font-family: inherit;
@@ -804,7 +804,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 10px 24px;
-    background: #0d1117;
+    background: #0d0a21;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     flex-shrink: 0;
     gap: 16px;
@@ -825,7 +825,7 @@
   .shop-name {
     font-size: 0.95rem;
     font-weight: 800;
-    color: #f1f5f9;
+    color: #ededed;
     letter-spacing: -0.01em;
   }
 
@@ -843,7 +843,7 @@
     border-radius: 8px;
     font-size: 0.8rem;
     font-weight: 600;
-    color: #94a3b8;
+    color: #babcd8;
     background: transparent;
     border: 1px solid transparent;
     cursor: pointer;
@@ -857,14 +857,14 @@
   }
 
   .clean-tab-btn.active {
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.1);
-    border-color: rgba(16, 185, 129, 0.25);
+    color: #8E6FFF;
+    background: rgba(172, 145, 255, 0.1);
+    border-color: rgba(172, 145, 255, 0.25);
   }
 
   .clean-tab-btn.zip-tab.active {
-    color: #34d399;
-    border-color: rgba(52, 211, 153, 0.3);
+    color: #ac91ff;
+    border-color: rgba(142, 111, 255, 0.3);
   }
 
   .tab-badge {
@@ -877,8 +877,8 @@
   }
 
   .clean-tab-btn.active .tab-badge {
-    background: rgba(16, 185, 129, 0.2);
-    color: #6ee7b7;
+    background: rgba(172, 145, 255, 0.2);
+    color: #ddff6f;
   }
 
   .nav-right-cluster {
@@ -890,26 +890,26 @@
   .search-box-clean {
     display: flex;
     align-items: center;
-    background: #111822;
+    background: #130d33;
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 8px;
     padding: 5px 10px;
     gap: 6px;
-    color: #64748b;
+    color: #9999a7;
     width: 220px;
     transition: border-color 0.2s;
   }
 
   .search-box-clean:focus-within {
-    border-color: #10b981;
-    color: #10b981;
+    border-color: #8E6FFF;
+    color: #8E6FFF;
   }
 
   .search-input {
     background: transparent;
     border: none;
     outline: none;
-    color: #f1f5f9;
+    color: #ededed;
     font-size: 0.78rem;
     width: 100%;
   }
@@ -917,7 +917,7 @@
   .clear-btn {
     background: transparent;
     border: none;
-    color: #64748b;
+    color: #9999a7;
     cursor: pointer;
     font-size: 0.75rem;
   }
@@ -926,7 +926,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    background: #111822;
+    background: #130d33;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 8px;
     padding: 4px 8px;
@@ -935,14 +935,14 @@
   .zip-val {
     font-size: 0.8rem;
     font-weight: 800;
-    color: #34d399;
+    color: #ac91ff;
   }
 
   .zip-earn-link {
     font-size: 0.68rem;
     font-weight: 700;
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.15);
+    color: #8E6FFF;
+    background: rgba(172, 145, 255, 0.15);
     border: none;
     border-radius: 4px;
     padding: 2px 6px;
@@ -951,8 +951,8 @@
   }
 
   .zip-earn-link:hover {
-    background: #10b981;
-    color: #042f22;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ededed;
   }
 
   /* ÁREA DE SCROLL */
@@ -970,8 +970,8 @@
     display: grid;
     grid-template-columns: 1.4fr 1fr;
     align-items: center;
-    background: linear-gradient(135deg, #0d171c 0%, #0a1118 60%, #090e15 100%);
-    border: 1px solid rgba(16, 185, 129, 0.25);
+    background: linear-gradient(135deg, #18103d 0%, #0d0a21 60%, #080023 100%);
+    border: 1px solid rgba(172, 145, 255, 0.25);
     border-radius: 14px;
     padding: 24px 28px;
     gap: 20px;
@@ -1004,7 +1004,7 @@
   .countdown-tag {
     font-size: 0.72rem;
     font-weight: 600;
-    color: #94a3b8;
+    color: #babcd8;
   }
 
   .hero-title {
@@ -1017,7 +1017,7 @@
 
   .hero-desc {
     font-size: 0.8rem;
-    color: #94a3b8;
+    color: #babcd8;
     line-height: 1.45;
     margin: 0;
     max-width: 500px;
@@ -1050,8 +1050,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    background: #10b981;
-    color: #042f22;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ededed;
     border: none;
     border-radius: 8px;
     padding: 8px 14px;
@@ -1062,7 +1062,7 @@
   }
 
   .hero-primary-cta:hover {
-    background: #34d399;
+    background: #ac91ff;
     transform: translateY(-1px);
   }
 
@@ -1082,7 +1082,7 @@
   .hero-ghost-cta {
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #f1f5f9;
+    color: #ededed;
     border-radius: 8px;
     padding: 8px 14px;
     font-size: 0.8rem;
@@ -1092,8 +1092,8 @@
   }
 
   .hero-ghost-cta:hover {
-    border-color: #10b981;
-    color: #10b981;
+    border-color: #8E6FFF;
+    color: #8E6FFF;
   }
 
   .hero-audio-cta {
@@ -1136,15 +1136,15 @@
     border-radius: 50%;
     object-fit: cover;
     z-index: 2;
-    border: 2px solid #10b981;
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+    border: 2px solid #8E6FFF;
+    box-shadow: 0 0 20px rgba(172, 145, 255, 0.35);
   }
 
   .spinning-aura {
     position: absolute;
     inset: -4px;
     border-radius: 50%;
-    border: 2px dashed rgba(16, 185, 129, 0.7);
+    border: 2px dashed rgba(172, 145, 255, 0.7);
     animation: rotateAura 18s linear infinite;
   }
 
@@ -1156,9 +1156,9 @@
   .stage-tag-pill {
     font-size: 0.66rem;
     font-weight: 800;
-    color: #10b981;
-    background: rgba(13, 19, 28, 0.8);
-    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #8E6FFF;
+    background: rgba(13, 10, 33, 0.8);
+    border: 1px solid rgba(172, 145, 255, 0.3);
     padding: 3px 10px;
     border-radius: 12px;
   }
@@ -1171,8 +1171,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: #0f1622;
-    border: 1px solid rgba(16, 185, 129, 0.35);
+    background: #130d33;
+    border: 1px solid rgba(172, 145, 255, 0.35);
     border-radius: 10px;
     padding: 10px 16px;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
@@ -1191,7 +1191,7 @@
     width: 34px;
     height: 34px;
     border-radius: 50%;
-    border: 2px solid #10b981;
+    border: 2px solid #8E6FFF;
     overflow: hidden;
   }
 
@@ -1211,7 +1211,7 @@
     font-size: 0.68rem;
     font-weight: 800;
     letter-spacing: 0.06em;
-    color: #10b981;
+    color: #8E6FFF;
   }
 
   .dock-sub {
@@ -1226,8 +1226,8 @@
   }
 
   .dock-buy-btn {
-    background: #10b981;
-    color: #042f22;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ededed;
     font-size: 0.74rem;
     font-weight: 800;
     border: none;
@@ -1239,7 +1239,7 @@
   .dock-clear-btn {
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: #babcd8;
     font-size: 0.72rem;
     cursor: pointer;
   }
@@ -1266,19 +1266,19 @@
   .grid-title {
     font-size: 1rem;
     font-weight: 800;
-    color: #f1f5f9;
+    color: #ededed;
     margin: 0;
   }
 
   .grid-subtitle {
     font-size: 0.75rem;
-    color: #94a3b8;
+    color: #babcd8;
     margin: 2px 0 0 0;
   }
 
   .grid-count {
     font-size: 0.72rem;
-    color: #64748b;
+    color: #9999a7;
   }
 
   /* ==========================================================================
@@ -1292,7 +1292,7 @@
 
   .prestige-bundle-card {
     position: relative;
-    background: #0d131c;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 16px;
     overflow: hidden;
@@ -1307,14 +1307,14 @@
 
   .prestige-bundle-card:hover {
     transform: translateY(-6px);
-    border-color: var(--theme-accent, #10b981);
-    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6), 0 0 28px var(--theme-accent, #10b981)33;
+    border-color: var(--theme-accent, #8E6FFF);
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6), 0 0 28px var(--theme-accent, #8E6FFF)33;
   }
 
   .bundle-ambient-aura {
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at 50% 18%, var(--theme-accent, #10b981) 0%, transparent 60%);
+    background: radial-gradient(circle at 50% 18%, var(--theme-accent, #8E6FFF) 0%, transparent 60%);
     opacity: 0.08;
     pointer-events: none;
     transition: opacity 0.3s ease;
@@ -1342,7 +1342,7 @@
     width: 140px;
     height: 140px;
     border-radius: 50%;
-    background: radial-gradient(circle, var(--theme-accent, #10b981) 0%, transparent 70%);
+    background: radial-gradient(circle, var(--theme-accent, #8E6FFF) 0%, transparent 70%);
     filter: blur(28px);
     opacity: 0.3;
     transition: all 0.4s ease;
@@ -1437,9 +1437,9 @@
   }
 
   .theater-action-pill {
-    background: rgba(13, 19, 28, 0.85);
+    background: rgba(13, 10, 33, 0.85);
     border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #f1f5f9;
+    color: #ededed;
     font-size: 0.7rem;
     font-weight: 700;
     padding: 4px 10px;
@@ -1450,9 +1450,9 @@
   }
 
   .theater-action-pill:hover {
-    background: var(--theme-accent, #10b981);
-    color: #042f22;
-    border-color: var(--theme-accent, #10b981);
+    background: var(--theme-accent, #8E6FFF);
+    color: #ededed;
+    border-color: var(--theme-accent, #8E6FFF);
   }
 
   .theater-action-pill.audio {
@@ -1463,7 +1463,7 @@
   .theater-action-pill.audio:hover,
   .theater-action-pill.audio.playing {
     background: #06b6d4;
-    color: #042f22;
+    color: #ededed;
   }
 
   /* CORPO DO CARD */
@@ -1493,14 +1493,14 @@
   .bundle-tagline {
     font-size: 0.72rem;
     font-weight: 700;
-    color: var(--theme-accent, #10b981);
+    color: var(--theme-accent, #8E6FFF);
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
 
   .bundle-lore {
     font-size: 0.76rem;
-    color: #94a3b8;
+    color: #babcd8;
     line-height: 1.45;
     margin: 0;
     display: -webkit-box;
@@ -1525,7 +1525,7 @@
     font-size: 0.62rem;
     font-weight: 800;
     letter-spacing: 0.06em;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .tokens-row {
@@ -1586,7 +1586,7 @@
 
   .original-fiat {
     font-size: 0.72rem;
-    color: #64748b;
+    color: #9999a7;
     text-decoration: line-through;
   }
 
@@ -1596,15 +1596,15 @@
     gap: 4px;
     font-size: 0.72rem;
     font-weight: 700;
-    color: #34d399;
+    color: #ac91ff;
   }
 
   .bundle-unlock-cta {
     display: flex;
     align-items: center;
     gap: 6px;
-    background: linear-gradient(135deg, var(--theme-accent, #10b981) 0%, rgba(16, 185, 129, 0.8) 100%);
-    color: #042f22;
+    background: linear-gradient(135deg, var(--theme-accent, #8E6FFF) 0%, rgba(172, 145, 255, 0.8) 100%);
+    color: #ededed;
     border: none;
     border-radius: 8px;
     padding: 8px 14px;
@@ -1616,9 +1616,9 @@
   }
 
   .prestige-bundle-card:hover .bundle-unlock-cta {
-    background: #34d399;
+    background: #ac91ff;
     transform: translateY(-1px);
-    box-shadow: 0 6px 18px var(--theme-accent, #10b981)66;
+    box-shadow: 0 6px 18px var(--theme-accent, #8E6FFF)66;
   }
 
   .arrow-glyph {
@@ -1638,7 +1638,7 @@
 
   /* CARD DE ITEM PADRONIZADO LOQUI */
   .clean-item-card {
-    background: #0d1219;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 12px;
     padding: 16px;
@@ -1651,7 +1651,7 @@
   }
 
   .clean-item-card:hover {
-    border-color: rgba(16, 185, 129, 0.4);
+    border-color: rgba(172, 145, 255, 0.4);
     transform: translateY(-2px);
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
   }
@@ -1683,9 +1683,9 @@
   }
 
   .rarity-tag.speed-exclusive {
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    color: #6ee7b7;
+    background: rgba(172, 145, 255, 0.15);
+    border: 1px solid rgba(172, 145, 255, 0.35);
+    color: #ddff6f;
   }
 
   .rarity-tag.studio-pro {
@@ -1712,8 +1712,8 @@
   .speed-perk-tag {
     font-size: 0.62rem;
     font-weight: 800;
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.1);
+    color: #8E6FFF;
+    background: rgba(172, 145, 255, 0.1);
     padding: 1px 5px;
     border-radius: 4px;
   }
@@ -1730,8 +1730,8 @@
   .free-chip {
     font-size: 0.62rem;
     font-weight: 800;
-    color: #34d399;
-    background: rgba(52, 211, 153, 0.15);
+    color: #ac91ff;
+    background: rgba(142, 111, 255, 0.15);
     padding: 1px 5px;
     border-radius: 4px;
   }
@@ -1748,7 +1748,7 @@
   .items-count-badge {
     font-size: 0.62rem;
     font-weight: 700;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .card-text {
@@ -1760,13 +1760,13 @@
   .item-title {
     font-size: 0.88rem;
     font-weight: 800;
-    color: #f1f5f9;
+    color: #ededed;
     margin: 0;
   }
 
   .item-desc {
     font-size: 0.72rem;
-    color: #94a3b8;
+    color: #babcd8;
     line-height: 1.4;
     margin: 2px 0 0 0;
     display: -webkit-box;
@@ -1821,7 +1821,7 @@
     gap: 3px;
     font-size: 0.7rem;
     font-weight: 700;
-    color: #34d399;
+    color: #ac91ff;
   }
 
   .zip-val.large {
@@ -1846,13 +1846,13 @@
   }
 
   .btn-try:hover {
-    color: #10b981;
-    border-color: #10b981;
+    color: #8E6FFF;
+    border-color: #8E6FFF;
   }
 
   .btn-buy {
-    background: #10b981;
-    color: #042f22;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ededed;
     font-size: 0.72rem;
     font-weight: 800;
     border: none;
@@ -1863,7 +1863,7 @@
   }
 
   .btn-buy:hover {
-    background: #34d399;
+    background: #ac91ff;
   }
 
   .btn-buy.wide {
@@ -1872,8 +1872,8 @@
   }
 
   .btn-buy.emerald-glow {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    color: #042f22;
+    background: linear-gradient(135deg, #8E6FFF 0%, #5e30ff 100%);
+    color: #ededed;
   }
 
   /* COFRE ZIP BANNER */
@@ -1881,8 +1881,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: linear-gradient(135deg, #091a14 0%, #0a1118 100%);
-    border: 1px solid rgba(52, 211, 153, 0.25);
+    background: linear-gradient(135deg, #091a14 0%, #0d0a21 100%);
+    border: 1px solid rgba(142, 111, 255, 0.25);
     border-radius: 12px;
     padding: 16px 20px;
   }
@@ -1890,13 +1890,13 @@
   .vault-title {
     font-size: 1.15rem;
     font-weight: 800;
-    color: #34d399;
+    color: #ac91ff;
     margin: 0;
   }
 
   .vault-sub {
     font-size: 0.75rem;
-    color: #94a3b8;
+    color: #babcd8;
     margin: 3px 0 0 0;
   }
 
@@ -1910,7 +1910,7 @@
   .vault-label {
     font-size: 0.62rem;
     font-weight: 800;
-    color: #6ee7b7;
+    color: #ddff6f;
   }
 
   .vault-amount {
@@ -1937,7 +1937,7 @@
 
   .checkout-modal-clean {
     position: relative;
-    background: #0d1117;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 16px;
     width: 100%;
@@ -1956,7 +1956,7 @@
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.06);
     border: none;
-    color: #94a3b8;
+    color: #babcd8;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -1976,7 +1976,7 @@
   }
 
   .modal-stage-col {
-    background: #090e15;
+    background: #080023;
     border-right: 1px solid rgba(255, 255, 255, 0.06);
     padding: 28px 20px;
     display: flex;
@@ -1989,9 +1989,9 @@
   .stage-badge {
     font-size: 0.65rem;
     font-weight: 800;
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(16, 185, 129, 0.25);
+    color: #8E6FFF;
+    background: rgba(172, 145, 255, 0.1);
+    border: 1px solid rgba(172, 145, 255, 0.25);
     padding: 2px 8px;
     border-radius: 4px;
   }
@@ -2018,12 +2018,12 @@
     inset: 0;
     border-radius: 50%;
     border: 2px solid;
-    box-shadow: 0 0 16px var(--stage-color, #10b981);
+    box-shadow: 0 0 16px var(--stage-color, #8E6FFF);
   }
 
   .stage-user-caption {
     font-size: 0.72rem;
-    color: #94a3b8;
+    color: #babcd8;
     text-align: center;
   }
 
@@ -2054,7 +2054,7 @@
   .category-tag {
     font-size: 0.65rem;
     font-weight: 800;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .item-heading {
@@ -2067,12 +2067,12 @@
   .item-subhead {
     font-size: 0.76rem;
     font-weight: 600;
-    color: #10b981;
+    color: #8E6FFF;
   }
 
   .item-synopsis {
     font-size: 0.78rem;
-    color: #94a3b8;
+    color: #babcd8;
     line-height: 1.45;
     margin: 0;
   }
@@ -2095,7 +2095,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    background: #111822;
+    background: #130d33;
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 10px;
     padding: 10px 14px;
@@ -2106,7 +2106,7 @@
   }
 
   .payment-row-btn:hover {
-    border-color: #10b981;
+    border-color: #8E6FFF;
     background: #141e2b;
   }
 
@@ -2128,41 +2128,41 @@
 
   .pay-sub {
     font-size: 0.7rem;
-    color: #94a3b8;
+    color: #babcd8;
   }
 
   .pay-price {
     font-size: 0.9rem;
     font-weight: 800;
-    color: #34d399;
+    color: #ac91ff;
   }
 
   .pay-price.zip {
-    color: #10b981;
+    color: #8E6FFF;
   }
 
-  .text-green { color: #34d399; }
+  .text-green { color: #ac91ff; }
   .text-red { color: #f87171; }
 
   .purchase-success-pill {
     display: flex;
     align-items: center;
     gap: 10px;
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid #10b981;
+    background: rgba(172, 145, 255, 0.12);
+    border: 1px solid #8E6FFF;
     border-radius: 8px;
     padding: 10px 14px;
   }
 
   .check-icon {
     font-size: 1.2rem;
-    color: #10b981;
+    color: #8E6FFF;
     font-weight: 900;
   }
 
   .security-caption {
     font-size: 0.65rem;
-    color: #64748b;
+    color: #9999a7;
     margin-top: auto;
     padding-top: 10px;
   }

@@ -149,7 +149,7 @@
 <style>
   .user-bar {
     height: 56px;
-    background: #080a0e;
+    background: #080023;
     padding: 0 10px;
     display: flex;
     align-items: center;
@@ -163,8 +163,8 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    background: rgba(0, 245, 155, 0.1);
-    border: 1px solid rgba(0, 245, 155, 0.25);
+    background: rgba(142, 111, 255, 0.1);
+    border: 1px solid rgba(142, 111, 255, 0.25);
     border-radius: 12px;
     padding: 3px 8px;
     cursor: pointer;
@@ -172,9 +172,9 @@
   }
 
   .zip-quick-pill:hover {
-    background: rgba(0, 245, 155, 0.2);
-    border-color: #00f59b;
-    box-shadow: 0 0 10px rgba(0, 245, 155, 0.35);
+    background: rgba(142, 111, 255, 0.2);
+    border-color: #8E6FFF;
+    box-shadow: 0 0 10px rgba(142, 111, 255, 0.35);
     transform: scale(1.05);
   }
 
@@ -182,7 +182,7 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
     font-weight: 800;
-    color: #00f59b;
+    color: #8E6FFF;
   }
 
   .user-info-btn {
@@ -214,7 +214,7 @@
   }
 
   .avatar-container.speaking {
-    box-shadow: 0 0 0 2px #10b981;
+    box-shadow: 0 0 0 2px #8E6FFF;
   }
 
   .avatar-img {

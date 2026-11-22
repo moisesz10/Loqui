@@ -92,69 +92,118 @@
   }
 </script>
 
-<div class="loqui-auth-screen">
-  <!-- Ambient Background -->
-  <div class="ambient-emerald-orb orb-1"></div>
-  <div class="ambient-emerald-orb orb-2"></div>
-  <div class="tactical-grid-overlay"></div>
+<!-- Gradientes SVG globais da estética Orchid -->
+<svg width="0" height="0" style="position:absolute;pointer-events:none;">
+  <defs>
+    <linearGradient id="lg-grad-purple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#a78bfa" />
+      <stop offset="100%" style="stop-color:#7c3aed" />
+    </linearGradient>
+    <linearGradient id="lg-grad-cyan" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#2dd4bf" />
+      <stop offset="100%" style="stop-color:#06b6d4" />
+    </linearGradient>
+    <linearGradient id="lg-grad-pink" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#c084fc" />
+      <stop offset="100%" style="stop-color:#f0abfc" />
+    </linearGradient>
+    <linearGradient id="lg-grad-blue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#818cf8" />
+      <stop offset="100%" style="stop-color:#6366f1" />
+    </linearGradient>
+  </defs>
+</svg>
 
-  <div class="auth-studio-shell">
-    <!-- COLUNA ESQUERDA: IDENTIDADE VISUAL LOQUI -->
+<div class="loqui-auth-screen">
+  <!-- Ambient Background Orbs (Orchid Indigo & Lavender) -->
+  <div class="ambient-orchid-orb orb-1"></div>
+  <div class="ambient-orchid-orb orb-2"></div>
+  <div class="ambient-orchid-orb orb-3"></div>
+
+  <div class="auth-studio-shell border_component">
+    <!-- COLUNA ESQUERDA: ORCHID IDENTITY & TELEMETRY SHOWCASE -->
     <aside class="auth-brand-showcase">
       <div class="showcase-top">
-        <div class="brand-badge-row">
-          <div class="logo-squircle">
-            <LoquiLogo size={34} glow={true} />
+        <div class="brand-header-bar">
+          <div class="brand-badge-row">
+            <div class="logo-squircle border_component">
+              <LoquiLogo size={32} glow={true} />
+            </div>
+            <div class="brand-name-stack">
+              <span class="brand-title">LOQUI</span>
+              <span class="brand-version">ORCHID AUDIO ENGINE v2.4</span>
+            </div>
           </div>
-          <div class="brand-name-stack">
-            <span class="brand-title">LOQUI</span>
-            <span class="brand-version">STUDIO ENGINE v2.4</span>
+
+          <div class="section-intro_tag">
+            <span>Control Plane for Voice</span>
           </div>
         </div>
 
         <h2 class="showcase-headline">
-          Voz cristalina.<br />
-          <span>Latência invisível.</span>
+          Voz cristalina na camada de <span class="text-color-lime">baixa latência.</span>
         </h2>
         <p class="showcase-lead">
-          Arquitetura nativa ultraleve criada para jogadores competitivos e entusiastas de áudio de alta fidelidade.
+          O Loqui elimina gargalos de comunicação com áudio Opus de estúdio, isolamento neural e consumo invisível de recursos.
         </p>
       </div>
 
-      <!-- Cards de Telemetria da Identidade Loqui -->
-      <div class="showcase-specs-list">
-        <div class="spec-feature-card">
-          <span class="spec-feat-icon">🎧</span>
-          <div class="spec-feat-text">
-            <strong>Codec Opus 384kbps Hi-Fi</strong>
-            <span>Fidelidade acústica de estúdio sem compressão agressiva</span>
+      <!-- Bento Stats Grid no estilo Orchid (.results_large-number + .lavendar-gradient) -->
+      <div class="orchid-bento-metrics">
+        <div class="orchid-stat-card border_component">
+          <div class="stat-top-line">
+            <span class="stat-number">384</span>
+            <span class="stat-unit lavendar-gradient">kbps</span>
           </div>
+          <span class="stat-caption">Codec Opus Hi-Fi Estéreo</span>
         </div>
 
-        <div class="spec-feature-card">
-          <span class="spec-feat-icon">⚡</span>
-          <div class="spec-feat-text">
-            <strong>34 MB RAM • Zero Impacto de FPS</strong>
-            <span>Motor nativo em Rust + Svelte 5 para máxima performance</span>
+        <div class="orchid-stat-card border_component">
+          <div class="stat-top-line">
+            <span class="stat-number">34</span>
+            <span class="stat-unit lavendar-gradient">MB</span>
           </div>
+          <span class="stat-caption">Pegada nativa Rust + Svelte</span>
         </div>
 
-        <div class="spec-feature-card">
-          <span class="spec-feat-icon">🧠</span>
-          <div class="spec-feat-text">
-            <strong>Isolamento Neural AudioNet</strong>
-            <span>Filtro de ruído mecânico em tempo real com 11ms de rota</span>
+        <div class="orchid-stat-card border_component">
+          <div class="stat-top-line">
+            <span class="stat-number">11</span>
+            <span class="stat-unit text-color-lime">ms</span>
           </div>
+          <span class="stat-caption">Rota Direta LATAM Edge</span>
         </div>
+      </div>
+
+      <!-- Grade Interativa de Cubos Isométricos 3D (Assinatura Visual Orchid) -->
+      <div class="orchid-cube-cluster">
+        {#each [0, 1, 2, 3, 4] as idx (idx)}
+          <div class="orchid-cube-cell" title="Nó de Áudio P2P #{idx + 1}">
+            <svg class="cube-skeleton" viewBox="0 0 85 106" fill="none">
+              <path d="M19.5667 100.353L2.84277 89.6076V32.7361M19.5667 100.353V43.482M19.5667 100.353L36.2971 89.6076V89.5259L81.8015 60.0623V41.2044L36.2971 70.6739V32.7362M2.84277 32.7361L19.5667 43.482M2.84277 32.7361L19.5667 21.9844L36.2971 32.7362M19.5667 43.482L36.2971 32.7362" stroke="#EDEDED" stroke-opacity="0.16" stroke-width="0.75" stroke-linejoin="round" />
+              <path d="M51.4478 42.5235L36.4051 32.7821L25.583 25.9438V4.42188L81.8017 41.0588L36.4051 70.7373V52.2707L51.4478 42.5293V42.5235Z" stroke="#EDEDED" stroke-opacity="0.16" stroke-width="0.75" stroke-linejoin="round" />
+              <path d="M2.84277 11.0551V25.235L19.5491 35.9751V21.7893L2.84277 11.0551ZM2.84277 11.0551L19.5491 0.31543L36.2613 11.0555L19.555 21.7897L2.84277 11.0551ZM36.2588 11.0551L19.5525 21.7893V35.9751L36.2588 25.235V11.0551Z" stroke="#EDEDED" stroke-opacity="0.16" stroke-width="0.75" stroke-linejoin="round" />
+            </svg>
+            <svg class="cube-colorful" viewBox="0 0 85 106" fill="none">
+              <path d="M19.5667 100.353L2.84277 89.6076V32.7361L19.5667 43.482V100.353Z" fill="url(#lg-grad-blue)" fill-opacity="0.85" />
+              <path d="M19.5667 100.353L36.2971 89.6076V89.5259L81.8015 60.0623V41.2044L36.2971 70.6739V32.7362L19.5667 43.482V100.353Z" fill="url(#lg-grad-purple)" fill-opacity="0.7" />
+              <path d="M2.84277 32.7361L19.5667 43.482L36.2971 32.7362L19.5667 21.9844L2.84277 32.7361Z" fill="#9b7ef0" fill-opacity="0.5" />
+              <path d="M51.4478 42.5235L36.4051 32.7821L25.583 25.9438V4.42188L81.8017 41.0588L36.4051 70.7373V52.2707L51.4478 42.5293V42.5235Z" fill="url(#lg-grad-cyan)" fill-opacity="0.8" />
+              <path d="M2.84277 11.0551V25.235L19.5491 35.9751V21.7893L2.84277 11.0551Z" fill="url(#lg-grad-blue)" fill-opacity="0.9" />
+              <path d="M2.84277 11.0551L19.5491 0.31543L36.2613 11.0555L19.555 21.7897L2.84277 11.0551Z" fill="#c4b5fd" fill-opacity="0.85" />
+              <path d="M36.2588 11.0551L19.5525 21.7893V35.9751L36.2588 25.235V11.0551Z" fill="url(#lg-grad-pink)" fill-opacity="0.75" />
+            </svg>
+          </div>
+        {/each}
       </div>
 
       <div class="showcase-footer">
         <span class="status-led"></span>
-        <span>Servidores São Paulo (LATAM Edge) • 11ms Online</span>
+        <span>Cluster São Paulo (LATAM Edge) • Criptografia P2P Ativa</span>
       </div>
     </aside>
 
-    <!-- COLUNA DIREITA: FORMULÁRIO DE LOGIN & CRIAÇÃO DE CONTA -->
+    <!-- COLUNA DIREITA: FORMULÁRIO DE LOGIN & CRIAÇÃO DE CONTA (.hbspt-form style) -->
     <main class="auth-form-panel">
       <div class="form-panel-header">
         <h1 class="panel-main-title">
@@ -168,7 +217,7 @@
       </div>
 
       <!-- Abas Entrar / Criar Conta -->
-      <div class="auth-mode-switcher" role="tablist">
+      <div class="auth-mode-switcher border_component" role="tablist">
         <button
           type="button"
           role="tab"
@@ -261,12 +310,12 @@
 
           <div class="login-meta-row">
             <label class="checkbox-label">
-              <input type="checkbox" bind:checked={rememberMe} />
+              <input type="checkbox" class="orchid-checkbox" bind:checked={rememberMe} />
               <span>Manter sessão conectada</span>
             </label>
           </div>
 
-          <button type="submit" class="primary-submit-btn">
+          <button type="submit" class="orchid-submit-btn border_component">
             <span>Entrar no Loqui</span>
             <span class="btn-icon">→</span>
           </button>
@@ -403,7 +452,7 @@
             </div>
           </div>
 
-          <button type="submit" class="primary-submit-btn">
+          <button type="submit" class="orchid-submit-btn border_component">
             <span>Criar Minha Conta</span>
             <span class="btn-icon">⚡</span>
           </button>
@@ -417,8 +466,8 @@
   .loqui-auth-screen {
     position: fixed;
     inset: 0;
-    background: #06080c;
-    color: #f8fafc;
+    background-color: #080023;
+    color: #ededed;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -427,84 +476,117 @@
     overflow-y: auto;
   }
 
-  .ambient-emerald-orb {
+  /* Ambient Orbs inspirados nos gradientes do Orchid Security */
+  .ambient-orchid-orb {
     position: absolute;
     border-radius: 50%;
-    filter: blur(110px);
+    filter: blur(120px);
     pointer-events: none;
   }
 
   .orb-1 {
-    width: 480px;
-    height: 480px;
-    background: rgba(16, 185, 129, 0.14);
-    top: -120px;
+    width: 560px;
+    height: 560px;
+    background: radial-gradient(circle, rgba(94, 48, 255, 0.28) 0%, rgba(8, 0, 35, 0) 70%);
+    top: -140px;
     left: -100px;
   }
 
   .orb-2 {
-    width: 420px;
-    height: 420px;
-    background: rgba(5, 150, 105, 0.1);
-    bottom: -120px;
-    right: -80px;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(172, 145, 255, 0.2) 0%, rgba(8, 0, 35, 0) 70%);
+    bottom: -140px;
+    right: -100px;
   }
 
-  .tactical-grid-overlay {
+  .orb-3 {
+    width: 340px;
+    height: 340px;
+    background: radial-gradient(circle, rgba(221, 255, 111, 0.08) 0%, rgba(8, 0, 35, 0) 70%);
+    top: 40%;
+    left: 42%;
+  }
+
+  /* Assinatura .border_component do Orchid Security (Hollow Gradient Mask Border) */
+  .border_component {
+    position: relative;
+  }
+
+  .border_component::before {
+    content: '';
     position: absolute;
-    inset: 0;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px);
-    background-size: 36px 36px;
     pointer-events: none;
+    inset: 0;
+    padding: 1.5px;
+    border-radius: inherit;
+    background: linear-gradient(
+      to bottom,
+      rgba(172, 145, 255, 0.14) 0%,
+      rgba(172, 145, 255, 0.28) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
   }
 
   .auth-studio-shell {
     position: relative;
     z-index: 2;
     width: 100%;
-    max-width: 920px;
-    min-height: 560px;
-    background: #0b0f17;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 22px;
+    max-width: 980px;
+    min-height: 590px;
+    background-color: #080023;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.01) 0%, rgba(255, 255, 255, 0.05) 100%);
+    border-radius: 1.5rem;
     display: grid;
-    grid-template-columns: 1fr 1.1fr;
+    grid-template-columns: 1.05fr 1fr;
     overflow: hidden;
     box-shadow:
-      0 30px 80px rgba(0, 0, 0, 0.85),
-      0 0 40px rgba(16, 185, 129, 0.07);
+      0 32px 90px rgba(0, 0, 0, 0.85),
+      0 0 60px rgba(94, 48, 255, 0.16);
   }
 
-  /* COLUNA ESQUERDA: BRAND SHOWCASE */
+  /* COLUNA ESQUERDA: ORCHID SHOWCASE */
   .auth-brand-showcase {
-    background: linear-gradient(160deg, #0d151d 0%, #070a0f 100%);
-    border-right: 1px solid rgba(255, 255, 255, 0.06);
-    padding: 38px 34px;
+    background: linear-gradient(165deg, rgba(36, 17, 61, 0.65) 0%, rgba(8, 0, 35, 0.92) 100%);
+    border-right: 1px solid rgba(172, 145, 255, 0.16);
+    padding: 36px 34px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 28px;
+    gap: 24px;
+  }
+
+  .brand-header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
   }
 
   .brand-badge-row {
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 28px;
   }
 
   .logo-squircle {
     width: 48px;
     height: 48px;
     border-radius: 14px;
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.35);
+    background: linear-gradient(180deg, #24113d 0%, #15092b 100%);
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 24px rgba(16, 185, 129, 0.25);
+    box-shadow: 0 0 24px rgba(142, 111, 255, 0.3);
   }
 
   .brand-name-stack {
@@ -516,107 +598,208 @@
     font-size: 1.35rem;
     font-weight: 900;
     letter-spacing: 0.14em;
-    color: #ffffff;
+    color: #ededed;
   }
 
   .brand-version {
-    font-size: 0.65rem;
-    font-weight: 800;
-    letter-spacing: 0.12em;
-    color: #10b981;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #ac91ff;
+    font-family: 'Inconsolata', monospace;
+  }
+
+  /* Assinatura .section-intro_tag do Orchid */
+  .section-intro_tag {
+    background-image: linear-gradient(#24113d, #352154);
+    border-radius: 31.25rem;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #ededed;
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+  }
+
+  .section-intro_tag::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      rgba(142, 111, 255, 1) 0%,
+      rgba(142, 111, 255, 0.2) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
   }
 
   .showcase-headline {
     font-size: 1.85rem;
-    font-weight: 900;
-    line-height: 1.15;
-    color: #f8fafc;
+    font-weight: 800;
+    line-height: 1.18;
+    color: #ededed;
     margin: 0 0 12px 0;
     letter-spacing: -0.02em;
   }
 
-  .showcase-headline span {
-    color: #10b981;
-    text-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+  .text-color-lime {
+    color: #ddff6f;
+  }
+
+  .lavendar-gradient {
+    background: -webkit-linear-gradient(
+      rgba(142, 111, 255, 0.45),
+      rgba(172, 145, 255, 1)
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
 
   .showcase-lead {
-    font-size: 0.84rem;
+    font-size: 0.86rem;
     line-height: 1.55;
-    color: #94a3b8;
+    color: #babcd8;
     margin: 0;
   }
 
-  .showcase-specs-list {
+  /* Bento Stats */
+  .orchid-bento-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .orchid-stat-card {
+    background-color: #080023;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.05) 100%);
+    border-radius: 1rem;
+    padding: 14px 12px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 4px;
+    transition: transform 0.2s ease;
   }
 
-  .spec-feature-card {
-    background: rgba(255, 255, 255, 0.025);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    border-radius: 12px;
-    padding: 12px 14px;
+  .orchid-stat-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .stat-top-line {
     display: flex;
-    align-items: center;
-    gap: 12px;
+    align-items: baseline;
+    gap: 3px;
   }
 
-  .spec-feat-icon {
-    font-size: 1.25rem;
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
-    background: rgba(16, 185, 129, 0.1);
+  .stat-number {
+    font-size: 1.55rem;
+    font-weight: 800;
+    background: -webkit-linear-gradient(
+      rgba(237, 237, 237, 0.45),
+      rgba(237, 237, 237, 1)
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .stat-unit {
+    font-size: 0.85rem;
+    font-weight: 800;
+  }
+
+  .stat-caption {
+    font-size: 0.69rem;
+    color: #9999a7;
+    line-height: 1.3;
+  }
+
+  /* Grade de Cubos 3D do Orchid */
+  .orchid-cube-cluster {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 1rem;
+    border: 1px solid rgba(172, 145, 255, 0.12);
+  }
+
+  .orchid-cube-cell {
+    position: relative;
+    aspect-ratio: 85 / 106;
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
+    cursor: pointer;
   }
 
-  .spec-feat-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+  .orchid-cube-cell svg {
+    width: 100%;
+    height: 100%;
+    display: block;
   }
 
-  .spec-feat-text strong {
-    font-size: 0.8rem;
-    font-weight: 800;
-    color: #f1f5f9;
+  .orchid-cube-cell .cube-skeleton {
+    transition: opacity 0.3s ease;
   }
 
-  .spec-feat-text span {
-    font-size: 0.71rem;
-    color: #64748b;
+  .orchid-cube-cell .cube-colorful {
+    position: absolute;
+    inset: 0;
+    opacity: 0.32;
+    transition:
+      opacity 0.35s ease,
+      filter 0.35s ease,
+      transform 0.35s ease;
+  }
+
+  .orchid-cube-cell:hover .cube-skeleton {
+    opacity: 0;
+  }
+
+  .orchid-cube-cell:hover .cube-colorful {
+    opacity: 1;
+    filter: drop-shadow(0 0 10px rgba(172, 145, 255, 0.45));
+    transform: scale(1.07);
   }
 
   .showcase-footer {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: #64748b;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #babcd8;
   }
 
   .status-led {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #10b981;
-    box-shadow: 0 0 10px #10b981;
+    background: #ddff6f;
+    box-shadow: 0 0 10px #ddff6f;
   }
 
-  /* COLUNA DIREITA: FORMULÁRIO */
+  /* COLUNA DIREITA: FORMULÁRIO (.hbspt-form style) */
   .auth-form-panel {
     padding: 38px 40px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: 20px;
-    background: #0b0f17;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.04) 100%);
   }
 
   .form-panel-header {
@@ -626,25 +809,24 @@
   }
 
   .panel-main-title {
-    font-size: 1.45rem;
-    font-weight: 900;
-    color: #f8fafc;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #ededed;
     margin: 0;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
 
   .panel-subtitle {
-    font-size: 0.8rem;
-    color: #64748b;
+    font-size: 0.82rem;
+    color: #9999a7;
     margin: 0;
   }
 
   .auth-mode-switcher {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    background: #06090e;
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 10px;
+    background: rgba(13, 10, 33, 0.9);
+    border-radius: 31.25rem;
     padding: 4px;
     gap: 4px;
   }
@@ -652,42 +834,42 @@
   .switcher-btn {
     background: transparent;
     border: none;
-    color: #64748b;
-    font-size: 0.8rem;
-    font-weight: 800;
-    padding: 9px 12px;
-    border-radius: 7px;
+    color: #9999a7;
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 9px 14px;
+    border-radius: 31.25rem;
     cursor: pointer;
-    transition: all 0.18s ease;
+    transition: all 0.2s ease;
   }
 
   .switcher-btn:hover {
-    color: #cbd5e1;
+    color: #ededed;
   }
 
   .switcher-btn.active {
-    background: rgba(16, 185, 129, 0.15);
-    color: #34d399;
-    border: 1px solid rgba(16, 185, 129, 0.35);
+    background-image: linear-gradient(#7655dd, #582cdf);
+    color: #ededed;
+    box-shadow: 0 4px 16px rgba(94, 48, 255, 0.35);
   }
 
   .auth-alert {
     padding: 10px 14px;
-    border-radius: 9px;
-    font-size: 0.76rem;
-    font-weight: 700;
+    border-radius: 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 600;
   }
 
   .auth-alert.error {
-    background: rgba(239, 68, 68, 0.14);
-    border: 1px solid rgba(239, 68, 68, 0.35);
-    color: #fca5a5;
+    background: rgba(255, 107, 111, 0.14);
+    border: 1px solid rgba(255, 107, 111, 0.4);
+    color: #ff6b6f;
   }
 
   .auth-alert.success {
-    background: rgba(16, 185, 129, 0.14);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    color: #6ee7b7;
+    background: rgba(221, 255, 111, 0.12);
+    border: 1px solid rgba(221, 255, 111, 0.35);
+    color: #ddff6f;
   }
 
   .loqui-form {
@@ -715,40 +897,41 @@
   }
 
   .field-label {
-    font-size: 0.68rem;
-    font-weight: 800;
+    font-size: 0.7rem;
+    font-weight: 700;
     letter-spacing: 0.06em;
-    color: #94a3b8;
+    color: #babcd8;
   }
 
   .toggle-pass-btn {
     background: transparent;
     border: none;
-    color: #10b981;
-    font-size: 0.7rem;
+    color: #ac91ff;
+    font-size: 0.72rem;
     font-weight: 700;
     cursor: pointer;
     padding: 0;
   }
 
+  /* Assinatura .hs-input do Orchid Security */
   .field-input-box {
     display: flex;
     align-items: center;
-    background: #06090e;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 9px;
+    background-color: rgba(237, 237, 237, 0.08);
+    border: 2px solid rgba(172, 145, 255, 0.14);
+    border-radius: 0.6rem;
     padding: 0 12px;
-    transition: all 0.18s ease;
+    transition: all 0.2s ease;
   }
 
   .field-input-box:focus-within {
-    border-color: #10b981;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+    border-color: #ac91ff;
+    box-shadow: 0 0 0 3px rgba(172, 145, 255, 0.18);
   }
 
   .field-prefix {
-    color: #64748b;
-    font-size: 0.85rem;
+    color: #ac91ff;
+    font-size: 0.86rem;
     font-weight: 700;
     margin-right: 6px;
   }
@@ -757,8 +940,8 @@
     width: 100%;
     background: transparent;
     border: none;
-    color: #f8fafc;
-    font-size: 0.84rem;
+    color: #ededed;
+    font-size: 0.88rem;
     padding: 11px 0;
     outline: none;
   }
@@ -766,9 +949,9 @@
   .field-input:-webkit-autofill,
   .field-input:-webkit-autofill:hover,
   .field-input:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px #06090e inset !important;
-    -webkit-text-fill-color: #f8fafc !important;
-    caret-color: #f8fafc;
+    -webkit-box-shadow: 0 0 0 1000px #120b2e inset !important;
+    -webkit-text-fill-color: #ededed !important;
+    caret-color: #ededed;
   }
 
   .login-meta-row {
@@ -781,9 +964,15 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.75rem;
-    color: #94a3b8;
+    font-size: 0.78rem;
+    color: #babcd8;
     cursor: pointer;
+  }
+
+  .orchid-checkbox {
+    accent-color: #643cde;
+    width: 16px;
+    height: 16px;
   }
 
   .profile-type-grid {
@@ -793,49 +982,55 @@
   }
 
   .profile-type-btn {
-    background: #06090e;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 9px;
+    background: rgba(237, 237, 237, 0.06);
+    border: 1.5px solid rgba(172, 145, 255, 0.15);
+    border-radius: 0.65rem;
     padding: 9px 8px;
-    color: #94a3b8;
-    font-size: 0.73rem;
+    color: #babcd8;
+    font-size: 0.74rem;
     font-weight: 700;
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
     cursor: pointer;
-    transition: all 0.18s ease;
+    transition: all 0.2s ease;
+  }
+
+  .profile-type-btn:hover {
+    border-color: rgba(172, 145, 255, 0.4);
+    color: #ededed;
   }
 
   .profile-type-btn.active {
-    background: rgba(16, 185, 129, 0.14);
-    border-color: #10b981;
-    color: #34d399;
+    background: linear-gradient(180deg, rgba(118, 85, 221, 0.28) 0%, rgba(88, 44, 223, 0.22) 100%);
+    border-color: #ac91ff;
+    color: #ddff6f;
   }
 
-  .primary-submit-btn {
-    background: #10b981;
-    color: #032219;
+  /* Assinatura .hs-button / .new-button.purple do Orchid Security */
+  .orchid-submit-btn {
+    background-image: linear-gradient(#7655dd, #582cdf);
+    color: #ededed;
     border: none;
-    border-radius: 10px;
-    padding: 13px 18px;
-    font-size: 0.86rem;
-    font-weight: 900;
+    border-radius: 31.25rem;
+    padding: 14px 22px;
+    font-size: 0.92rem;
+    font-weight: 700;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    margin-top: 4px;
-    transition: all 0.2s ease;
-    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.28);
+    gap: 10px;
+    margin-top: 6px;
+    transition: all 0.25s ease;
+    box-shadow: 0 8px 24px rgba(88, 44, 223, 0.4);
   }
 
-  .primary-submit-btn:hover {
-    background: #34d399;
-    transform: translateY(-1px);
-    box-shadow: 0 8px 25px rgba(16, 185, 129, 0.4);
+  .orchid-submit-btn:hover {
+    background-image: linear-gradient(#805fe6, #6136e7);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(128, 95, 230, 0.55);
   }
 
   @media (max-width: 820px) {

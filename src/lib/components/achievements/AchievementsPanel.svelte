@@ -217,17 +217,17 @@
     flex-direction: column;
     gap: 20px;
     padding: 24px;
-    background: #07080b;
+    background: #080023;
     min-height: 100%;
-    color: #f1f5f9;
+    color: #ededed;
     font-family: 'Inter', -apple-system, sans-serif;
   }
 
   /* Summary Hero Card */
   .ach-summary-card {
     background: linear-gradient(135deg, rgba(11, 13, 19, 0.95), rgba(17, 20, 28, 0.9));
-    border: 1px solid rgba(0, 245, 155, 0.2);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 30px rgba(0, 245, 155, 0.03);
+    border: 1px solid rgba(142, 111, 255, 0.2);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 30px rgba(142, 111, 255, 0.03);
     border-radius: 14px;
     padding: 24px;
     display: flex;
@@ -247,14 +247,14 @@
   .summary-badge-icon {
     width: 64px;
     height: 64px;
-    background: rgba(0, 245, 155, 0.1);
-    border: 1px solid rgba(0, 245, 155, 0.4);
+    background: rgba(142, 111, 255, 0.1);
+    border: 1px solid rgba(142, 111, 255, 0.4);
     border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 32px;
-    box-shadow: 0 0 24px rgba(0, 245, 155, 0.3);
+    box-shadow: 0 0 24px rgba(142, 111, 255, 0.3);
     flex-shrink: 0;
   }
 
@@ -262,7 +262,7 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
     font-weight: 700;
-    color: #00f59b;
+    color: #8E6FFF;
     letter-spacing: 0.08em;
   }
 
@@ -277,7 +277,7 @@
 
   .summary-desc {
     font-size: 13px;
-    color: #94a3b8;
+    color: #babcd8;
     margin: 0;
     line-height: 1.45;
   }
@@ -301,13 +301,13 @@
   }
 
   .stat-highlight {
-    background: rgba(0, 245, 155, 0.06);
-    border-color: rgba(0, 245, 155, 0.25);
+    background: rgba(142, 111, 255, 0.06);
+    border-color: rgba(142, 111, 255, 0.25);
   }
 
   .stat-label {
     font-size: 11px;
-    color: #94a3b8;
+    color: #babcd8;
     text-transform: uppercase;
     font-weight: 600;
     letter-spacing: 0.04em;
@@ -328,19 +328,19 @@
   }
 
   .stat-num.highlight {
-    color: #00f59b;
-    text-shadow: 0 0 12px rgba(0, 245, 155, 0.4);
+    color: #8E6FFF;
+    text-shadow: 0 0 12px rgba(142, 111, 255, 0.4);
   }
 
   .stat-total {
     font-size: 14px;
-    color: #64748b;
+    color: #9999a7;
     font-weight: 600;
   }
 
   .stat-sub {
     font-size: 11px;
-    color: #00f59b;
+    color: #8E6FFF;
     margin-top: 4px;
   }
 
@@ -355,7 +355,7 @@
 
   .mini-progress-fill {
     height: 100%;
-    background: #00f59b;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
     border-radius: 999px;
     transition: width 0.3s ease;
   }
@@ -389,7 +389,7 @@
   .filter-tab-btn {
     background: transparent;
     border: 1px solid transparent;
-    color: #94a3b8;
+    color: #babcd8;
     padding: 8px 16px;
     border-radius: 8px;
     font-size: 13px;
@@ -405,16 +405,16 @@
   }
 
   .filter-tab-btn.active {
-    background: rgba(0, 245, 155, 0.12);
-    border-color: rgba(0, 245, 155, 0.3);
-    color: #00f59b;
+    background: rgba(142, 111, 255, 0.12);
+    border-color: rgba(142, 111, 255, 0.3);
+    color: #8E6FFF;
   }
 
   .demo-unlock-btn {
     margin-left: auto;
     background: rgba(255, 255, 255, 0.05);
-    border: 1px dashed rgba(0, 245, 155, 0.4);
-    color: #00f59b;
+    border: 1px dashed rgba(142, 111, 255, 0.4);
+    color: #8E6FFF;
     padding: 6px 12px;
     border-radius: 6px;
     font-size: 11px;
@@ -424,8 +424,8 @@
   }
 
   .demo-unlock-btn:hover {
-    background: #00f59b;
-    color: #07080b;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #080023;
     font-weight: 700;
   }
 
@@ -455,13 +455,13 @@
   }
 
   .achievement-card.is-unlocked {
-    border-color: rgba(0, 245, 155, 0.3);
+    border-color: rgba(142, 111, 255, 0.3);
     background: linear-gradient(135deg, rgba(15, 22, 28, 0.9), rgba(12, 16, 22, 0.95));
   }
 
   .achievement-card.tier-emerald-glow.is-unlocked {
-    box-shadow: 0 0 20px rgba(0, 245, 155, 0.15);
-    border-color: rgba(0, 245, 155, 0.5);
+    box-shadow: 0 0 20px rgba(142, 111, 255, 0.15);
+    border-color: rgba(142, 111, 255, 0.5);
   }
 
   .card-left-col {
@@ -485,9 +485,9 @@
   }
 
   .is-unlocked .ach-icon-container {
-    background: rgba(0, 245, 155, 0.12);
-    border-color: rgba(0, 245, 155, 0.4);
-    box-shadow: 0 0 16px rgba(0, 245, 155, 0.25);
+    background: rgba(142, 111, 255, 0.12);
+    border-color: rgba(142, 111, 255, 0.4);
+    box-shadow: 0 0 16px rgba(142, 111, 255, 0.25);
   }
 
   .ach-emoji {
@@ -500,15 +500,15 @@
     right: -4px;
     width: 16px;
     height: 16px;
-    background: #00f59b;
-    color: #07080b;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #080023;
     font-size: 10px;
     font-weight: 900;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 6px #00f59b;
+    box-shadow: 0 0 6px #8E6FFF;
   }
 
   .card-tier-tag {
@@ -539,9 +539,9 @@
   }
 
   .tier-emerald {
-    background: rgba(0, 245, 155, 0.18);
-    color: #00f59b;
-    border: 1px solid rgba(0, 245, 155, 0.4);
+    background: rgba(142, 111, 255, 0.18);
+    color: #8E6FFF;
+    border: 1px solid rgba(142, 111, 255, 0.4);
   }
 
   .card-center-col {
@@ -561,7 +561,7 @@
     font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 14px;
     font-weight: 700;
-    color: #f8fafc;
+    color: #ededed;
     margin: 0;
   }
 
@@ -569,15 +569,15 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 9px;
     font-weight: 800;
-    background: rgba(0, 245, 155, 0.15);
-    color: #00f59b;
+    background: rgba(142, 111, 255, 0.15);
+    color: #8E6FFF;
     padding: 1px 6px;
     border-radius: 4px;
   }
 
   .ach-description {
     font-size: 12px;
-    color: #94a3b8;
+    color: #babcd8;
     margin: 4px 0 10px 0;
     line-height: 1.4;
   }
@@ -591,7 +591,7 @@
     justify-content: space-between;
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px;
-    color: #94a3b8;
+    color: #babcd8;
     margin-bottom: 4px;
   }
 
@@ -605,14 +605,14 @@
 
   .progress-bar-fill {
     height: 100%;
-    background: linear-gradient(90deg, #10b981, #06b6d4);
+    background: linear-gradient(90deg, #8E6FFF, #06b6d4);
     border-radius: 999px;
     transition: width 0.3s ease;
   }
 
   .progress-bar-fill.completed {
-    background: #00f59b;
-    box-shadow: 0 0 10px #00f59b;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    box-shadow: 0 0 10px #8E6FFF;
   }
 
   .card-right-col {
@@ -627,8 +627,8 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    background: rgba(0, 245, 155, 0.08);
-    border: 1px solid rgba(0, 245, 155, 0.25);
+    background: rgba(142, 111, 255, 0.08);
+    border: 1px solid rgba(142, 111, 255, 0.25);
     padding: 4px 8px;
     border-radius: 6px;
   }
@@ -643,7 +643,7 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
     font-weight: 800;
-    color: #00f59b;
+    color: #8E6FFF;
     line-height: 1;
   }
 
@@ -655,12 +655,12 @@
   .claimed-indicator {
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px;
-    color: #00f59b;
+    color: #8E6FFF;
     font-weight: 700;
   }
 
   .in-progress-indicator {
     font-size: 10px;
-    color: #64748b;
+    color: #9999a7;
   }
 </style>

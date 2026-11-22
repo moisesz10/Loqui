@@ -39,10 +39,8 @@
   <LoquiAuthView />
 {:else}
   <div class="loqui-app-layout">
-    <!-- Barra Superior Unificada Gaming HUD (Imagem 2) -->
     <TopHeaderBar />
 
-    <!-- Espaço Principal de Trabalho (Abaixo da Top Bar) -->
     <div class="loqui-main-workspace">
       {#if appState.activeServerId !== 'home' || appState.homeTab === 'dms'}
         <ChannelSidebar />
@@ -93,142 +91,81 @@
       transform: translateY(0);
     }
   }
+
+  /* ==========================================================================
+     ORCHID SECURITY DESIGN SYSTEM TOKENS & GLOBAL PALETTE
+     ========================================================================== */
   :global(:root),
   :global([data-theme='midnight']),
-  :global([data-theme='emerald-onyx']) {
-    --bg-sidebar-servers: #07080b;
-    --bg-sidebar-channels: #0c0e13;
-    --bg-chat: #11141a;
-    --bg-members: #0c0e13;
-    --bg-userbar: #080a0e;
-    --bg-input: #151821;
-    --bg-settings-sidebar: #0c0e13;
-    --bg-settings-content: #11141a;
-    --bg-card: #151821;
-    --text-primary: #f9fafb;
-    --text-muted: #8e95a5;
-    --border-subtle: rgba(255, 255, 255, 0.07);
-    --brand-emerald: #00f59b;
-    --brand-emerald-dark: #059669;
-    --brand-emerald-glow: rgba(0, 245, 155, 0.35);
-    --brand-pro: #8b5cf6;
-    --brand-cyan: #06b6d4;
-  }
-
-  :global(body) {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    color: var(--text-primary);
-    background-color: var(--bg-sidebar-servers);
-    -webkit-font-smoothing: antialiased;
-    letter-spacing: -0.01em;
-  }
-
-  :global(.loqui-app-layout) {
-    display: flex;
-    flex-direction: column;
-    width: 100vw;
-    height: 100vh;
-    overflow: hidden;
-    background: #07080b;
-  }
-
-  .loqui-main-workspace {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    width: 100%;
-    overflow: hidden;
-  }
-
+  :global([data-theme='emerald-onyx']),
   :global([data-theme='dark']) {
-    --bg-sidebar-servers: #1e1f22;
-    --bg-sidebar-channels: #2b2d31;
-    --bg-chat: #313338;
-    --bg-members: #2b2d31;
-    --bg-userbar: #232428;
-    --bg-input: #383a40;
-    --bg-settings-sidebar: #2b2d31;
-    --bg-settings-content: #313338;
-    --bg-card: #2b2d31;
-    --text-primary: #f2f3f5;
-    --text-muted: #949ba4;
-    --border-subtle: #1f2023;
+    /* Orchid Core Tokens */
+    --dark-bg: #080023;
+    --orchid-black: #1d1d1b;
+    --lavender: #ac91ff;
+    --lavender-strong: #8e6fff;
+    --violet: #5e30ff;
+    --violet-cta: #6833ff;
+    --pink: #ff8bfb;
+    --turquoise: #7dd7e0;
+    --lime: #ddff6f;
+    --off-white: #ededed;
+    --light-grey: #9999a7;
+    --soft-lavender-grey: #babcd8;
+    --border--lavender-10: rgba(172, 145, 255, 0.1);
+    --border--lavender-15: rgba(172, 145, 255, 0.15);
+    --border--lavender-25: rgba(172, 145, 255, 0.25);
+    --border--dark-stroke-color: #3a2490;
+
+    /* Mapped Workspace Tokens */
+    --bg-sidebar-servers: #080023;
+    --bg-sidebar-channels: #0d0a21;
+    --bg-chat: #080023;
+    --bg-members: #0d0a21;
+    --bg-userbar: #06001a;
+    --bg-input: rgba(237, 237, 237, 0.08);
+    --bg-settings-sidebar: #0d0a21;
+    --bg-settings-content: #080023;
+    --bg-card: #0d0a21;
+    --text-primary: #ededed;
+    --text-muted: #9999a7;
+    --border-subtle: rgba(172, 145, 255, 0.16);
+    --brand-emerald: #ac91ff;
+    --brand-emerald-dark: #5e30ff;
+    --brand-emerald-glow: rgba(172, 145, 255, 0.35);
+    --brand-pro: #8e6fff;
+    --brand-cyan: #7dd7e0;
+    --brand-lime: #ddff6f;
   }
 
   :global([data-theme='ash']) {
-    --bg-sidebar-servers: #1e2024;
-    --bg-sidebar-channels: #292b2f;
-    --bg-chat: #2f3136;
-    --bg-members: #292b2f;
-    --bg-userbar: #232529;
-    --bg-input: #40444b;
-    --bg-settings-sidebar: #292b2f;
-    --bg-settings-content: #2f3136;
-    --bg-card: #292b2f;
-    --text-primary: #dcddde;
-    --text-muted: #8e9297;
-    --border-subtle: #202225;
+    --bg-sidebar-servers: #0d0a21;
+    --bg-sidebar-channels: #130e2e;
+    --bg-chat: #100b28;
+    --bg-members: #130e2e;
+    --bg-userbar: #09051d;
+    --bg-input: rgba(237, 237, 237, 0.1);
+    --bg-settings-sidebar: #130e2e;
+    --bg-settings-content: #100b28;
+    --bg-card: #161036;
+    --text-primary: #ededed;
+    --text-muted: #babcd8;
+    --border-subtle: rgba(172, 145, 255, 0.2);
   }
 
   :global([data-theme='light']) {
-    --bg-sidebar-servers: #e3e5e8;
-    --bg-sidebar-channels: #f2f3f5;
+    --bg-sidebar-servers: #f2ecff;
+    --bg-sidebar-channels: #f8f5ff;
     --bg-chat: #ffffff;
-    --bg-members: #f2f3f5;
-    --bg-userbar: #ebedef;
-    --bg-input: #ebedef;
-    --bg-settings-sidebar: #f2f3f5;
+    --bg-members: #f8f5ff;
+    --bg-userbar: #ebe3ff;
+    --bg-input: #ede6ff;
+    --bg-settings-sidebar: #f8f5ff;
     --bg-settings-content: #ffffff;
-    --bg-card: #f2f3f5;
-    --text-primary: #060607;
-    --text-muted: #4e5058;
-    --border-subtle: #e0e2e5;
-  }
-
-  :global([data-theme='vice-city']) {
-    --bg-sidebar-servers: #0f071a;
-    --bg-sidebar-channels: #170d29;
-    --bg-chat: #1f0f37;
-    --bg-members: #170d29;
-    --bg-userbar: #0f071a;
-    --bg-input: #29124a;
-    --bg-settings-sidebar: #170d29;
-    --bg-settings-content: #1f0f37;
-    --bg-card: #29124a;
-    --text-primary: #fdf2f8;
-    --text-muted: #f472b6;
-    --border-subtle: #4a154b;
-  }
-
-  :global([data-theme='system']) {
-    @media (prefers-color-scheme: light) {
-      --bg-sidebar-servers: #e3e5e8;
-      --bg-sidebar-channels: #f2f3f5;
-      --bg-chat: #ffffff;
-      --bg-members: #f2f3f5;
-      --bg-userbar: #ebedef;
-      --bg-input: #ebedef;
-      --bg-settings-sidebar: #f2f3f5;
-      --bg-settings-content: #ffffff;
-      --bg-card: #f2f3f5;
-      --text-primary: #060607;
-      --text-muted: #4e5058;
-      --border-subtle: #e0e2e5;
-    }
-    @media (prefers-color-scheme: dark) {
-      --bg-sidebar-servers: #000000;
-      --bg-sidebar-channels: #0a0b0e;
-      --bg-chat: #101115;
-      --bg-members: #0a0b0e;
-      --bg-userbar: #050608;
-      --bg-input: #181920;
-      --bg-settings-sidebar: #0a0b0e;
-      --bg-settings-content: #101115;
-      --bg-card: #181920;
-      --text-primary: #f3f4f6;
-      --text-muted: #8e9297;
-      --border-subtle: #1a1c22;
-    }
+    --bg-card: #f5f0ff;
+    --text-primary: #1d1d1b;
+    --text-muted: #5a5475;
+    --border-subtle: rgba(94, 48, 255, 0.15);
   }
 
   :global(*),
@@ -244,19 +181,33 @@
     width: 100vw;
     height: 100vh;
     overflow: hidden;
-    font-family:
-      -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    background-color: #121316;
-    color: #e5e7eb;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #080023;
+    color: #ededed;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.01em;
+  }
+
+  :global(::selection) {
+    background-color: rgba(142, 111, 255, 0.35);
+    color: #ededed;
   }
 
   .loqui-app-layout {
     display: flex;
+    flex-direction: column;
     width: 100vw;
     height: 100vh;
     overflow: hidden;
-    background-color: #121316;
+    background-color: #080023;
+  }
+
+  .loqui-main-workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
   }
 </style>

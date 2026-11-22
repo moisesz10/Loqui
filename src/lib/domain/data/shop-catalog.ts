@@ -49,9 +49,9 @@ export const LOQUI_FEATURED_BUNDLES: ShopItem[] = [
     rarity: 'mythic',
     badgeLabel: 'MÍTICO',
     iconSvgId: 'speed-bolt',
-    colorAccent: '#10b981',
-    secondaryColor: '#06b6d4',
-    previewGradient: 'linear-gradient(135deg, rgba(16,185,129,0.25) 0%, rgba(6,182,212,0.12) 100%)',
+    colorAccent: '#ac91ff',
+    secondaryColor: '#ddff6f',
+    previewGradient: 'linear-gradient(135deg, rgba(172,145,255,0.28) 0%, rgba(221,255,111,0.12) 100%)',
     bundleItemsCount: 4,
     soundSampleId: 'cyber',
     includes: [
@@ -156,7 +156,7 @@ export const LOQUI_AVATAR_FRAMES: ShopItem[] = [
     rarity: 'speed-exclusive',
     badgeLabel: 'SPEED',
     iconSvgId: 'emerald-ring',
-    colorAccent: '#10b981',
+    colorAccent: '#8E6FFF',
     isSpeedExclusive: true,
   },
   {
@@ -245,7 +245,7 @@ export const LOQUI_PROFILE_EFFECTS: ShopItem[] = [
     rarity: 'speed-exclusive',
     badgeLabel: 'SPEED FX',
     iconSvgId: 'lightning-effect',
-    colorAccent: '#10b981',
+    colorAccent: '#8E6FFF',
     isSpeedExclusive: true,
   },
   {
@@ -357,7 +357,7 @@ export const LOQUI_ZIP_REWARDS: ShopItem[] = [
     rarity: 'speed-exclusive',
     badgeLabel: 'RESGATE 100% GRÁTIS',
     iconSvgId: 'voucher',
-    colorAccent: '#10b981',
+    colorAccent: '#8E6FFF',
   },
   {
     id: 'zip_reward_speed_7d',
@@ -370,7 +370,7 @@ export const LOQUI_ZIP_REWARDS: ShopItem[] = [
     rarity: 'speed-exclusive',
     badgeLabel: 'MAIOR VALOR',
     iconSvgId: 'voucher',
-    colorAccent: '#10b981',
+    colorAccent: '#8E6FFF',
   },
   {
     id: 'zip_reward_badge_hunter',
@@ -409,7 +409,7 @@ export const LOQUI_ZIP_REWARDS: ShopItem[] = [
     rarity: 'rare',
     badgeLabel: 'MERECIMENTO',
     iconSvgId: 'emerald-ring',
-    colorAccent: '#10b981',
+    colorAccent: '#8E6FFF',
   },
   {
     id: 'zip_reward_effect_mist',
@@ -422,6 +422,6 @@ export const LOQUI_ZIP_REWARDS: ShopItem[] = [
     rarity: 'speed-exclusive',
     badgeLabel: 'RESGATÁVEL',
     iconSvgId: 'lightning-effect',
-    colorAccent: '#059669',
+    colorAccent: '#5e30ff',
   },
 ];

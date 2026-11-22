@@ -324,7 +324,7 @@
     background: #111215;
     border-radius: 14px;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 30px rgba(16, 185, 129, 0.1);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), 0 0 30px rgba(172, 145, 255, 0.1);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -348,7 +348,7 @@
   .calib-title {
     font-size: 16px;
     font-weight: 800;
-    color: #f1f5f9;
+    color: #ededed;
     margin: 0;
   }
 
@@ -417,9 +417,9 @@
   }
 
   .status-indicator-pill.speaking {
-    background: rgba(16, 185, 129, 0.18);
-    color: #10b981;
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.4);
+    background: rgba(172, 145, 255, 0.18);
+    color: #8E6FFF;
+    box-shadow: 0 0 10px rgba(172, 145, 255, 0.4);
   }
 
   /* VU Meter */
@@ -434,13 +434,13 @@
 
   .vu-meter-bar {
     height: 100%;
-    background: linear-gradient(90deg, #38bdf8 0%, #10b981 70%, #22c55e 100%);
+    background: linear-gradient(90deg, #38bdf8 0%, #8E6FFF 70%, #22c55e 100%);
     transition: width 0.06s ease;
     border-radius: 5px;
   }
 
   .vu-meter-bar.above-threshold {
-    box-shadow: 0 0 12px rgba(16, 185, 129, 0.7);
+    box-shadow: 0 0 12px rgba(172, 145, 255, 0.7);
   }
 
   .vu-threshold-marker {
@@ -494,8 +494,8 @@
   }
 
   .loopback-btn:hover {
-    border-color: #10b981;
-    color: #10b981;
+    border-color: #8E6FFF;
+    color: #8E6FFF;
   }
 
   .loopback-btn.active {
@@ -507,7 +507,7 @@
   /* Slider */
   .calib-slider {
     width: 100%;
-    accent-color: #10b981;
+    accent-color: #8E6FFF;
     cursor: pointer;
     height: 6px;
     border-radius: 3px;
@@ -517,13 +517,13 @@
     display: flex;
     justify-content: space-between;
     font-size: 10px;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .slider-value {
     font-size: 12px;
     font-weight: 800;
-    color: #10b981;
+    color: #8E6FFF;
   }
 
   /* Modos */
@@ -553,8 +553,8 @@
   }
 
   .mode-card.selected {
-    background: rgba(16, 185, 129, 0.08);
-    border-color: #10b981;
+    background: rgba(172, 145, 255, 0.08);
+    border-color: #8E6FFF;
   }
 
   .mode-icon {
@@ -571,7 +571,7 @@
   .mode-name {
     font-size: 12px;
     font-weight: 800;
-    color: #f1f5f9;
+    color: #ededed;
   }
 
   .mode-desc {
@@ -588,8 +588,8 @@
   }
 
   .mode-card.selected .radio-circle {
-    border-color: #10b981;
-    background: #10b981;
+    border-color: #8E6FFF;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
   }
 
   /* PTT */
@@ -612,7 +612,7 @@
   .ptt-record-btn {
     background: #111215;
     border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #10b981;
+    color: #8E6FFF;
     font-size: 13px;
     font-weight: 800;
     padding: 8px 14px;
@@ -631,7 +631,7 @@
 
   .ptt-tip {
     font-size: 10px;
-    color: #64748b;
+    color: #9999a7;
   }
 
   /* Filtros */
@@ -658,7 +658,7 @@
   }
 
   .filter-toggle-card input[type='checkbox'] {
-    accent-color: #10b981;
+    accent-color: #8E6FFF;
     margin-top: 2px;
   }
 
@@ -671,7 +671,7 @@
   .toggle-title {
     font-size: 11px;
     font-weight: 800;
-    color: #f1f5f9;
+    color: #ededed;
   }
 
   .toggle-sub {
@@ -693,11 +693,11 @@
   .engine-tag {
     font-size: 11px;
     font-weight: 700;
-    color: #10b981;
+    color: #8E6FFF;
   }
 
   .primary-confirm-btn {
-    background: #10b981;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
     color: #000000;
     border: none;
     border-radius: 6px;
@@ -705,13 +705,13 @@
     font-size: 13px;
     font-weight: 800;
     cursor: pointer;
-    box-shadow: 0 0 14px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 0 14px rgba(172, 145, 255, 0.3);
     transition: all 0.15s ease;
   }
 
   .primary-confirm-btn:hover {
-    background: #34d399;
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.5);
+    background: #ac91ff;
+    box-shadow: 0 0 20px rgba(172, 145, 255, 0.5);
   }
 
   @keyframes pulse {

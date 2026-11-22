@@ -701,7 +701,7 @@
     width: 100%;
     height: 100%;
     overflow-y: auto;
-    background-color: #07080b;
+    background-color: #080023;
     color: #f3f4f6;
     padding-bottom: 90px;
     font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
@@ -738,7 +738,7 @@
     font-weight: 900;
     font-size: 14px;
     letter-spacing: 0.05em;
-    color: #10b981;
+    color: #8E6FFF;
   }
 
   .subnav-tabs {
@@ -750,7 +750,7 @@
   .subnav-tab-btn {
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: #babcd8;
     font-size: 13.5px;
     font-weight: 600;
     padding: 7px 14px;
@@ -765,8 +765,8 @@
   }
 
   .subnav-tab-btn.active {
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.12);
+    color: #8E6FFF;
+    background: rgba(172, 145, 255, 0.12);
   }
 
   .subnav-right {
@@ -779,7 +779,7 @@
   .subnav-gift-btn {
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #f1f5f9;
+    color: #ededed;
     font-size: 13px;
     font-weight: 600;
     padding: 7px 14px;
@@ -793,8 +793,8 @@
 
   .subnav-app-icons-btn:hover,
   .subnav-gift-btn:hover {
-    background: rgba(16, 185, 129, 0.15);
-    border-color: #10b981;
+    background: rgba(172, 145, 255, 0.15);
+    border-color: #8E6FFF;
     color: #ffffff;
   }
 
@@ -803,9 +803,9 @@
     position: relative;
     padding: 70px 24px 60px 24px;
     text-align: center;
-    background: radial-gradient(ellipse at 50% 0%, #064e3b 0%, #061c14 45%, #07080b 100%);
+    background: radial-gradient(ellipse at 50% 0%, #24113d 0%, #061c14 45%, #080023 100%);
     overflow: hidden;
-    border-bottom: 1px solid rgba(16, 185, 129, 0.18);
+    border-bottom: 1px solid rgba(172, 145, 255, 0.18);
   }
 
   .hero-bg-shapes {
@@ -824,7 +824,7 @@
   .shape-1 {
     width: 420px;
     height: 420px;
-    background: #10b981;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
     top: -150px;
     left: 20%;
   }
@@ -832,7 +832,7 @@
   .shape-2 {
     width: 380px;
     height: 380px;
-    background: #059669;
+    background: #5e30ff;
     top: -100px;
     right: 25%;
   }
@@ -840,7 +840,7 @@
   .shape-3 {
     width: 300px;
     height: 300px;
-    background: #047857;
+    background: #582cdf;
     bottom: -100px;
     left: 45%;
   }
@@ -865,9 +865,9 @@
     width: 64px;
     height: 64px;
     border-radius: 18px;
-    background: rgba(16, 185, 129, 0.15);
-    border: 1.5px solid rgba(16, 185, 129, 0.4);
-    box-shadow: 0 0 25px rgba(16, 185, 129, 0.3);
+    background: rgba(172, 145, 255, 0.15);
+    border: 1.5px solid rgba(172, 145, 255, 0.4);
+    box-shadow: 0 0 25px rgba(172, 145, 255, 0.3);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -884,7 +884,7 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 14px;
     font-weight: 900;
-    background: #10b981;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
     color: #052e16;
     padding: 3px 10px;
     border-radius: 6px;
@@ -894,7 +894,7 @@
   .hero-subtag {
     font-size: 11px;
     font-weight: 700;
-    color: #a7f3d0;
+    color: #c4b5fd;
     letter-spacing: 0.1em;
   }
 
@@ -923,7 +923,7 @@
   }
 
   .primary-hero-btn {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    background: linear-gradient(135deg, #8E6FFF 0%, #5e30ff 100%);
     color: #042f2e;
     font-size: 15px;
     font-weight: 800;
@@ -934,13 +934,13 @@
     align-items: center;
     gap: 10px;
     cursor: pointer;
-    box-shadow: 0 0 24px rgba(16, 185, 129, 0.45);
+    box-shadow: 0 0 24px rgba(172, 145, 255, 0.45);
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .primary-hero-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 0 32px rgba(16, 185, 129, 0.7);
+    box-shadow: 0 0 32px rgba(172, 145, 255, 0.7);
   }
 
   .glass-hero-btn {
@@ -979,7 +979,7 @@
   .cycle-pill-btn {
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: #babcd8;
     font-size: 14px;
     font-weight: 700;
     padding: 9px 20px;
@@ -996,9 +996,9 @@
   }
 
   .cycle-pill-btn.active {
-    background: #10b981;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
     color: #042f2e;
-    box-shadow: 0 0 16px rgba(16, 185, 129, 0.4);
+    box-shadow: 0 0 16px rgba(172, 145, 255, 0.4);
   }
 
   .discount-badge {
@@ -1012,8 +1012,8 @@
   }
 
   .cycle-pill-btn.active .discount-badge {
-    background: #064e3b;
-    color: #a7f3d0;
+    background: #24113d;
+    color: #c4b5fd;
   }
 
   /* 2. CARDS DOS PLANOS */
@@ -1038,7 +1038,7 @@
   }
 
   .plan-card {
-    background: #0d1117;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 18px;
     padding: 36px 32px;
@@ -1051,13 +1051,13 @@
 
   .plan-card:hover {
     transform: translateY(-4px);
-    border-color: rgba(16, 185, 129, 0.35);
+    border-color: rgba(172, 145, 255, 0.35);
   }
 
   .speed-pro-card {
     background: radial-gradient(ellipse at 50% 0%, #0d2218 0%, #0a110e 60%, #090d0b 100%);
-    border: 2px solid #10b981;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 28px rgba(16, 185, 129, 0.2);
+    border: 2px solid #8E6FFF;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.7), 0 0 28px rgba(172, 145, 255, 0.2);
   }
 
   .popular-ribbon {
@@ -1065,7 +1065,7 @@
     top: -13px;
     left: 50%;
     transform: translateX(-50%);
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    background: linear-gradient(135deg, #8E6FFF 0%, #5e30ff 100%);
     color: #042f2e;
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
@@ -1073,7 +1073,7 @@
     padding: 4px 14px;
     border-radius: 20px;
     letter-spacing: 0.08em;
-    box-shadow: 0 0 16px rgba(16, 185, 129, 0.5);
+    box-shadow: 0 0 16px rgba(172, 145, 255, 0.5);
   }
 
   .plan-card-header {
@@ -1101,9 +1101,9 @@
   }
 
   .pro-logo {
-    background: rgba(16, 185, 129, 0.15);
-    border-color: rgba(16, 185, 129, 0.4);
-    box-shadow: 0 0 16px rgba(16, 185, 129, 0.25);
+    background: rgba(172, 145, 255, 0.15);
+    border-color: rgba(172, 145, 255, 0.4);
+    box-shadow: 0 0 16px rgba(172, 145, 255, 0.25);
   }
 
   .plan-title-col {
@@ -1120,7 +1120,7 @@
   }
 
   .pro-gradient-text {
-    background: linear-gradient(135deg, #ffffff 30%, #34d399 100%);
+    background: linear-gradient(135deg, #ffffff 30%, #ac91ff 100%);
     background-clip: text;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -1129,12 +1129,12 @@
   .plan-brand-tier {
     font-size: 11px;
     font-weight: 700;
-    color: #94a3b8;
+    color: #babcd8;
     letter-spacing: 0.05em;
   }
 
   .pro-tier-tag {
-    color: #34d399;
+    color: #ac91ff;
   }
 
   .plan-badge-simple,
@@ -1149,9 +1149,9 @@
   }
 
   .plan-badge-pro {
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    color: #34d399;
+    background: rgba(172, 145, 255, 0.15);
+    border: 1px solid rgba(172, 145, 255, 0.35);
+    color: #ac91ff;
   }
 
   .plan-price-block {
@@ -1164,7 +1164,7 @@
   .currency-symbol {
     font-size: 22px;
     font-weight: 700;
-    color: #94a3b8;
+    color: #babcd8;
   }
 
   .price-number {
@@ -1177,12 +1177,12 @@
   .price-cycle {
     font-size: 15px;
     font-weight: 600;
-    color: #94a3b8;
+    color: #babcd8;
   }
 
   .plan-sub-price-info {
     font-size: 13px;
-    color: #10b981;
+    color: #8E6FFF;
     font-weight: 600;
     margin: 0 0 24px 0;
   }
@@ -1207,12 +1207,12 @@
   }
 
   .feat-icon {
-    color: #94a3b8;
+    color: #babcd8;
     flex-shrink: 0;
   }
 
   .pro-icon {
-    color: #10b981;
+    color: #8E6FFF;
   }
 
   .plan-card-footer {
@@ -1242,20 +1242,20 @@
   }
 
   .pro-btn {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    background: linear-gradient(135deg, #8E6FFF 0%, #5e30ff 100%);
     color: #042f2e;
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+    box-shadow: 0 0 20px rgba(172, 145, 255, 0.4);
   }
 
   .pro-btn:hover {
-    box-shadow: 0 0 30px rgba(16, 185, 129, 0.7);
+    box-shadow: 0 0 30px rgba(172, 145, 255, 0.7);
     transform: translateY(-2px);
   }
 
   .plan-subscribe-btn.subscribed {
-    background: rgba(16, 185, 129, 0.2);
-    border: 1px solid #10b981;
-    color: #34d399;
+    background: rgba(172, 145, 255, 0.2);
+    border: 1px solid #8E6FFF;
+    color: #ac91ff;
   }
 
   /* 3. RECURSOS EXCLUSIVOS */
@@ -1274,7 +1274,7 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
     font-weight: 900;
-    color: #10b981;
+    color: #8E6FFF;
     letter-spacing: 0.1em;
   }
 
@@ -1289,7 +1289,7 @@
 
   .section-lead {
     font-size: 15px;
-    color: #94a3b8;
+    color: #babcd8;
     margin: 0;
   }
 
@@ -1306,7 +1306,7 @@
   }
 
   .feature-card {
-    background: #0d1117;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 16px;
     overflow: hidden;
@@ -1316,7 +1316,7 @@
   }
 
   .feature-card:hover {
-    border-color: rgba(16, 185, 129, 0.35);
+    border-color: rgba(172, 145, 255, 0.35);
     transform: translateY(-2px);
   }
 
@@ -1341,9 +1341,9 @@
 
   .audio-wave-bars .bar {
     width: 6px;
-    background: #10b981;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
     border-radius: 3px;
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+    box-shadow: 0 0 10px rgba(172, 145, 255, 0.6);
   }
 
   .bar-1 { height: 18px; }
@@ -1356,9 +1356,9 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
     font-weight: 800;
-    color: #a7f3d0;
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #c4b5fd;
+    background: rgba(172, 145, 255, 0.15);
+    border: 1px solid rgba(172, 145, 255, 0.3);
     padding: 3px 8px;
     border-radius: 6px;
   }
@@ -1381,8 +1381,8 @@
   }
 
   .fps-pill {
-    background: rgba(16, 185, 129, 0.2);
-    color: #34d399;
+    background: rgba(172, 145, 255, 0.2);
+    color: #ac91ff;
   }
 
   .zip-triplet-stage {
@@ -1411,7 +1411,7 @@
   .open-drawer-action {
     background: transparent;
     border: none;
-    color: #10b981;
+    color: #8E6FFF;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
@@ -1431,7 +1431,7 @@
 
   .feature-text-block p {
     font-size: 13.5px;
-    color: #94a3b8;
+    color: #babcd8;
     line-height: 1.5;
     margin: 0;
   }
@@ -1444,7 +1444,7 @@
   }
 
   .comparison-matrix-card {
-    background: #0d1117;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 18px;
     overflow: hidden;
@@ -1478,10 +1478,10 @@
   }
 
   .active-pro-col {
-    background: rgba(16, 185, 129, 0.06);
+    background: rgba(172, 145, 255, 0.06);
     position: relative;
-    border-left: 1px solid rgba(16, 185, 129, 0.2);
-    border-right: 1px solid rgba(16, 185, 129, 0.2);
+    border-left: 1px solid rgba(172, 145, 255, 0.2);
+    border-right: 1px solid rgba(172, 145, 255, 0.2);
   }
 
   .col-brand-header {
@@ -1498,17 +1498,17 @@
   }
 
   .pro-text {
-    color: #34d399;
+    color: #ac91ff;
   }
 
   .col-price-tag {
     font-size: 13px;
     font-weight: 600;
-    color: #94a3b8;
+    color: #babcd8;
   }
 
   .pro-price {
-    color: #a7f3d0;
+    color: #c4b5fd;
   }
 
   .matrix-rows-list .matrix-row {
@@ -1540,14 +1540,14 @@
   .cell-basic,
   .cell-pro {
     justify-content: center;
-    color: #94a3b8;
+    color: #babcd8;
     text-align: center;
   }
 
   .highlight-cell {
-    background: rgba(16, 185, 129, 0.03);
-    border-left: 1px solid rgba(16, 185, 129, 0.15);
-    border-right: 1px solid rgba(16, 185, 129, 0.15);
+    background: rgba(172, 145, 255, 0.03);
+    border-left: 1px solid rgba(172, 145, 255, 0.15);
+    border-right: 1px solid rgba(172, 145, 255, 0.15);
     color: #e2e8f0;
   }
 
@@ -1557,7 +1557,7 @@
   }
 
   .check-icon {
-    color: #10b981;
+    color: #8E6FFF;
     font-weight: 800;
     font-size: 16px;
   }
@@ -1575,8 +1575,8 @@
     transform: translateX(-50%);
     background: rgba(13, 17, 23, 0.95);
     backdrop-filter: blur(14px);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(16, 185, 129, 0.2);
+    border: 1px solid rgba(172, 145, 255, 0.35);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(172, 145, 255, 0.2);
     border-radius: 999px;
     padding: 8px 18px 8px 24px;
     display: flex;
@@ -1613,13 +1613,13 @@
   }
 
   .pill-sub-btn {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    background: linear-gradient(135deg, #8E6FFF 0%, #5e30ff 100%);
     color: #042f2e;
-    box-shadow: 0 0 14px rgba(16, 185, 129, 0.4);
+    box-shadow: 0 0 14px rgba(172, 145, 255, 0.4);
   }
 
   .pill-sub-btn:hover {
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
+    box-shadow: 0 0 20px rgba(172, 145, 255, 0.6);
   }
 
   .pill-gift-btn {
@@ -1645,9 +1645,9 @@
   }
 
   .gift-modal-card {
-    background: #0d1117;
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), 0 0 30px rgba(16, 185, 129, 0.2);
+    background: #0d0a21;
+    border: 1px solid rgba(172, 145, 255, 0.35);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), 0 0 30px rgba(172, 145, 255, 0.2);
     border-radius: 18px;
     width: 90%;
     max-width: 480px;
@@ -1664,7 +1664,7 @@
 
   .gift-modal-header p {
     font-size: 13.5px;
-    color: #94a3b8;
+    color: #babcd8;
     margin: 0 0 24px 0;
   }
 
@@ -1704,15 +1704,15 @@
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    color: #94a3b8;
+    color: #babcd8;
     transition: all 0.15s;
     font-size: 12px;
   }
 
   .gift-tier-opt.selected,
   .gift-cycle-opt.selected {
-    background: rgba(16, 185, 129, 0.12);
-    border-color: #10b981;
+    background: rgba(172, 145, 255, 0.12);
+    border-color: #8E6FFF;
     color: #ffffff;
   }
 
@@ -1722,7 +1722,7 @@
   }
 
   .gt-price {
-    color: #10b981;
+    color: #8E6FFF;
     font-weight: 700;
   }
 
@@ -1738,7 +1738,7 @@
   }
 
   .gift-text-input:focus {
-    border-color: #10b981;
+    border-color: #8E6FFF;
   }
 
   .gift-modal-actions {
@@ -1751,7 +1751,7 @@
   .btn-cancel {
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: #babcd8;
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
@@ -1759,7 +1759,7 @@
   }
 
   .btn-send-gift {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    background: linear-gradient(135deg, #8E6FFF 0%, #5e30ff 100%);
     color: #042f2e;
     font-size: 14px;
     font-weight: 800;
@@ -1777,10 +1777,10 @@
 
   .gift-success-box {
     padding: 24px;
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid #10b981;
+    background: rgba(172, 145, 255, 0.15);
+    border: 1px solid #8E6FFF;
     border-radius: 12px;
-    color: #a7f3d0;
+    color: #c4b5fd;
     font-size: 15px;
     font-weight: 700;
   }

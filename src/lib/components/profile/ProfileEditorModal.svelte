@@ -11,7 +11,7 @@
       'Gamer competitivo de CS2 & entusiasta de áudio de alta fidelidade no Loqui.'
   );
   let editNote = $state('');
-  let editBannerColor = $state(appState.currentUser.bannerColor || '#0a0d14');
+  let editBannerColor = $state(appState.currentUser.bannerColor || '#0d0a21');
   let editCustomStatus = $state(
     appState.currentUser.customStatus || 'Jogando CS2 com os guris 🎧'
   );
@@ -48,8 +48,8 @@
   ] as const;
 
   const presetColors = [
-    '#0a0d14',
-    '#064e3b',
+    '#0d0a21',
+    '#24113d',
     '#1e1b4b',
     '#311042',
     '#450a0a',
@@ -749,7 +749,7 @@
   }
 
   .editor-modal-container {
-    background: #0d1117;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 16px;
     width: 100%;
@@ -757,7 +757,7 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 20px rgba(16, 185, 129, 0.08);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 20px rgba(172, 145, 255, 0.08);
     outline: none;
   }
 
@@ -780,7 +780,7 @@
   .header-title {
     font-size: 1.15rem;
     font-weight: 800;
-    color: #f1f5f9;
+    color: #ededed;
     margin: 0;
     letter-spacing: -0.01em;
   }
@@ -788,9 +788,9 @@
   .header-tag {
     font-size: 0.72rem;
     font-weight: 600;
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(16, 185, 129, 0.25);
+    color: #8E6FFF;
+    background: rgba(172, 145, 255, 0.1);
+    border: 1px solid rgba(172, 145, 255, 0.25);
     padding: 2px 8px;
     border-radius: 6px;
   }
@@ -798,7 +798,7 @@
   .close-modal-btn {
     background: transparent;
     border: none;
-    color: #64748b;
+    color: #9999a7;
     font-size: 1rem;
     cursor: pointer;
     padding: 6px;
@@ -817,7 +817,7 @@
     grid-template-columns: 260px 320px 1fr;
     gap: 22px;
     padding: 22px 24px;
-    background: #0d1117;
+    background: #0d0a21;
   }
 
   /* COLUNA 1: CUSTOMIZAÇÃO */
@@ -840,7 +840,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #94a3b8;
+    color: #babcd8;
   }
 
   .avatar-row-clean {
@@ -853,7 +853,7 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    border: 2px solid #10b981;
+    border: 2px solid #8E6FFF;
     overflow: hidden;
     flex-shrink: 0;
   }
@@ -878,8 +878,8 @@
 
   .secondary-pill-btn:hover {
     background: rgba(255, 255, 255, 0.1);
-    color: #10b981;
-    border-color: #10b981;
+    color: #8E6FFF;
+    border-color: #8E6FFF;
   }
 
   .color-swatches-row {
@@ -903,8 +903,8 @@
   }
 
   .color-dot.active {
-    border-color: #10b981;
-    box-shadow: 0 0 8px #10b981;
+    border-color: #8E6FFF;
+    box-shadow: 0 0 8px #8E6FFF;
   }
 
   .color-picker-input {
@@ -924,9 +924,9 @@
   }
 
   .font-pill-btn {
-    background: #111822;
+    background: #130d33;
     border: 1px solid rgba(255, 255, 255, 0.06);
-    color: #94a3b8;
+    color: #babcd8;
     padding: 7px 8px;
     border-radius: 6px;
     font-size: 0.72rem;
@@ -942,9 +942,9 @@
   }
 
   .font-pill-btn.active {
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.12);
-    border-color: rgba(16, 185, 129, 0.35);
+    color: #8E6FFF;
+    background: rgba(172, 145, 255, 0.12);
+    border-color: rgba(172, 145, 255, 0.35);
   }
 
   .effects-row-clean {
@@ -956,7 +956,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    background: #111822;
+    background: #130d33;
     border: 1px solid rgba(255, 255, 255, 0.06);
     color: #cbd5e1;
     padding: 7px 12px;
@@ -969,8 +969,8 @@
   }
 
   .effect-pill-btn:hover {
-    border-color: #10b981;
-    color: #10b981;
+    border-color: #8E6FFF;
+    color: #8E6FFF;
   }
 
   /* COLUNA 2: PREVIEW DO PERFIL */
@@ -981,7 +981,7 @@
 
   .profile-card-clean {
     width: 100%;
-    background: #090d14;
+    background: #080023;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 12px;
     overflow: hidden;
@@ -1023,7 +1023,7 @@
     width: 60px;
     height: 60px;
     border-radius: 50%;
-    border: 3px solid #090d14;
+    border: 3px solid #080023;
     background: #111827;
     overflow: visible;
   }
@@ -1042,14 +1042,14 @@
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    background: #10b981;
-    border: 2px solid #090d14;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    border: 2px solid #080023;
   }
 
   .status-input-pill {
     display: flex;
     align-items: center;
-    background: #111822;
+    background: #130d33;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 18px;
     padding: 3px 8px;
@@ -1094,7 +1094,7 @@
   }
 
   .display-name-input:focus {
-    border-color: rgba(16, 185, 129, 0.4);
+    border-color: rgba(172, 145, 255, 0.4);
     background: rgba(255, 255, 255, 0.03);
   }
 
@@ -1107,14 +1107,14 @@
 
   .user-handle {
     font-size: 0.76rem;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .pro-chip {
     font-size: 0.65rem;
     font-weight: 700;
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.12);
+    color: #8E6FFF;
+    background: rgba(172, 145, 255, 0.12);
     padding: 1px 6px;
     border-radius: 4px;
   }
@@ -1129,7 +1129,7 @@
   .mini-badge {
     font-size: 0.66rem;
     font-weight: 600;
-    color: #94a3b8;
+    color: #babcd8;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.06);
     padding: 2px 6px;
@@ -1143,8 +1143,8 @@
   }
 
   .action-btn-primary {
-    background: #10b981;
-    color: #042f22;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ededed;
     font-size: 0.74rem;
     font-weight: 700;
     border: none;
@@ -1181,20 +1181,20 @@
     font-size: 0.68rem;
     font-weight: 700;
     text-transform: uppercase;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .ai-text-action {
     background: transparent;
     border: none;
-    color: #10b981;
+    color: #8E6FFF;
     font-size: 0.68rem;
     font-weight: 700;
     cursor: pointer;
   }
 
   .bio-textarea {
-    background: #111822;
+    background: #130d33;
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 6px;
     color: #cbd5e1;
@@ -1224,14 +1224,14 @@
   }
 
   .conn-text {
-    color: #f1f5f9;
+    color: #ededed;
     font-weight: 600;
     flex: 1;
   }
 
   .conn-tag {
     font-size: 0.65rem;
-    color: #64748b;
+    color: #9999a7;
   }
 
   /* COLUNA 3: HARDWARE & SETUP (DESPOLUÍDO) */
@@ -1255,7 +1255,7 @@
     border: none;
     font-size: 0.8rem;
     font-weight: 700;
-    color: #64748b;
+    color: #9999a7;
     cursor: pointer;
     padding: 4px 6px;
     position: relative;
@@ -1267,7 +1267,7 @@
   }
 
   .hw-tab-btn.active {
-    color: #10b981;
+    color: #8E6FFF;
   }
 
   .hw-tab-btn.active::after {
@@ -1277,13 +1277,13 @@
     left: 0;
     right: 0;
     height: 2px;
-    background: #10b981;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
   }
 
   /* CARD 1: IA NEURAL DE ÁUDIO LIMPO */
   .ai-shield-card {
     background: #0f151f;
-    border: 1px solid rgba(16, 185, 129, 0.25);
+    border: 1px solid rgba(172, 145, 255, 0.25);
     border-radius: 12px;
     padding: 14px 16px;
     display: flex;
@@ -1316,7 +1316,7 @@
 
   .shield-sub {
     font-size: 0.7rem;
-    color: #94a3b8;
+    color: #babcd8;
   }
 
   .shield-status-pill {
@@ -1325,15 +1325,15 @@
     gap: 6px;
     font-size: 0.68rem;
     font-weight: 700;
-    color: #64748b;
+    color: #9999a7;
     background: rgba(255, 255, 255, 0.04);
     padding: 3px 8px;
     border-radius: 6px;
   }
 
   .shield-status-pill.active {
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.12);
+    color: #8E6FFF;
+    background: rgba(172, 145, 255, 0.12);
   }
 
   .shield-dot {
@@ -1354,7 +1354,7 @@
   .wave-bar {
     width: 6px;
     border-radius: 3px;
-    background: #10b981;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
     transition: height 0.3s ease;
   }
 
@@ -1368,7 +1368,7 @@
 
   .shield-toggle-desc {
     font-size: 0.72rem;
-    color: #94a3b8;
+    color: #babcd8;
   }
 
   .clean-switch-btn {
@@ -1383,7 +1383,7 @@
   }
 
   .clean-switch-btn.checked {
-    background: #10b981;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
   }
 
   .switch-ball {
@@ -1403,7 +1403,7 @@
 
   /* CARD 2: SPECS DO SETUP */
   .hardware-specs-container {
-    background: #0d1219;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 12px;
     padding: 14px 16px;
@@ -1421,19 +1421,19 @@
   .specs-heading {
     font-size: 0.88rem;
     font-weight: 800;
-    color: #f1f5f9;
+    color: #ededed;
     margin: 0;
   }
 
   .specs-caption {
     font-size: 0.7rem;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .ai-clean-btn {
-    background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(16, 185, 129, 0.3);
-    color: #10b981;
+    background: rgba(172, 145, 255, 0.1);
+    border: 1px solid rgba(172, 145, 255, 0.3);
+    color: #8E6FFF;
     font-size: 0.72rem;
     font-weight: 700;
     padding: 5px 10px;
@@ -1443,14 +1443,14 @@
   }
 
   .ai-clean-btn:hover {
-    background: #10b981;
-    color: #042f22;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ededed;
   }
 
   .ai-quick-banner {
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid #10b981;
-    color: #6ee7b7;
+    background: rgba(172, 145, 255, 0.12);
+    border: 1px solid #8E6FFF;
+    color: #ddff6f;
     font-size: 0.72rem;
     padding: 6px 10px;
     border-radius: 6px;
@@ -1480,7 +1480,7 @@
   }
 
   .spec-name {
-    color: #94a3b8;
+    color: #babcd8;
     font-weight: 600;
   }
 
@@ -1491,22 +1491,22 @@
   }
 
   .spec-value {
-    color: #f1f5f9;
+    color: #ededed;
     font-weight: 700;
   }
 
   .spec-badge {
     font-size: 0.65rem;
     font-weight: 700;
-    color: #94a3b8;
+    color: #babcd8;
     background: rgba(255, 255, 255, 0.05);
     padding: 2px 6px;
     border-radius: 4px;
   }
 
   .spec-badge.emerald {
-    color: #10b981;
-    background: rgba(16, 185, 129, 0.12);
+    color: #8E6FFF;
+    background: rgba(172, 145, 255, 0.12);
   }
 
   /* JOGOS FAVORITOS */
@@ -1551,12 +1551,12 @@
 
   .game-rank {
     font-size: 0.68rem;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .game-hours {
     font-size: 0.72rem;
-    color: #94a3b8;
+    color: #babcd8;
     font-weight: 600;
   }
 
@@ -1572,7 +1572,7 @@
 
   .footer-note {
     font-size: 0.72rem;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .footer-buttons {
@@ -1583,7 +1583,7 @@
   .btn-cancel {
     background: transparent;
     border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #94a3b8;
+    color: #babcd8;
     padding: 7px 14px;
     border-radius: 6px;
     font-size: 0.76rem;
@@ -1598,8 +1598,8 @@
   }
 
   .btn-save {
-    background: #10b981;
-    color: #042f22;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ededed;
     border: none;
     padding: 7px 16px;
     border-radius: 6px;
@@ -1610,24 +1610,24 @@
   }
 
   .btn-save:hover {
-    background: #34d399;
+    background: #ac91ff;
   }
 
   .conn-chip.clickable {
     cursor: pointer;
     transition: all 0.2s ease;
-    border: 1px solid rgba(16, 185, 129, 0.2);
+    border: 1px solid rgba(172, 145, 255, 0.2);
   }
 
   .conn-chip.clickable:hover {
-    border-color: #10b981;
-    background: rgba(16, 185, 129, 0.1);
+    border-color: #8E6FFF;
+    background: rgba(172, 145, 255, 0.1);
     transform: translateY(-1px);
   }
 
   /* WEBRTC OPUS & TAURI DESKTOP CARD */
   .webrtc-tauri-card {
-    background: #0a0d14;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 12px;
     padding: 16px;
@@ -1647,19 +1647,19 @@
   .webrtc-title {
     font-size: 0.88rem;
     font-weight: 700;
-    color: #f1f5f9;
+    color: #ededed;
     margin: 0;
   }
 
   .webrtc-caption {
     font-size: 0.72rem;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .tauri-native-pill {
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.3);
-    color: #34d399;
+    background: rgba(172, 145, 255, 0.12);
+    border: 1px solid rgba(172, 145, 255, 0.3);
+    color: #ac91ff;
     font-size: 0.68rem;
     font-weight: 700;
     padding: 3px 8px;
@@ -1677,7 +1677,7 @@
   .sub-label {
     font-size: 0.72rem;
     font-weight: 600;
-    color: #94a3b8;
+    color: #babcd8;
   }
 
   .bitrate-pills-row {
@@ -1693,20 +1693,20 @@
     padding: 6px 10px;
     font-size: 0.72rem;
     font-weight: 700;
-    color: #94a3b8;
+    color: #babcd8;
     cursor: pointer;
     transition: all 0.2s;
   }
 
   .bitrate-pill:hover {
-    color: #f1f5f9;
+    color: #ededed;
     background: rgba(255, 255, 255, 0.06);
   }
 
   .bitrate-pill.active {
-    background: rgba(16, 185, 129, 0.15);
-    border-color: #10b981;
-    color: #34d399;
+    background: rgba(172, 145, 255, 0.15);
+    border-color: #8E6FFF;
+    color: #ac91ff;
   }
 
   .desktop-telemetry-grid {
@@ -1728,13 +1728,13 @@
   .tel-label {
     font-size: 0.68rem;
     font-weight: 600;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .tel-val {
     font-size: 0.88rem;
     font-weight: 800;
-    color: #f1f5f9;
+    color: #ededed;
   }
 
   .tel-val.highlight {
@@ -1742,7 +1742,7 @@
   }
 
   .tel-val.emerald {
-    color: #34d399;
+    color: #ac91ff;
   }
 
   .tel-sub {
@@ -1763,9 +1763,9 @@
   }
 
   .tel-action-btn.active {
-    background: rgba(16, 185, 129, 0.2);
-    border-color: #10b981;
-    color: #34d399;
+    background: rgba(172, 145, 255, 0.2);
+    border-color: #8E6FFF;
+    color: #ac91ff;
   }
 
   /* ABA ESTATÍSTICAS COMPETITIVAS */
@@ -1782,9 +1782,9 @@
   }
 
   .sync-toast-pill {
-    background: rgba(16, 185, 129, 0.2);
-    border: 1px solid #10b981;
-    color: #34d399;
+    background: rgba(172, 145, 255, 0.2);
+    border: 1px solid #8E6FFF;
+    color: #ac91ff;
     font-size: 0.72rem;
     font-weight: 700;
     padding: 4px 10px;
@@ -1793,7 +1793,7 @@
   }
 
   .game-platform-card {
-    background: #0a0d14;
+    background: #0d0a21;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 12px;
     padding: 16px;
@@ -1829,19 +1829,19 @@
   .platform-player-name {
     font-size: 0.95rem;
     font-weight: 800;
-    color: #f8fafc;
+    color: #ededed;
     margin: 0;
   }
 
   .platform-level-tag {
     font-size: 0.72rem;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .vac-clean-badge {
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.25);
-    color: #34d399;
+    background: rgba(172, 145, 255, 0.12);
+    border: 1px solid rgba(172, 145, 255, 0.25);
+    color: #ac91ff;
     font-size: 0.7rem;
     font-weight: 700;
     padding: 3px 8px;
@@ -1877,7 +1877,7 @@
   .premier-label {
     font-size: 0.65rem;
     font-weight: 800;
-    color: #94a3b8;
+    color: #babcd8;
     letter-spacing: 0.06em;
   }
 
@@ -1909,13 +1909,13 @@
 
   .mini-label {
     font-size: 0.68rem;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .mini-val {
     font-size: 0.86rem;
     font-weight: 800;
-    color: #f1f5f9;
+    color: #ededed;
   }
 
   .mini-val.highlight {
@@ -1923,7 +1923,7 @@
   }
 
   .mini-val.emerald {
-    color: #34d399;
+    color: #ac91ff;
   }
 
   .sync-input-row {
@@ -1933,24 +1933,24 @@
 
   .sync-text-field {
     flex: 1;
-    background: #06090e;
+    background: #0a0426;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 6px;
     padding: 6px 12px;
-    color: #f1f5f9;
+    color: #ededed;
     font-size: 0.75rem;
     outline: none;
     transition: border-color 0.2s;
   }
 
   .sync-text-field:focus {
-    border-color: #10b981;
+    border-color: #8E6FFF;
   }
 
   .sync-action-btn {
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #f1f5f9;
+    color: #ededed;
     font-size: 0.75rem;
     font-weight: 700;
     padding: 6px 14px;
@@ -1961,9 +1961,9 @@
   }
 
   .sync-action-btn:hover:not(:disabled) {
-    background: #10b981;
-    color: #042f22;
-    border-color: #10b981;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ededed;
+    border-color: #8E6FFF;
   }
 
   .sync-action-btn:disabled {
@@ -1973,17 +1973,17 @@
 
   /* ESTILOS DE TIPOGRAFIA */
   :global(.cyber-neon) {
-    color: #34d399 !important;
-    text-shadow: 0 0 10px rgba(52, 211, 153, 0.4);
+    color: #ac91ff !important;
+    text-shadow: 0 0 10px rgba(142, 111, 255, 0.4);
   }
   :global(.speed-gold) {
     color: #fbbf24 !important;
     text-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
   }
   :global(.emerald-pro) {
-    color: #10b981 !important;
+    color: #8E6FFF !important;
   }
   :global(.stealth-dark) {
-    color: #94a3b8 !important;
+    color: #babcd8 !important;
   }
 </style>

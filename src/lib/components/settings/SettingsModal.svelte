@@ -5389,7 +5389,7 @@
 
   .custom-range {
     width: 100%;
-    accent-color: #10b981;
+    accent-color: #8E6FFF;
     cursor: pointer;
   }
 
@@ -5413,7 +5413,7 @@
   .key-badge {
     background-color: #1e1f22;
     border: 1px solid #3f4147;
-    color: #10b981;
+    color: #8E6FFF;
     font-family: monospace;
     font-weight: 700;
     font-size: 14px;
@@ -5477,7 +5477,7 @@
   }
 
   .toggle-switch.active {
-    background-color: #10b981;
+    background-color: #8E6FFF;
   }
 
   .toggle-knob {
@@ -5504,7 +5504,7 @@
 
   .profile-banner {
     height: 100px;
-    background: linear-gradient(135deg, #10b981, #059669);
+    background: linear-gradient(135deg, #8E6FFF, #5e30ff);
   }
 
   .profile-body {
@@ -5606,8 +5606,8 @@
   }
 
   .links-counter-badge.speed {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(5, 150, 105, 0.1));
-    border-color: rgba(16, 185, 129, 0.4);
+    background: linear-gradient(135deg, rgba(172, 145, 255, 0.15), rgba(94, 48, 255, 0.1));
+    border-color: rgba(172, 145, 255, 0.4);
   }
 
   .counter-text {
@@ -5624,7 +5624,7 @@
   }
 
   .links-counter-badge.speed .plan-tag {
-    color: #34d399;
+    color: #ac91ff;
   }
 
   .links-list {
@@ -5795,8 +5795,8 @@
 
   /* Callout de Upgrade para Loqui Speed */
   .speed-upgrade-callout {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(5, 150, 105, 0.08));
-    border: 1px solid rgba(16, 185, 129, 0.35);
+    background: linear-gradient(135deg, rgba(172, 145, 255, 0.15), rgba(94, 48, 255, 0.08));
+    border: 1px solid rgba(172, 145, 255, 0.35);
     border-radius: 8px;
     padding: 14px 16px;
     display: flex;
@@ -5818,7 +5818,7 @@
   .callout-title {
     font-size: 14px;
     font-weight: 700;
-    color: #34d399;
+    color: #ac91ff;
     margin: 0 0 4px 0;
   }
 
@@ -5830,7 +5830,7 @@
   }
 
   .callout-cta-btn {
-    background: linear-gradient(135deg, #10b981, #059669);
+    background: linear-gradient(135deg, #8E6FFF, #5e30ff);
     color: #ffffff;
     border: none;
     padding: 9px 16px;
@@ -5846,15 +5846,15 @@
 
   .callout-cta-btn:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 4px 12px rgba(172, 145, 255, 0.3);
   }
 
   .speed-max-notice {
     font-size: 13px;
     font-weight: 600;
-    color: #34d399;
-    background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(16, 185, 129, 0.2);
+    color: #ac91ff;
+    background: rgba(172, 145, 255, 0.1);
+    border: 1px solid rgba(172, 145, 255, 0.2);
     padding: 10px 14px;
     border-radius: 6px;
     text-align: center;
@@ -5873,9 +5873,9 @@
   }
 
   .feedback-msg.success {
-    background: rgba(16, 185, 129, 0.15);
-    color: #34d399;
-    border: 1px solid rgba(16, 185, 129, 0.3);
+    background: rgba(172, 145, 255, 0.15);
+    color: #ac91ff;
+    border: 1px solid rgba(172, 145, 255, 0.3);
   }
 
   /* PERF STATS CARD */
@@ -5905,7 +5905,7 @@
   }
 
   .perf-metric.highlight .metric-num {
-    color: #10b981;
+    color: #8E6FFF;
   }
 
   .metric-label {
@@ -6087,7 +6087,7 @@
   }
 
   .calib-btn-emerald {
-    background-color: #10b981;
+    background-color: #8E6FFF;
     color: #000000;
     border: none;
     border-radius: 4px;
@@ -6097,12 +6097,12 @@
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
-    box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+    box-shadow: 0 0 10px rgba(172, 145, 255, 0.3);
   }
 
   .calib-btn-emerald:hover {
-    background-color: #34d399;
-    box-shadow: 0 0 16px rgba(16, 185, 129, 0.5);
+    background-color: #ac91ff;
+    box-shadow: 0 0 16px rgba(172, 145, 255, 0.5);
   }
 
   /* Equalizer de barrinhas da Imagem 4 */
@@ -6211,7 +6211,7 @@
 
   .sensitivity-meter-fill {
     height: 100%;
-    background-color: #10b981;
+    background-color: #8E6FFF;
     border-radius: 4px;
     transition: width 0.1s ease;
   }
@@ -8127,9 +8127,9 @@
   .speed-exclusive-badge {
     align-self: flex-start;
     margin-top: 6px;
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    color: #10b981;
+    background: rgba(172, 145, 255, 0.12);
+    border: 1px solid rgba(172, 145, 255, 0.35);
+    color: #8E6FFF;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: 0.08em;

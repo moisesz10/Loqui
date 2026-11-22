@@ -68,9 +68,9 @@
     min-width: 380px;
     max-width: 460px;
     background: linear-gradient(135deg, rgba(7, 8, 11, 0.96), rgba(15, 18, 24, 0.98));
-    border: 1px solid rgba(0, 245, 155, 0.45);
+    border: 1px solid rgba(142, 111, 255, 0.45);
     box-shadow:
-      0 0 35px rgba(0, 245, 155, 0.25),
+      0 0 35px rgba(142, 111, 255, 0.25),
       0 12px 30px rgba(0, 0, 0, 0.8);
     backdrop-filter: blur(16px);
     border-radius: 12px;
@@ -100,36 +100,36 @@
     position: absolute;
     width: 8px;
     height: 8px;
-    border-color: #00f59b;
+    border-color: #8E6FFF;
     pointer-events: none;
   }
 
   .top-left {
     top: 4px;
     left: 4px;
-    border-top: 2px solid #00f59b;
-    border-left: 2px solid #00f59b;
+    border-top: 2px solid #8E6FFF;
+    border-left: 2px solid #8E6FFF;
   }
 
   .top-right {
     top: 4px;
     right: 4px;
-    border-top: 2px solid #00f59b;
-    border-right: 2px solid #00f59b;
+    border-top: 2px solid #8E6FFF;
+    border-right: 2px solid #8E6FFF;
   }
 
   .bottom-left {
     bottom: 4px;
     left: 4px;
-    border-bottom: 2px solid #00f59b;
-    border-left: 2px solid #00f59b;
+    border-bottom: 2px solid #8E6FFF;
+    border-left: 2px solid #8E6FFF;
   }
 
   .bottom-right {
     bottom: 4px;
     right: 4px;
-    border-bottom: 2px solid #00f59b;
-    border-right: 2px solid #00f59b;
+    border-bottom: 2px solid #8E6FFF;
+    border-right: 2px solid #8E6FFF;
   }
 
   .toast-glow-radar {
@@ -138,7 +138,7 @@
     top: 0;
     width: 60px;
     height: 100%;
-    background: radial-gradient(circle at left, rgba(0, 245, 155, 0.25), transparent 70%);
+    background: radial-gradient(circle at left, rgba(142, 111, 255, 0.25), transparent 70%);
     pointer-events: none;
   }
 
@@ -153,18 +153,18 @@
   .icon-hexagon {
     width: 44px;
     height: 44px;
-    background: rgba(0, 245, 155, 0.1);
-    border: 1px solid rgba(0, 245, 155, 0.4);
+    background: rgba(142, 111, 255, 0.1);
+    border: 1px solid rgba(142, 111, 255, 0.4);
     border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 16px rgba(0, 245, 155, 0.3);
+    box-shadow: 0 0 16px rgba(142, 111, 255, 0.3);
   }
 
   .icon-emoji {
     font-size: 24px;
-    filter: drop-shadow(0 0 6px rgba(0, 245, 155, 0.5));
+    filter: drop-shadow(0 0 6px rgba(142, 111, 255, 0.5));
   }
 
   .tier-pill {
@@ -195,10 +195,10 @@
   }
 
   .tier-emerald {
-    background: rgba(0, 245, 155, 0.25);
-    color: #00f59b;
-    border: 1px solid #00f59b;
-    box-shadow: 0 0 10px rgba(0, 245, 155, 0.4);
+    background: rgba(142, 111, 255, 0.25);
+    color: #8E6FFF;
+    border: 1px solid #8E6FFF;
+    box-shadow: 0 0 10px rgba(142, 111, 255, 0.4);
   }
 
   .toast-body {
@@ -216,9 +216,9 @@
   .pulse-beacon {
     width: 6px;
     height: 6px;
-    background-color: #00f59b;
+    background-color: #8E6FFF;
     border-radius: 50%;
-    box-shadow: 0 0 8px #00f59b;
+    box-shadow: 0 0 8px #8E6FFF;
     animation: beaconPulse 1.5s infinite;
   }
 
@@ -231,7 +231,7 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px;
     font-weight: 700;
-    color: #00f59b;
+    color: #8E6FFF;
     letter-spacing: 0.08em;
   }
 
@@ -246,7 +246,7 @@
 
   .achievement-desc {
     font-size: 11px;
-    color: #94a3b8;
+    color: #babcd8;
     margin: 3px 0 0 0;
     line-height: 1.35;
   }
@@ -259,18 +259,18 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    background: rgba(0, 245, 155, 0.12);
-    border: 1px solid rgba(0, 245, 155, 0.35);
+    background: rgba(142, 111, 255, 0.12);
+    border: 1px solid rgba(142, 111, 255, 0.35);
     padding: 5px 9px;
     border-radius: 8px;
-    box-shadow: 0 0 12px rgba(0, 245, 155, 0.2);
+    box-shadow: 0 0 12px rgba(142, 111, 255, 0.2);
   }
 
   .reward-val {
     font-family: 'JetBrains Mono', monospace;
     font-size: 12px;
     font-weight: 800;
-    color: #00f59b;
+    color: #8E6FFF;
   }
 
   .reward-label {
@@ -281,7 +281,7 @@
   .toast-close-btn {
     background: transparent;
     border: none;
-    color: #64748b;
+    color: #9999a7;
     cursor: pointer;
     padding: 4px;
     font-size: 12px;

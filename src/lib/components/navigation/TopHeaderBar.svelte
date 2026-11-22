@@ -437,7 +437,7 @@
   .loqui-top-header {
     height: 70px;
     width: 100%;
-    background-color: #07080b;
+    background-color: #080023;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     display: flex;
     align-items: center;
@@ -471,18 +471,18 @@
   .brand-squircle {
     width: 44px;
     height: 44px;
-    background: #00f59b;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
     border-radius: 13px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 20px rgba(0, 245, 155, 0.45);
+    box-shadow: 0 0 20px rgba(142, 111, 255, 0.45);
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .top-brand-icon-btn:hover .brand-squircle {
     transform: scale(1.05);
-    box-shadow: 0 0 24px rgba(0, 245, 155, 0.7);
+    box-shadow: 0 0 24px rgba(142, 111, 255, 0.7);
   }
 
   /* Navegação Horizontal no Topo */
@@ -495,7 +495,7 @@
   .top-nav-link {
     background: transparent;
     border: none;
-    color: #94a3b8;
+    color: #babcd8;
     font-size: 14.5px;
     font-weight: 600;
     padding: 9px 15px;
@@ -514,10 +514,10 @@
   }
 
   .top-nav-link.active {
-    background: rgba(0, 245, 155, 0.12);
-    color: #00f59b;
-    border: 1px solid rgba(0, 245, 155, 0.3);
-    box-shadow: 0 0 12px rgba(0, 245, 155, 0.15);
+    background: rgba(142, 111, 255, 0.12);
+    color: #8E6FFF;
+    border: 1px solid rgba(142, 111, 255, 0.3);
+    box-shadow: 0 0 12px rgba(142, 111, 255, 0.15);
   }
 
   .speed-link {
@@ -525,15 +525,15 @@
   }
 
   .speed-link.active {
-    color: #00f59b;
+    color: #8E6FFF;
   }
 
   .speed-pill-tag {
     font-family: 'JetBrains Mono', monospace;
     font-size: 10px;
     font-weight: 900;
-    background: #00f59b;
-    color: #07080b;
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #080023;
     padding: 2px 7px;
     border-radius: 4px;
     letter-spacing: 0.05em;
@@ -543,8 +543,8 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
     font-weight: 800;
-    background: rgba(0, 245, 155, 0.15);
-    color: #00f59b;
+    background: rgba(142, 111, 255, 0.15);
+    color: #8E6FFF;
     padding: 2px 7px;
     border-radius: 999px;
   }
@@ -565,7 +565,7 @@
 
   .dropdown-chevron {
     font-size: 8px;
-    color: #64748b;
+    color: #9999a7;
     margin-left: 2px;
   }
 
@@ -581,10 +581,10 @@
     left: 0;
     z-index: 999;
     width: 250px;
-    background: #0b0d13;
-    border: 1px solid rgba(0, 245, 155, 0.35);
+    background: #0d0a21;
+    border: 1px solid rgba(142, 111, 255, 0.35);
     border-radius: 12px;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 24px rgba(0, 245, 155, 0.18);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 24px rgba(142, 111, 255, 0.18);
     padding: 10px;
     display: flex;
     flex-direction: column;
@@ -624,8 +624,8 @@
   }
 
   .menu-server-item.active {
-    background: rgba(0, 245, 155, 0.12);
-    border: 1px solid rgba(0, 245, 155, 0.3);
+    background: rgba(142, 111, 255, 0.12);
+    border: 1px solid rgba(142, 111, 255, 0.3);
   }
 
   .server-avatar-mini {
@@ -652,7 +652,7 @@
   .server-item-name {
     font-size: 13px;
     font-weight: 700;
-    color: #f1f5f9;
+    color: #ededed;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -660,7 +660,7 @@
 
   .server-item-chans {
     font-size: 10px;
-    color: #64748b;
+    color: #9999a7;
   }
 
   .menu-divider {
@@ -671,8 +671,8 @@
 
   .menu-add-server-btn {
     background: transparent;
-    border: 1px dashed rgba(0, 245, 155, 0.35);
-    color: #00f59b;
+    border: 1px dashed rgba(142, 111, 255, 0.35);
+    color: #8E6FFF;
     padding: 8px;
     border-radius: 8px;
     font-size: 12px;
@@ -683,8 +683,8 @@
   }
 
   .menu-add-server-btn:hover {
-    background: rgba(0, 245, 155, 0.12);
-    border-color: #00f59b;
+    background: rgba(142, 111, 255, 0.12);
+    border-color: #8E6FFF;
   }
 
   /* 2. CENTRO: BUSCA & SUB-ABAS */
@@ -711,14 +711,14 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    color: #94a3b8;
+    color: #babcd8;
     font-size: 13px;
     cursor: pointer;
     transition: all 0.15s ease;
   }
 
   .top-search-input-mock:hover {
-    border-color: rgba(0, 245, 155, 0.35);
+    border-color: rgba(142, 111, 255, 0.35);
     color: #e2e8f0;
     background: #151924;
   }
@@ -735,7 +735,7 @@
     background: rgba(255, 255, 255, 0.08);
     padding: 2px 5px;
     border-radius: 4px;
-    color: #64748b;
+    color: #9999a7;
   }
 
   /* Abas de Quests e Conquistas (Imagem 2) */
@@ -800,8 +800,8 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    background: rgba(0, 245, 155, 0.06);
-    border: 1px solid rgba(0, 245, 155, 0.2);
+    background: rgba(142, 111, 255, 0.06);
+    border: 1px solid rgba(142, 111, 255, 0.2);
     padding: 7px 14px;
     border-radius: 10px;
     font-family: 'JetBrains Mono', monospace;
@@ -812,9 +812,9 @@
   .perf-glow-dot {
     width: 8px;
     height: 8px;
-    background-color: #00f59b;
+    background-color: #8E6FFF;
     border-radius: 50%;
-    box-shadow: 0 0 10px #00f59b;
+    box-shadow: 0 0 10px #8E6FFF;
   }
 
   .perf-stats {
@@ -824,8 +824,8 @@
 
   .top-zip-pill {
     background: #11141c;
-    border: 1px solid rgba(0, 245, 155, 0.4);
-    box-shadow: 0 0 14px rgba(0, 245, 155, 0.15);
+    border: 1px solid rgba(142, 111, 255, 0.4);
+    box-shadow: 0 0 14px rgba(142, 111, 255, 0.15);
     border-radius: 20px;
     padding: 7px 16px;
     display: flex;
@@ -836,8 +836,8 @@
   }
 
   .top-zip-pill:hover {
-    border-color: #00f59b;
-    box-shadow: 0 0 20px rgba(0, 245, 155, 0.35);
+    border-color: #8E6FFF;
+    box-shadow: 0 0 20px rgba(142, 111, 255, 0.35);
     transform: scale(1.02);
   }
 
@@ -845,14 +845,14 @@
     font-family: 'JetBrains Mono', monospace;
     font-size: 13.5px;
     font-weight: 800;
-    color: #00f59b;
+    color: #8E6FFF;
   }
 
   .zip-tag {
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
     font-weight: 700;
-    color: #94a3b8;
+    color: #babcd8;
   }
 
   /* POD DE USUÁRIO NO TOPO ESQUERDO */
@@ -869,7 +869,7 @@
 
   .top-left-user-pod:hover {
     background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(0, 245, 155, 0.25);
+    border-color: rgba(142, 111, 255, 0.25);
   }
 
   .top-nav-cluster-separator {
@@ -919,13 +919,13 @@
     width: 11px;
     height: 11px;
     border-radius: 50%;
-    border: 2px solid #07080b;
+    border: 2px solid #080023;
   }
 
-  .user-status-dot.online { background-color: #10b981; }
+  .user-status-dot.online { background-color: #8E6FFF; }
   .user-status-dot.dnd { background-color: #ef4444; }
   .user-status-dot.idle { background-color: #f59e0b; }
-  .user-status-dot.offline { background-color: #64748b; }
+  .user-status-dot.offline { background-color: #9999a7; }
 
   .user-name-col {
     display: flex;
@@ -937,14 +937,14 @@
   .user-name-short {
     font-size: 14px;
     font-weight: 700;
-    color: #f1f5f9;
+    color: #ededed;
     letter-spacing: -0.01em;
   }
 
   .user-status-label {
     font-size: 11px;
     font-weight: 600;
-    color: #10b981;
+    color: #8E6FFF;
   }
 
   /* Controles Rápidos de Áudio (Mic, Fone) */
@@ -967,7 +967,7 @@
     border-radius: 50%;
     border: none;
     background: transparent;
-    color: #94a3b8;
+    color: #babcd8;
     cursor: pointer;
     transition: all 0.15s ease;
   }
@@ -997,7 +997,7 @@
     border-radius: 10px;
     border: 1px solid rgba(255, 255, 255, 0.08);
     background: rgba(255, 255, 255, 0.04);
-    color: #94a3b8;
+    color: #babcd8;
     cursor: pointer;
     transition: all 0.15s ease;
   }
@@ -1033,9 +1033,9 @@
     width: 90%;
     max-width: 580px;
     background: #11141c;
-    border: 1px solid rgba(0, 245, 155, 0.25);
+    border: 1px solid rgba(142, 111, 255, 0.25);
     border-radius: 12px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 245, 155, 0.15);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(142, 111, 255, 0.15);
     z-index: 9999;
     overflow: hidden;
     animation: qsFadeIn 0.15s ease-out;
@@ -1062,7 +1062,7 @@
   }
 
   .search-input-icon {
-    color: #00f59b;
+    color: #8E6FFF;
     flex-shrink: 0;
   }
 
@@ -1077,13 +1077,13 @@
   }
 
   .quick-search-field::placeholder {
-    color: #64748b;
+    color: #9999a7;
   }
 
   .quick-search-close {
     background: rgba(255, 255, 255, 0.08);
     border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #94a3b8;
+    color: #babcd8;
     font-size: 11px;
     font-weight: 700;
     padding: 3px 8px;
@@ -1103,7 +1103,7 @@
   .search-empty-state {
     padding: 24px;
     text-align: center;
-    color: #64748b;
+    color: #9999a7;
     font-size: 13px;
   }
 
@@ -1122,15 +1122,15 @@
   }
 
   .search-result-item:hover {
-    background: rgba(0, 245, 155, 0.1);
-    border-color: rgba(0, 245, 155, 0.25);
+    background: rgba(142, 111, 255, 0.1);
+    border-color: rgba(142, 111, 255, 0.25);
   }
 
   .result-icon {
     font-size: 16px;
     width: 24px;
     text-align: center;
-    color: #00f59b;
+    color: #8E6FFF;
   }
 
   .result-texts {
@@ -1141,18 +1141,18 @@
   }
 
   .result-title {
-    color: #f1f5f9;
+    color: #ededed;
     font-size: 14px;
     font-weight: 600;
   }
 
   .result-sub {
-    color: #64748b;
+    color: #9999a7;
     font-size: 12px;
   }
 
   .result-arrow {
-    color: #64748b;
+    color: #9999a7;
     font-size: 12px;
     font-weight: 600;
     opacity: 0;
@@ -1161,7 +1161,7 @@
 
   .search-result-item:hover .result-arrow {
     opacity: 1;
-    color: #00f59b;
+    color: #8E6FFF;
   }
 
   /* Responsividade para Viewports Compactos / Split-screen Gamer */
@@ -1223,7 +1223,7 @@
   .top-logout-icon-btn {
     background: transparent;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    color: #94a3b8;
+    color: #babcd8;
     border-radius: 8px;
     padding: 7px;
     display: flex;

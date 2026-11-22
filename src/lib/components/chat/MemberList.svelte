@@ -103,7 +103,7 @@
   }
 
   .status-indicator.online {
-    background-color: #10b981;
+    background-color: #8E6FFF;
   }
 
   .status-indicator.idle {
@@ -127,7 +127,7 @@
 
   .speaking-tag {
     font-size: 10px;
-    color: #10b981;
+    color: #8E6FFF;
     font-weight: 600;
   }
 
