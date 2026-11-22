@@ -956,6 +956,29 @@ class AppStateManager {
     soundService.playMessage();
   }
 
+  editCommunityTopic(
+    topicId: string,
+    updates: { title: string; content: string; tag?: string },
+  ): void {
+    const title = updates.title.trim();
+    const content = updates.content.trim();
+    const tag = updates.tag?.trim();
+    if (!title || !content) return;
+    this.communityTopics = this.communityTopics.map((t) =>
+      t.id === topicId ? { ...t, title, content, tag: tag || undefined } : t,
+    );
+    this.saveCommunityTopics();
+  }
+
+  deleteTopicReply(topicId: string, replyId: string): void {
+    this.communityTopics = this.communityTopics.map((t) =>
+      t.id === topicId
+        ? { ...t, replies: t.replies.filter((r) => r.id !== replyId) }
+        : t,
+    );
+    this.saveCommunityTopics();
+  }
+
   deleteCommunityTopic(topicId: string): void {
     this.communityTopics = this.communityTopics.filter((t) => t.id !== topicId);
     this.saveCommunityTopics();
