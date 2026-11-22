@@ -25,47 +25,46 @@
     tabindex="0"
     aria-label="Fechar modal de criar servidor"
   >
+    <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div
-      class="modal-card"
+      class="clean-modal-shell border_component"
       onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.stopPropagation()}
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-server-title"
       tabindex="-1"
     >
-      <header class="modal-header">
-        <h2 id="create-server-title">Criar Seu Servidor</h2>
+      <header class="pane-header">
+        <div>
+          <h2 id="create-server-title" class="pane-title">Criar Novo Servidor</h2>
+          <p class="pane-subtitle">
+            Reúna seus amigos com canais de texto e salas de voz de baixa latência.
+          </p>
+        </div>
         <button class="close-btn" onclick={() => appState.closeCreateServer()} aria-label="Fechar">
           ✕
         </button>
       </header>
 
-      <form onsubmit={handleSubmit}>
-        <div class="modal-body">
-          <p class="modal-desc">
-            Seu servidor é onde você e seus amigos se reúnem para jogar com canais de voz de alta
-            fidelidade e baixíssimo consumo.
-          </p>
-
-          <div class="field-group">
-            <label for="new-server-name" class="field-label">Nome do Servidor</label>
+      <form class="clean-form" onsubmit={handleSubmit} autocomplete="off">
+        <div class="field-group">
+          <label for="new-server-name" class="field-label">NOME DO SERVIDOR</label>
+          <div class="input-box">
             <input
               id="new-server-name"
               type="text"
-              placeholder="ex: Meu Squad de CS / LoL"
               bind:value={serverName}
-              class="text-input"
+              class="clean-input"
               required
             />
           </div>
         </div>
 
-        <footer class="modal-footer">
-          <button type="button" class="cancel-btn" onclick={() => appState.closeCreateServer()}>
-            Voltar
+        <footer class="footer-actions">
+          <button type="button" class="btn-ghost" onclick={() => appState.closeCreateServer()}>
+            Cancelar
           </button>
-          <button type="submit" class="submit-btn" disabled={!serverName.trim()}>
+          <button type="submit" class="btn-primary-orchid" disabled={!serverName.trim()}>
             Criar Servidor
           </button>
         </footer>
@@ -78,140 +77,170 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background-color: rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(4px);
+    background: rgba(5, 0, 18, 0.78);
+    backdrop-filter: blur(10px);
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1000;
+    z-index: 1500;
+    padding: 24px;
   }
 
-  .modal-card {
-    width: 440px;
-    background-color: #1a1c23;
-    border: 1px solid #2e3340;
-    border-radius: 12px;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  .border_component {
+    position: relative;
+  }
+
+  .border_component::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      180deg,
+      rgba(172, 145, 255, 0.32) 0%,
+      rgba(172, 145, 255, 0.08) 100%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  .clean-modal-shell {
+    width: 100%;
+    max-width: 440px;
+    background: #0d0a21;
+    border-radius: 20px;
+    padding: 30px 32px;
+    box-shadow:
+      0 32px 80px rgba(0, 0, 0, 0.8),
+      0 0 60px rgba(94, 48, 255, 0.14);
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    gap: 22px;
   }
 
-  .modal-header {
-    padding: 16px 20px;
+  .pane-header {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    border-bottom: 1px solid #282d38;
-  }
-
-  .modal-header h2 {
-    font-size: 16px;
-    font-weight: 700;
-    color: #f3f4f6;
-    margin: 0;
-  }
-
-  .close-btn {
-    background: transparent;
-    border: none;
-    color: #9ca3af;
-    font-size: 18px;
-    cursor: pointer;
-    padding: 4px;
-    border-radius: 4px;
-  }
-
-  .close-btn:hover {
-    color: #ffffff;
-    background-color: #2b303c;
-  }
-
-  .modal-body {
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
     gap: 16px;
   }
 
-  .modal-desc {
-    font-size: 13px;
-    color: #9ca3af;
-    line-height: 1.4;
+  .pane-title {
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: #ededed;
+    letter-spacing: -0.025em;
+    margin: 0 0 4px;
+  }
+
+  .pane-subtitle {
+    font-size: 0.85rem;
+    color: #9999a7;
     margin: 0;
+    line-height: 1.4;
+  }
+
+  .close-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid rgba(172, 145, 255, 0.18);
+    background: rgba(237, 237, 237, 0.04);
+    color: #babcd8;
+    font-size: 0.9rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .clean-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
   }
 
   .field-group {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 7px;
   }
 
   .field-label {
-    font-size: 12px;
+    font-family: 'Inconsolata', monospace;
+    font-size: 0.74rem;
     font-weight: 700;
-    color: #9ca3af;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    color: #babcd8;
+    letter-spacing: 0.06em;
   }
 
-  .text-input {
+  .input-box {
+    display: flex;
+    align-items: center;
+    background: rgba(237, 237, 237, 0.06);
+    border: 1px solid rgba(172, 145, 255, 0.18);
+    border-radius: 10px;
+    padding: 0 14px;
+    height: 44px;
+  }
+
+  .input-box:focus-within {
+    border-color: #ac91ff;
+    box-shadow: 0 0 0 3px rgba(142, 111, 255, 0.18);
+  }
+
+  .clean-input {
     width: 100%;
-    background-color: #22252e;
-    border: 1px solid #2f3442;
-    border-radius: 8px;
-    padding: 10px 12px;
-    color: #f3f4f6;
-    font-size: 14px;
+    background: transparent;
+    border: none;
     outline: none;
-    box-sizing: border-box;
+    color: #ededed;
+    font-size: 0.9rem;
+    font-family: inherit;
   }
 
-  .text-input:focus {
-    border-color: #8E6FFF;
-  }
-
-  .modal-footer {
-    padding: 12px 20px;
-    background-color: #16181e;
-    border-top: 1px solid #282d38;
+  .footer-actions {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(172, 145, 255, 0.12);
   }
 
-  .cancel-btn {
+  .btn-ghost {
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 999px;
     background: transparent;
-    border: none;
-    color: #d1d5db;
-    font-size: 13px;
-    font-weight: 500;
-    padding: 8px 14px;
-    cursor: pointer;
-    border-radius: 6px;
-  }
-
-  .cancel-btn:hover {
-    text-decoration: underline;
-  }
-
-  .submit-btn {
-    background-color: #8E6FFF;
-    color: #ffffff;
-    border: none;
-    font-size: 13px;
+    border: 1px solid rgba(172, 145, 255, 0.22);
+    color: #babcd8;
+    font-size: 0.84rem;
     font-weight: 600;
-    padding: 8px 18px;
-    border-radius: 6px;
     cursor: pointer;
-    transition: background-color 0.15s;
   }
 
-  .submit-btn:hover:not(:disabled) {
-    background-color: #5e30ff;
+  .btn-primary-orchid {
+    height: 40px;
+    padding: 0 22px;
+    border-radius: 999px;
+    border: 1px solid rgba(172, 145, 255, 0.45);
+    background-image: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ededed;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(94, 48, 255, 0.35);
   }
 
-  .submit-btn:disabled {
+  .btn-primary-orchid:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }

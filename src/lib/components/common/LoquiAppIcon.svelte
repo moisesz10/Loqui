@@ -13,13 +13,6 @@
   let { icon, size = 68, isSelected = false, onselect }: Props = $props();
 
   function handleClick() {
-    if (!appState.currentUser.isSpeedSubscriber) {
-      alert(
-        '🎨 Ícones personalizados de aplicativo são exclusivos para assinantes do Loqui Speed ou Speed Pro! Assine para desbloquear todos os 21 temas de ícones.',
-      );
-      appState.setHomeTab('speed');
-      return;
-    }
     appState.setAppIcon(icon.id);
     if (onselect) {
       onselect(icon.id);
