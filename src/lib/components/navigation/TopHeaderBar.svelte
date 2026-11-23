@@ -123,20 +123,6 @@
         <span>Mensagens Diretas</span>
       </button>
 
-      <!-- 🏆 Conquistas -->
-      <button
-        type="button"
-        class="top-nav-link"
-        class:active={appState.activeServerId === 'home' && appState.homeTab === 'quests'}
-        onclick={() => appState.selectHome('quests')}
-      >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="8" r="7" />
-          <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
-        </svg>
-        <span>Conquistas</span>
-      </button>
-
       <!-- 💬 Comunidade (Aba Independente de Canais) -->
       <button
         type="button"
