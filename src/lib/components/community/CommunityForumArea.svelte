@@ -3,7 +3,6 @@
   import type { CommunityTopic } from '../../domain/models/community-topic';
 
   let searchQuery = $state('');
-  let activeTagFilter = $state<string | null>(null);
 
   let isComposerOpen = $state(false);
   let newTitle = $state('');
@@ -20,32 +19,16 @@
   let editTag = $state('');
   let editContent = $state('');
 
-  // Tags dinâmicas criadas pelos próprios usuários
-  let communityTags = $derived.by(() => {
-    const counts = new Map<string, number>();
-    for (const t of appState.communityTopics) {
-      if (t.tag) {
-        const clean = t.tag.trim();
-        if (clean) counts.set(clean, (counts.get(clean) || 0) + 1);
-      }
-    }
-    return Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .map(([tag, count]) => ({ tag, count }));
-  });
-
   let filteredTopics = $derived.by(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = appState.communityTopics
-      .filter((t) => (!activeTagFilter ? true : t.tag?.toLowerCase() === activeTagFilter.toLowerCase()))
-      .filter((t) =>
-        !q
-          ? true
-          : t.title.toLowerCase().includes(q) ||
-            t.content.toLowerCase().includes(q) ||
-            (t.tag && t.tag.toLowerCase().includes(q)) ||
-            t.author.displayName.toLowerCase().includes(q)
-      );
+    const list = appState.communityTopics.filter((t) =>
+      !q
+        ? true
+        : t.title.toLowerCase().includes(q) ||
+          t.content.toLowerCase().includes(q) ||
+          (t.tag && t.tag.toLowerCase().includes(q)) ||
+          t.author.displayName.toLowerCase().includes(q)
+    );
 
     return [...list].sort((a, b) => {
       if (a.pinned && !b.pinned) return -1;
@@ -447,9 +430,9 @@
       </div>
     {:else}
       <!-- ================================================================
-           LISTAGEM DE TÓPICOS (2 COLUNAS — FEED + PAINEL LATERAL)
+           LISTAGEM DE TÓPICOS (LARGURA TOTAL)
            ================================================================ -->
-      <div class="community-grid">
+      <div class="community-feed-full">
         <div class="main-column">
           <!-- Formulário de Novo Tópico -->
           {#if isComposerOpen}
@@ -527,20 +510,6 @@
             </div>
           </div>
 
-          {#if activeTagFilter}
-            <div class="active-filter-bar">
-              <span>Filtrando por assunto:</span>
-              <span class="tag-pill compact">{activeTagFilter}</span>
-              <button
-                type="button"
-                class="clear-filter-btn"
-                onclick={() => (activeTagFilter = null)}
-              >
-                Limpar filtro
-              </button>
-            </div>
-          {/if}
-
           <!-- Feed de Tópicos -->
           {#if filteredTopics.length === 0}
             <div class="empty-feed-card">
@@ -550,16 +519,16 @@
                 </svg>
               </div>
               <h4>
-                {searchQuery || activeTagFilter
+                {searchQuery
                   ? 'Nenhum tópico encontrado'
                   : 'A comunidade está pronta para começar'}
               </h4>
               <p>
-                {searchQuery || activeTagFilter
-                  ? 'Tente ajustar sua busca ou limpar o filtro para ver todos os tópicos.'
+                {searchQuery
+                  ? 'Tente ajustar sua busca para ver todos os tópicos.'
                   : 'Crie o primeiro tópico para abrir uma conversa com outros usuários.'}
               </p>
-              {#if !isComposerOpen && !searchQuery && !activeTagFilter}
+              {#if !isComposerOpen && !searchQuery}
                 <button
                   type="button"
                   class="primary-cta-btn"
@@ -624,35 +593,6 @@
             </div>
           {/if}
         </div>
-
-        <!-- Coluna Lateral Direita: Assuntos da Comunidade -->
-        <aside class="side-column">
-          <div class="side-card">
-            <h4 class="side-card-title">ASSUNTOS CRIADOS</h4>
-            {#if communityTags.length === 0}
-              <p class="side-empty-note">
-                Os assuntos adicionados pelos usuários nos tópicos aparecerão aqui automaticamente.
-              </p>
-            {:else}
-              <div class="tags-cloud">
-                {#each communityTags as item (item.tag)}
-                  <button
-                    type="button"
-                    class="tag-filter-btn"
-                    class:active={activeTagFilter?.toLowerCase() === item.tag.toLowerCase()}
-                    onclick={() =>
-                      (activeTagFilter =
-                        activeTagFilter?.toLowerCase() === item.tag.toLowerCase() ? null : item.tag)
-                    }
-                  >
-                    <span>{item.tag}</span>
-                    <span class="tag-count">{item.count}</span>
-                  </button>
-                {/each}
-              </div>
-            {/if}
-          </div>
-        </aside>
       </div>
     {/if}
   </div>
@@ -810,6 +750,10 @@
     width: 100%;
   }
 
+  .community-feed-full {
+    width: 100%;
+  }
+
   .community-grid {
     width: 100%;
     max-width: none;
@@ -855,46 +799,6 @@
     margin: 0;
   }
 
-  .side-empty-note {
-    font-size: 12.5px;
-    line-height: 1.5;
-    color: var(--text-muted, #9999a7);
-    margin: 0;
-  }
-
-  .tags-cloud {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .tag-filter-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 5px 10px;
-    border-radius: 8px;
-    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.18));
-    background: var(--bg-input, rgba(237, 237, 237, 0.04));
-    color: var(--text-secondary, #babcd8);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  .tag-filter-btn:hover,
-  .tag-filter-btn.active {
-    background: rgba(142, 111, 255, 0.16);
-    border-color: #8e6fff;
-    color: var(--text-primary, #ffffff);
-  }
-
-  .tag-count {
-    font-size: 11px;
-    opacity: 0.7;
-  }
-
   /* Controles do Feed */
   .feed-controls {
     display: flex;
@@ -934,23 +838,6 @@
 
   .search-field:focus {
     border-color: #8e6fff;
-  }
-
-  .active-filter-bar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    color: var(--text-muted, #9999a7);
-  }
-
-  .clear-filter-btn {
-    background: transparent;
-    border: none;
-    color: #ac91ff;
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
   }
 
   /* Composer de Novo Tópico / Edição */
@@ -1612,7 +1499,11 @@
 
   /* Responsividade */
   @media (max-width: 980px) {
-    .community-grid {
+    .community-feed-full {
+    width: 100%;
+  }
+
+  .community-grid {
       grid-template-columns: 1fr;
     }
 
