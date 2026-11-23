@@ -3,7 +3,6 @@
   import type { CommunityTopic } from '../../domain/models/community-topic';
 
   let searchQuery = $state('');
-  let sortBy = $state<'recent' | 'popular' | 'discussed'>('recent');
   let activeTagFilter = $state<string | null>(null);
 
   let isComposerOpen = $state(false);
@@ -35,10 +34,6 @@
       .map(([tag, count]) => ({ tag, count }));
   });
 
-  let totalRepliesCount = $derived(
-    appState.communityTopics.reduce((sum, t) => sum + t.replies.length, 0)
-  );
-
   let filteredTopics = $derived.by(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = appState.communityTopics
@@ -55,9 +50,7 @@
     return [...list].sort((a, b) => {
       if (a.pinned && !b.pinned) return -1;
       if (!a.pinned && b.pinned) return 1;
-      if (sortBy === 'popular') return b.upvotes.length - a.upvotes.length;
-      if (sortBy === 'discussed') return b.replies.length - a.replies.length;
-      return 0; // recent: already stored newest-first
+      return 0;
     });
   });
 
@@ -518,7 +511,7 @@
             </form>
           {/if}
 
-          <!-- Barra de Busca & Ordenação -->
+          <!-- Barra de Busca -->
           <div class="feed-controls">
             <div class="search-input-wrap">
               <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -531,33 +524,6 @@
                 placeholder="Buscar tópicos, assuntos ou autores..."
                 bind:value={searchQuery}
               />
-            </div>
-
-            <div class="sort-segmented" role="tablist" aria-label="Ordenar tópicos">
-              <button
-                type="button"
-                class="sort-btn"
-                class:active={sortBy === 'recent'}
-                onclick={() => (sortBy = 'recent')}
-              >
-                Recentes
-              </button>
-              <button
-                type="button"
-                class="sort-btn"
-                class:active={sortBy === 'popular'}
-                onclick={() => (sortBy = 'popular')}
-              >
-                Mais curtidos
-              </button>
-              <button
-                type="button"
-                class="sort-btn"
-                class:active={sortBy === 'discussed'}
-                onclick={() => (sortBy = 'discussed')}
-              >
-                Mais comentados
-              </button>
             </div>
           </div>
 
@@ -659,22 +625,8 @@
           {/if}
         </div>
 
-        <!-- Coluna Lateral Direita: Resumo & Assuntos da Comunidade -->
+        <!-- Coluna Lateral Direita: Assuntos da Comunidade -->
         <aside class="side-column">
-          <div class="side-card">
-            <h4 class="side-card-title">VISÃO GERAL</h4>
-            <div class="stats-grid">
-              <div class="stat-tile">
-                <span class="stat-number">{appState.communityTopics.length}</span>
-                <span class="stat-label">{appState.communityTopics.length === 1 ? 'Tópico' : 'Tópicos'}</span>
-              </div>
-              <div class="stat-tile">
-                <span class="stat-number">{totalRepliesCount}</span>
-                <span class="stat-label">{totalRepliesCount === 1 ? 'Resposta' : 'Respostas'}</span>
-              </div>
-            </div>
-          </div>
-
           <div class="side-card">
             <h4 class="side-card-title">ASSUNTOS CRIADOS</h4>
             {#if communityTags.length === 0}
@@ -903,34 +855,6 @@
     margin: 0;
   }
 
-  .stats-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-
-  .stat-tile {
-    background: var(--bg-input, rgba(237, 237, 237, 0.04));
-    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.12));
-    border-radius: 10px;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .stat-number {
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--text-primary, #ededed);
-    letter-spacing: -0.02em;
-  }
-
-  .stat-label {
-    font-size: 12px;
-    color: var(--text-muted, #9999a7);
-  }
-
   .side-empty-note {
     font-size: 12.5px;
     line-height: 1.5;
@@ -1010,33 +934,6 @@
 
   .search-field:focus {
     border-color: #8e6fff;
-  }
-
-  .sort-segmented {
-    display: inline-flex;
-    padding: 3px;
-    border-radius: 10px;
-    background: var(--bg-card, #0d0a21);
-    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.16));
-    gap: 2px;
-  }
-
-  .sort-btn {
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 7px;
-    border: none;
-    background: transparent;
-    color: var(--text-secondary, #babcd8);
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  .sort-btn.active {
-    background: rgba(142, 111, 255, 0.18);
-    color: var(--text-primary, #ffffff);
   }
 
   .active-filter-bar {
