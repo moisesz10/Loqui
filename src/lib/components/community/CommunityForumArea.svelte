@@ -3,7 +3,6 @@
   import type { CommunityTopic } from '../../domain/models/community-topic';
 
   let searchQuery = $state('');
-
   let isComposerOpen = $state(false);
   let newTitle = $state('');
   let newTag = $state('');
@@ -107,7 +106,7 @@
   }
 
   function handleReplyKeydown(e: KeyboardEvent) {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       if (selectedTopicId && replyText.trim()) {
         appState.addTopicReply(selectedTopicId, replyText);
@@ -140,10 +139,10 @@
             isEditingTopic = false;
           }}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <polyline points="15 18 9 12 15 6" />
           </svg>
-          <span>Comunidade</span>
+          <span>Todos os tópicos</span>
         </button>
         <span class="breadcrumb-sep">/</span>
         <span class="breadcrumb-current">{selectedTopic.title}</span>
@@ -185,99 +184,149 @@
     </div>
   </header>
 
-  <div class="community-scroll">
-    {#if selectedTopic}
-      <!-- ================================================================
-           VISUALIZAÇÃO DE TÓPICO ABERTO (2 COLUNAS — ESTILO EDITORIAL)
-           ================================================================ -->
-      <div class="community-grid detail-grid">
-        <div class="main-column">
-          <article class="topic-article-card">
-            {#if isEditingTopic}
-              <form class="edit-topic-form" onsubmit={saveEditTopic}>
-                <div class="edit-form-header">
-                  <h4>Editar Tópico</h4>
-                </div>
-                <div class="composer-row">
-                  <div class="field-wrap">
-                    <label for="edit-topic-title" class="field-label">Título</label>
-                    <input
-                      id="edit-topic-title"
-                      type="text"
-                      class="clean-field"
-                      bind:value={editTitle}
-                      required
-                    />
-                  </div>
-                  <div class="field-wrap">
-                    <label for="edit-topic-tag" class="field-label">Assunto (opcional)</label>
-                    <input
-                      id="edit-topic-tag"
-                      type="text"
-                      class="clean-field"
-                      bind:value={editTag}
-                    />
-                  </div>
+  {#if selectedTopic}
+    <!-- ================================================================
+         OPÇÃO 2: SPLIT-PANE ESTILO DISCORD FORUM / SLACK THREADS
+         Esquerda: Lista rápida de tópicos | Direita: Discussão + Rodapé fixo
+         ================================================================ -->
+    <div class="split-workspace">
+      <!-- Lista Lateral de Tópicos (Troca com 1 clique) -->
+      <aside class="topics-rail" aria-label="Lista de tópicos da comunidade">
+        <div class="rail-search-bar">
+          <svg class="rail-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="text"
+            class="rail-search-input"
+            placeholder="Filtrar tópicos..."
+            bind:value={searchQuery}
+          />
+        </div>
+
+        <div class="rail-list">
+          {#each filteredTopics as topic (topic.id)}
+            <button
+              type="button"
+              class="rail-topic-item"
+              class:active={topic.id === selectedTopic.id}
+              onclick={() => {
+                selectedTopicId = topic.id;
+                isEditingTopic = false;
+              }}
+            >
+              <div class="rail-item-top">
+                <span class="rail-item-title">{topic.title}</span>
+                {#if topic.tag}
+                  <span class="rail-item-tag">{topic.tag}</span>
+                {/if}
+              </div>
+              <p class="rail-item-preview">{topic.content}</p>
+              <div class="rail-item-meta">
+                <span>{topic.author.displayName}</span>
+                <span class="rail-item-counts">
+                  ▲ {topic.upvotes.length} · 💬 {topic.replies.length}
+                </span>
+              </div>
+            </button>
+          {/each}
+        </div>
+      </aside>
+
+      <!-- Painel Principal da Thread Aberta -->
+      <section class="thread-pane">
+        <div class="thread-scroll">
+          {#if isEditingTopic}
+            <form class="edit-topic-panel" onsubmit={saveEditTopic}>
+              <h4 class="edit-heading">Editar Tópico</h4>
+              <div class="composer-row">
+                <div class="field-wrap">
+                  <label for="edit-topic-title" class="field-label">Título</label>
+                  <input
+                    id="edit-topic-title"
+                    type="text"
+                    class="clean-field"
+                    bind:value={editTitle}
+                    required
+                  />
                 </div>
                 <div class="field-wrap">
-                  <label for="edit-topic-content" class="field-label">Conteúdo</label>
-                  <textarea
-                    id="edit-topic-content"
-                    class="clean-textarea"
-                    rows="5"
-                    bind:value={editContent}
-                    required
-                  ></textarea>
+                  <label for="edit-topic-tag" class="field-label">Assunto (opcional)</label>
+                  <input
+                    id="edit-topic-tag"
+                    type="text"
+                    class="clean-field"
+                    bind:value={editTag}
+                  />
                 </div>
-                <div class="composer-footer">
-                  <button type="button" class="btn-secondary" onclick={() => (isEditingTopic = false)}>
-                    Cancelar
-                  </button>
-                  <button type="submit" class="primary-cta-btn">Salvar alterações</button>
-                </div>
-              </form>
-            {:else}
-              <div class="article-header">
-                <div class="article-badges">
-                  {#if selectedTopic.tag}
-                    <span class="tag-pill">{selectedTopic.tag}</span>
-                  {/if}
-                  {#if selectedTopic.pinned}
-                    <span class="status-pill">Fixado</span>
-                  {/if}
-                </div>
+              </div>
+              <div class="field-wrap">
+                <label for="edit-topic-content" class="field-label">Conteúdo</label>
+                <textarea
+                  id="edit-topic-content"
+                  class="clean-textarea"
+                  rows="5"
+                  bind:value={editContent}
+                  required
+                ></textarea>
+              </div>
+              <div class="composer-footer">
+                <button type="button" class="btn-secondary" onclick={() => (isEditingTopic = false)}>
+                  Cancelar
+                </button>
+                <button type="submit" class="primary-cta-btn">Salvar alterações</button>
+              </div>
+            </form>
+          {:else}
+            <!-- Post Principal (Limpo, sem excesso de bordas) -->
+            <article class="thread-op">
+              <div class="op-title-row">
+                <h1 class="op-title">{selectedTopic.title}</h1>
+                {#if selectedTopic.tag}
+                  <span class="tag-pill">{selectedTopic.tag}</span>
+                {/if}
+              </div>
 
-                <h1 class="article-title">{selectedTopic.title}</h1>
-
-                <div class="article-author-bar">
+              <div class="op-meta-strip">
+                <div class="op-author">
                   <img
                     src={selectedTopic.author.avatarUrl}
                     alt={selectedTopic.author.displayName}
-                    class="article-avatar"
+                    class="op-avatar"
                   />
-                  <div class="article-author-meta">
-                    <div class="author-line">
-                      <span class="author-display">{selectedTopic.author.displayName}</span>
-                      <span class="author-handle">@{selectedTopic.author.username}</span>
-                    </div>
-                    <span class="author-timestamp">Publicado {selectedTopic.createdAt.toLowerCase()}</span>
+                  <span class="op-author-name">{selectedTopic.author.displayName}</span>
+                  <span class="op-author-handle">@{selectedTopic.author.username}</span>
+                  <span class="meta-dot">•</span>
+                  <span class="op-time">{selectedTopic.createdAt}</span>
+                </div>
+
+                <!-- Avatares empilhados dos participantes -->
+                <div class="participants-stack" title="{formatCount(topicParticipants.length, 'participante', 'participantes')}">
+                  <div class="avatar-group">
+                    {#each topicParticipants.slice(0, 4) as person (person.id)}
+                      <img src={person.avatar} alt={person.name} class="stack-avatar" />
+                    {/each}
                   </div>
+                  <span class="stack-label">
+                    {formatCount(topicParticipants.length, 'participante', 'participantes')}
+                  </span>
                 </div>
               </div>
 
-              <div class="article-body">
+              <div class="op-body">
                 <p>{selectedTopic.content}</p>
               </div>
 
-              <footer class="article-toolbar">
+              <div class="op-actions-row">
                 <div class="toolbar-left">
                   <button
                     type="button"
-                    class="action-pill vote-action"
+                    class="action-pill"
                     class:active={selectedTopic.upvotes.includes(appState.currentUser.id)}
                     onclick={() => appState.toggleTopicUpvote(selectedTopic.id)}
                   >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
                       <polyline points="18 15 12 9 6 15" />
                     </svg>
                     <span>{selectedTopic.upvotes.includes(appState.currentUser.id) ? 'Curtido' : 'Curtir'}</span>
@@ -293,7 +342,7 @@
                       <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                       <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                     </svg>
-                    <span>{copiedTopicId === selectedTopic.id ? 'Link copiado' : 'Compartilhar'}</span>
+                    <span>{copiedTopicId === selectedTopic.id ? 'Copiado' : 'Compartilhar'}</span>
                   </button>
                 </div>
 
@@ -303,7 +352,6 @@
                       type="button"
                       class="subtle-icon-action"
                       onclick={() => startEditTopic(selectedTopic)}
-                      title="Editar tópico"
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
@@ -317,51 +365,42 @@
                       class="subtle-icon-action danger"
                       onclick={() => {
                         appState.deleteCommunityTopic(selectedTopic.id);
-                        selectedTopicId = null;
+                        selectedTopicId = appState.communityTopics[0]?.id || null;
                       }}
-                      title="Excluir tópico"
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <polyline points="3 6 5 6 21 6" />
                         <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                        <path d="M10 11v6M14 11v6" />
                       </svg>
                       <span>Excluir</span>
                     </button>
                   </div>
                 {/if}
-              </footer>
-            {/if}
-          </article>
+              </div>
+            </article>
 
-          <!-- Seção de Respostas (Thread Timeline) -->
-          <section class="discussion-section">
-            <div class="discussion-header">
-              <h3>{formatCount(selectedTopic.replies.length, 'Resposta', 'Respostas')}</h3>
+            <!-- Divisória de Respostas -->
+            <div class="replies-divider">
+              <span>{formatCount(selectedTopic.replies.length, 'resposta', 'respostas')}</span>
             </div>
 
+            <!-- Lista de Respostas -->
             {#if selectedTopic.replies.length === 0}
-              <div class="empty-discussion-box">
-                <p>Ainda não há respostas neste tópico. Seja o primeiro a contribuir com a discussão.</p>
-              </div>
+              <p class="quiet-empty-replies">
+                Nenhuma resposta ainda. Escreva abaixo para iniciar a discussão.
+              </p>
             {:else}
-              <div class="thread-list">
+              <div class="replies-stream">
                 {#each selectedTopic.replies as reply (reply.id)}
-                  <div class="thread-item">
-                    <div class="thread-rail">
-                      <img src={reply.author.avatarUrl} alt={reply.author.displayName} class="thread-avatar" />
-                      <div class="thread-line"></div>
-                    </div>
-
-                    <div class="thread-card">
-                      <div class="thread-card-header">
-                        <div class="thread-author-info">
-                          <span class="thread-author-name">{reply.author.displayName}</span>
-                          {#if reply.author.id === selectedTopic.author.id}
-                            <span class="op-badge">Autor</span>
-                          {/if}
-                          <span class="thread-time">• {reply.createdAt}</span>
-                        </div>
+                  <div class="reply-row">
+                    <img src={reply.author.avatarUrl} alt={reply.author.displayName} class="reply-avatar" />
+                    <div class="reply-content-col">
+                      <div class="reply-meta-line">
+                        <span class="reply-author-name">{reply.author.displayName}</span>
+                        {#if reply.author.id === selectedTopic.author.id}
+                          <span class="op-badge">Autor</span>
+                        {/if}
+                        <span class="reply-time">{reply.createdAt}</span>
 
                         {#if reply.author.id === appState.currentUser.id}
                           <button
@@ -378,63 +417,55 @@
                           </button>
                         {/if}
                       </div>
-                      <p class="thread-text">{reply.content}</p>
+                      <p class="reply-body-text">{reply.content}</p>
                     </div>
                   </div>
                 {/each}
               </div>
             {/if}
+          {/if}
+        </div>
 
-            <!-- Caixa de Resposta Profissional com Avatar -->
-            <form class="reply-composer-card" onsubmit={handleSendReply}>
+        <!-- Barra de Resposta Ancorada no Rodapé (Limpa, sem borda dupla) -->
+        {#if !isEditingTopic}
+          <form class="docked-reply-bar" onsubmit={handleSendReply}>
+            <div class="docked-input-shell">
               <img
                 src={appState.currentUser.avatarUrl}
                 alt={appState.currentUser.displayName}
-                class="composer-user-avatar"
+                class="docked-avatar"
               />
-              <div class="reply-composer-main">
-                <textarea
-                  class="reply-textarea"
-                  rows="3"
-                  placeholder="Adicione sua resposta ou opinião sobre este tópico..."
-                  bind:value={replyText}
-                  onkeydown={handleReplyKeydown}
-                ></textarea>
-                <div class="reply-composer-footer">
-                  <span class="shortcut-hint">Ctrl + Enter para enviar</span>
-                  <button type="submit" class="primary-cta-btn compact" disabled={!replyText.trim()}>
-                    Publicar resposta
-                  </button>
-                </div>
-              </div>
-            </form>
-          </section>
-        </div>
-
-        <!-- Coluna Lateral Direita: Participantes -->
-        <aside class="side-column">
-          <div class="side-card">
-            <h4 class="side-card-title">
-              PARTICIPANTES ({topicParticipants.length})
-            </h4>
-            <div class="participants-list">
-              {#each topicParticipants as person (person.id)}
-                <div class="participant-row">
-                  <img src={person.avatar} alt={person.name} class="participant-avatar" />
-                  <span class="participant-name">{person.name}</span>
-                </div>
-              {/each}
+              <textarea
+                class="docked-textarea"
+                rows="1"
+                placeholder="Responder neste tópico... (Enter para enviar)"
+                bind:value={replyText}
+                onkeydown={handleReplyKeydown}
+              ></textarea>
+              <button
+                type="submit"
+                class="docked-send-btn"
+                disabled={!replyText.trim()}
+                aria-label="Enviar resposta"
+              >
+                <span>Responder</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <line x1="22" y1="2" x2="11" y2="13" />
+                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                </svg>
+              </button>
             </div>
-          </div>
-        </aside>
-      </div>
-    {:else}
-      <!-- ================================================================
-           LISTAGEM DE TÓPICOS (LARGURA TOTAL)
-           ================================================================ -->
+          </form>
+        {/if}
+      </section>
+    </div>
+  {:else}
+    <!-- ================================================================
+         LISTAGEM DE TÓPICOS (LARGURA TOTAL)
+         ================================================================ -->
+    <div class="community-scroll">
       <div class="community-feed-full">
         <div class="main-column">
-          <!-- Formulário de Novo Tópico -->
           {#if isComposerOpen}
             <form class="composer-card" onsubmit={handleCreateTopic}>
               <div class="composer-header">
@@ -594,8 +625,8 @@
           {/if}
         </div>
       </div>
-    {/if}
-  </div>
+    </div>
+  {/if}
 </main>
 
 <style>
@@ -609,10 +640,10 @@
     overflow: hidden;
   }
 
-  /* Barra Superior Editorial */
+  /* Barra Superior */
   .community-topbar {
-    min-height: 68px;
-    padding: 12px 28px;
+    min-height: 64px;
+    padding: 10px 28px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -636,8 +667,8 @@
   }
 
   .topbar-icon-badge {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
     border-radius: 10px;
     background: rgba(142, 111, 255, 0.14);
     border: 1px solid rgba(172, 145, 255, 0.24);
@@ -675,6 +706,7 @@
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s ease;
+    white-space: nowrap;
   }
 
   .breadcrumb-back:hover {
@@ -684,7 +716,6 @@
 
   .breadcrumb-sep {
     color: var(--text-muted, #9999a7);
-    font-size: 14px;
   }
 
   .breadcrumb-current {
@@ -697,8 +728,8 @@
   }
 
   .primary-cta-btn {
-    height: 38px;
-    padding: 0 18px;
+    height: 36px;
+    padding: 0 16px;
     border-radius: 10px;
     border: 1px solid rgba(172, 145, 255, 0.45);
     background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
@@ -710,19 +741,12 @@
     gap: 7px;
     cursor: pointer;
     box-shadow: 0 6px 20px rgba(94, 48, 255, 0.28);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    transition: transform 0.15s ease;
     white-space: nowrap;
-  }
-
-  .primary-cta-btn.compact {
-    height: 34px;
-    padding: 0 15px;
-    font-size: 13px;
   }
 
   .primary-cta-btn:hover:not(:disabled) {
     transform: translateY(-1px);
-    box-shadow: 0 8px 24px rgba(94, 48, 255, 0.4);
   }
 
   .primary-cta-btn:disabled {
@@ -731,7 +755,7 @@
   }
 
   .btn-secondary {
-    height: 38px;
+    height: 36px;
     padding: 0 16px;
     border-radius: 10px;
     border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.22));
@@ -742,7 +766,521 @@
     cursor: pointer;
   }
 
-  /* Área Principal em Largura Total (Full Width) */
+  /* =========================================================================
+     OPÇÃO 2: SPLIT-PANE (LISTA DE TÓPICOS À ESQUERDA + THREAD À DIREITA)
+     ========================================================================= */
+  .split-workspace {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .topics-rail {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.14));
+    background: var(--bg-sidebar-channels, #0b071e);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .rail-search-bar {
+    position: relative;
+    padding: 14px 14px 10px;
+    border-bottom: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.1));
+    flex-shrink: 0;
+  }
+
+  .rail-search-icon {
+    position: absolute;
+    left: 26px;
+    top: 50%;
+    transform: translateY(-35%);
+    color: var(--text-muted, #9999a7);
+    pointer-events: none;
+  }
+
+  .rail-search-input {
+    width: 100%;
+    height: 34px;
+    padding: 0 12px 0 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.16));
+    background: var(--bg-input, rgba(237, 237, 237, 0.05));
+    color: var(--text-primary, #ededed);
+    font-size: 13px;
+    outline: none;
+  }
+
+  .rail-search-input:focus {
+    border-color: #8e6fff;
+  }
+
+  .rail-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .rail-topic-item {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 12px 13px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: all 0.14s ease;
+    color: inherit;
+  }
+
+  .rail-topic-item:hover {
+    background: var(--bg-hover, rgba(172, 145, 255, 0.08));
+  }
+
+  .rail-topic-item.active {
+    background: var(--bg-active, rgba(142, 111, 255, 0.14));
+    border-color: rgba(142, 111, 255, 0.35);
+  }
+
+  .rail-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .rail-item-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary, #ededed);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rail-item-tag {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(142, 111, 255, 0.16);
+    color: #ac91ff;
+    flex-shrink: 0;
+  }
+
+  .rail-item-preview {
+    font-size: 12.5px;
+    color: var(--text-muted, #9999a7);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rail-item-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--text-muted, #9999a7);
+    margin-top: 2px;
+  }
+
+  .rail-item-counts {
+    font-weight: 600;
+    color: var(--text-secondary, #babcd8);
+  }
+
+  /* Painel Direito: Thread + Rodapé Fixo */
+  .thread-pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--bg-chat, #080023);
+  }
+
+  .thread-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 36px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .thread-op {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .op-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .op-title {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+    color: var(--text-primary, #ffffff);
+    margin: 0;
+  }
+
+  .op-meta-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .op-author {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .op-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .op-author-name {
+    font-weight: 700;
+    color: var(--text-primary, #ededed);
+  }
+
+  .op-author-handle,
+  .op-time {
+    color: var(--text-muted, #9999a7);
+  }
+
+  .participants-stack {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .avatar-group {
+    display: flex;
+    align-items: center;
+  }
+
+  .stack-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--bg-chat, #080023);
+    margin-left: -6px;
+  }
+
+  .stack-avatar:first-child {
+    margin-left: 0;
+  }
+
+  .stack-label {
+    font-size: 12px;
+    color: var(--text-muted, #9999a7);
+  }
+
+  .op-body {
+    font-size: 15.5px;
+    line-height: 1.7;
+    color: var(--text-secondary, #d8daf0);
+    white-space: pre-wrap;
+    padding: 4px 0;
+  }
+
+  .op-body p {
+    margin: 0;
+  }
+
+  .op-actions-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+
+  .toolbar-left,
+  .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .action-pill {
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 9px;
+    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.2));
+    background: var(--bg-input, rgba(237, 237, 237, 0.04));
+    color: var(--text-secondary, #babcd8);
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .action-pill:hover,
+  .action-pill.active {
+    border-color: #8e6fff;
+    background: rgba(142, 111, 255, 0.16);
+    color: var(--text-primary, #ffffff);
+  }
+
+  .pill-count {
+    font-size: 12px;
+    padding-left: 6px;
+    border-left: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.2));
+  }
+
+  .subtle-icon-action {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted, #9999a7);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .subtle-icon-action:hover {
+    background: var(--bg-hover, rgba(172, 145, 255, 0.08));
+    color: var(--text-primary, #ededed);
+  }
+
+  .subtle-icon-action.danger:hover {
+    background: rgba(239, 68, 68, 0.12);
+    color: #f87171;
+  }
+
+  /* Divisória Limpa de Respostas */
+  .replies-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-muted, #9999a7);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .replies-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-subtle, rgba(172, 145, 255, 0.14));
+  }
+
+  .quiet-empty-replies {
+    font-size: 13.5px;
+    color: var(--text-muted, #9999a7);
+    margin: 0;
+  }
+
+  .replies-stream {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .reply-row {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .reply-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .reply-content-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .reply-meta-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .reply-author-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary, #ededed);
+  }
+
+  .op-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(142, 111, 255, 0.18);
+    color: #ac91ff;
+  }
+
+  .reply-time {
+    font-size: 12px;
+    color: var(--text-muted, #9999a7);
+  }
+
+  .reply-delete-btn {
+    margin-left: auto;
+    background: transparent;
+    border: none;
+    color: var(--text-muted, #9999a7);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+    opacity: 0;
+    transition: all 0.15s ease;
+  }
+
+  .reply-row:hover .reply-delete-btn {
+    opacity: 1;
+  }
+
+  .reply-delete-btn:hover {
+    color: #f87171;
+    background: rgba(239, 68, 68, 0.12);
+  }
+
+  .reply-body-text {
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--text-secondary, #cbcee6);
+    margin: 0;
+    white-space: pre-wrap;
+  }
+
+  /* Barra de Resposta Ancorada no Rodapé */
+  .docked-reply-bar {
+    padding: 14px 28px 18px;
+    border-top: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.14));
+    background: var(--bg-chat, #080023);
+    flex-shrink: 0;
+  }
+
+  .docked-input-shell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-card, #0f0b26);
+    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.22));
+    border-radius: 14px;
+    padding: 8px 10px 8px 14px;
+    transition: border-color 0.15s ease;
+  }
+
+  .docked-input-shell:focus-within {
+    border-color: #8e6fff;
+  }
+
+  .docked-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .docked-textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text-primary, #ededed);
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.45;
+    resize: none;
+    padding: 4px 0;
+    max-height: 120px;
+  }
+
+  .docked-textarea::placeholder {
+    color: var(--text-muted, #9999a7);
+  }
+
+  .docked-send-btn {
+    height: 36px;
+    padding: 0 15px;
+    border-radius: 10px;
+    border: 1px solid rgba(172, 145, 255, 0.4);
+    background: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .docked-send-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* Edição de Tópico */
+  .edit-topic-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .edit-heading {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary, #ffffff);
+    margin: 0;
+  }
+
+  /* =========================================================================
+     LISTAGEM EM LARGURA TOTAL
+     ========================================================================= */
   .community-scroll {
     flex: 1;
     overflow-y: auto;
@@ -754,16 +1292,6 @@
     width: 100%;
   }
 
-  .community-grid {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 24px;
-    align-items: start;
-  }
-
   .main-column {
     display: flex;
     flex-direction: column;
@@ -771,52 +1299,20 @@
     min-width: 0;
   }
 
-  .side-column {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    position: sticky;
-    top: 0;
-  }
-
-  /* Cards Laterais */
-  .side-card {
-    background: var(--bg-card, #0d0a21);
-    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.15));
-    border-radius: 14px;
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .side-card-title {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--text-muted, #9999a7);
-    margin: 0;
-  }
-
-  /* Controles do Feed */
   .feed-controls {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 12px;
-    flex-wrap: wrap;
   }
 
   .search-input-wrap {
     position: relative;
     flex: 1;
-    min-width: 240px;
   }
 
   .search-icon {
     position: absolute;
-    left: 13px;
+    left: 14px;
     top: 50%;
     transform: translateY(-50%);
     color: var(--text-muted, #9999a7);
@@ -825,24 +1321,21 @@
 
   .search-field {
     width: 100%;
-    height: 40px;
-    padding: 0 14px 0 38px;
+    height: 42px;
+    padding: 0 14px 0 40px;
     border-radius: 10px;
     border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.18));
     background: var(--bg-card, #0d0a21);
     color: var(--text-primary, #ededed);
-    font-size: 13.5px;
+    font-size: 14px;
     outline: none;
-    transition: border-color 0.15s ease;
   }
 
   .search-field:focus {
     border-color: #8e6fff;
   }
 
-  /* Composer de Novo Tópico / Edição */
-  .composer-card,
-  .edit-topic-form {
+  .composer-card {
     background: var(--bg-card, #0d0a21);
     border: 1px solid rgba(142, 111, 255, 0.3);
     border-radius: 16px;
@@ -852,13 +1345,7 @@
     gap: 16px;
   }
 
-  .edit-topic-form {
-    border: none;
-    padding: 0;
-  }
-
-  .composer-header h3,
-  .edit-form-header h4 {
+  .composer-header h3 {
     font-size: 17px;
     font-weight: 700;
     color: var(--text-primary, #ededed);
@@ -900,7 +1387,6 @@
     font-family: inherit;
     font-size: 14px;
     outline: none;
-    transition: border-color 0.15s ease;
   }
 
   .clean-field:focus,
@@ -915,7 +1401,6 @@
     padding-top: 4px;
   }
 
-  /* Cards de Tópico na Listagem */
   .topics-list {
     display: flex;
     flex-direction: column;
@@ -930,7 +1415,7 @@
     border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.15));
     border-radius: 14px;
     padding: 18px 20px;
-    transition: border-color 0.15s ease, background-color 0.15s ease;
+    transition: border-color 0.15s ease;
   }
 
   .topic-card:hover {
@@ -989,6 +1474,24 @@
     color: var(--text-primary, #ededed);
     margin: 0;
     letter-spacing: -0.015em;
+  }
+
+  .tag-pill {
+    display: inline-flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(142, 111, 255, 0.16);
+    border: 1px solid rgba(172, 145, 255, 0.26);
+    color: #ac91ff;
+    white-space: nowrap;
+  }
+
+  .tag-pill.compact {
+    font-size: 11px;
+    padding: 2px 9px;
   }
 
   .topic-excerpt {
@@ -1050,7 +1553,6 @@
     color: var(--text-muted, #9999a7);
   }
 
-  /* Empty State */
   .empty-feed-card {
     background: var(--bg-card, #0d0a21);
     border: 1px dashed var(--border-subtle, rgba(172, 145, 255, 0.22));
@@ -1090,425 +1592,13 @@
     line-height: 1.5;
   }
 
-  /* Visualização do Tópico Aberto (Editorial) */
-  .topic-article-card {
-    background: var(--bg-card, #0d0a21);
-    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.18));
-    border-radius: 16px;
-    padding: 28px 30px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  .article-header {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .article-badges {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .tag-pill {
-    display: inline-flex;
-    align-items: center;
-    font-size: 12px;
-    font-weight: 600;
-    padding: 4px 11px;
-    border-radius: 999px;
-    background: rgba(142, 111, 255, 0.16);
-    border: 1px solid rgba(172, 145, 255, 0.26);
-    color: #ac91ff;
-    white-space: nowrap;
-  }
-
-  .tag-pill.compact {
-    font-size: 11px;
-    padding: 2px 9px;
-  }
-
-  .status-pill {
-    font-size: 11px;
-    font-weight: 600;
-    padding: 3px 9px;
-    border-radius: 999px;
-    background: var(--bg-input, rgba(237, 237, 237, 0.08));
-    color: var(--text-secondary, #babcd8);
-  }
-
-  .article-title {
-    font-size: 24px;
-    font-weight: 700;
-    line-height: 1.25;
-    letter-spacing: -0.025em;
-    color: var(--text-primary, #ffffff);
-    margin: 0;
-  }
-
-  .article-author-bar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding-top: 2px;
-  }
-
-  .article-avatar {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.25));
-  }
-
-  .article-author-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .author-line {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .author-display {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--text-primary, #ededed);
-  }
-
-  .author-handle {
-    font-size: 12.5px;
-    color: var(--text-muted, #9999a7);
-  }
-
-  .author-timestamp {
-    font-size: 12px;
-    color: var(--text-muted, #9999a7);
-  }
-
-  .article-body {
-    font-size: 15px;
-    line-height: 1.7;
-    color: var(--text-secondary, #d2d4ea);
-    white-space: pre-wrap;
-  }
-
-  .article-body p {
-    margin: 0;
-  }
-
-  .article-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.12));
-    flex-wrap: wrap;
-  }
-
-  .toolbar-left,
-  .toolbar-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .action-pill {
-    height: 34px;
-    padding: 0 13px;
-    border-radius: 9px;
-    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.2));
-    background: var(--bg-input, rgba(237, 237, 237, 0.04));
-    color: var(--text-secondary, #babcd8);
-    font-size: 13px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  .action-pill:hover,
-  .action-pill.active {
-    border-color: #8e6fff;
-    background: rgba(142, 111, 255, 0.16);
-    color: var(--text-primary, #ffffff);
-  }
-
-  .pill-count {
-    font-size: 12px;
-    padding-left: 4px;
-    border-left: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.2));
-  }
-
-  .subtle-icon-action {
-    height: 32px;
-    padding: 0 10px;
-    border-radius: 8px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: var(--text-muted, #9999a7);
-    font-size: 12.5px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-
-  .subtle-icon-action:hover {
-    background: var(--bg-hover, rgba(172, 145, 255, 0.08));
-    color: var(--text-primary, #ededed);
-  }
-
-  .subtle-icon-action.danger:hover {
-    background: rgba(239, 68, 68, 0.12);
-    color: #f87171;
-  }
-
-  /* Thread de Respostas */
-  .discussion-section {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    margin-top: 6px;
-  }
-
-  .discussion-header h3 {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--text-primary, #ededed);
-    margin: 0;
-  }
-
-  .empty-discussion-box {
-    background: var(--bg-card, #0d0a21);
-    border: 1px dashed var(--border-subtle, rgba(172, 145, 255, 0.16));
-    border-radius: 12px;
-    padding: 20px;
-    font-size: 13.5px;
-    color: var(--text-muted, #9999a7);
-  }
-
-  .empty-discussion-box p {
-    margin: 0;
-  }
-
-  .thread-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-  }
-
-  .thread-item {
-    display: flex;
-    gap: 14px;
-  }
-
-  .thread-rail {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    flex-shrink: 0;
-    width: 34px;
-  }
-
-  .thread-avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.22));
-    z-index: 1;
-  }
-
-  .thread-line {
-    width: 2px;
-    flex: 1;
-    min-height: 16px;
-    background: var(--border-subtle, rgba(172, 145, 255, 0.14));
-    margin: 4px 0;
-  }
-
-  .thread-item:last-child .thread-line {
-    display: none;
-  }
-
-  .thread-card {
-    flex: 1;
-    background: var(--bg-card, #0d0a21);
-    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.14));
-    border-radius: 12px;
-    padding: 14px 18px;
-    margin-bottom: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .thread-card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .thread-author-info {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-  }
-
-  .thread-author-name {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--text-primary, #ededed);
-  }
-
-  .op-badge {
-    font-size: 10.5px;
-    font-weight: 700;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: rgba(142, 111, 255, 0.18);
-    color: #ac91ff;
-  }
-
-  .thread-time {
-    font-size: 12px;
-    color: var(--text-muted, #9999a7);
-  }
-
-  .reply-delete-btn {
-    background: transparent;
-    border: none;
-    color: var(--text-muted, #9999a7);
-    cursor: pointer;
-    padding: 4px;
-    border-radius: 6px;
-    opacity: 0;
-    transition: all 0.15s ease;
-  }
-
-  .thread-card:hover .reply-delete-btn {
-    opacity: 1;
-  }
-
-  .reply-delete-btn:hover {
-    color: #f87171;
-    background: rgba(239, 68, 68, 0.12);
-  }
-
-  .thread-text {
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--text-secondary, #babcd8);
-    margin: 0;
-    white-space: pre-wrap;
-  }
-
-  /* Reply Composer */
-  .reply-composer-card {
-    display: flex;
-    gap: 14px;
-    align-items: flex-start;
-    background: var(--bg-card, #0d0a21);
-    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.2));
-    border-radius: 14px;
-    padding: 16px 18px;
-  }
-
-  .composer-user-avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    object-fit: cover;
-    flex-shrink: 0;
-  }
-
-  .reply-composer-main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .reply-textarea {
-    width: 100%;
-    background: var(--bg-input, rgba(237, 237, 237, 0.04));
-    border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.16));
-    border-radius: 10px;
-    padding: 10px 14px;
-    color: var(--text-primary, #ededed);
-    font-family: inherit;
-    font-size: 14px;
-    line-height: 1.5;
-    resize: vertical;
-    outline: none;
-  }
-
-  .reply-textarea:focus {
-    border-color: #8e6fff;
-  }
-
-  .reply-composer-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .shortcut-hint {
-    font-size: 11.5px;
-    color: var(--text-muted, #9999a7);
-  }
-
-  .participants-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .participant-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .participant-avatar {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    object-fit: cover;
-  }
-
-  .participant-name {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-secondary, #babcd8);
-  }
-
-  /* Responsividade */
-  @media (max-width: 980px) {
-    .community-feed-full {
-    width: 100%;
-  }
-
-  .community-grid {
+  @media (max-width: 960px) {
+    .split-workspace {
       grid-template-columns: 1fr;
     }
 
-    .side-column {
-      position: static;
+    .topics-rail {
+      display: none;
     }
 
     .composer-row {
