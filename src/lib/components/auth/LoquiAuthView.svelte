@@ -34,7 +34,7 @@
     errorMessage = '';
   }
 
-  function handleLogin(e: Event) {
+  async function handleLogin(e: Event) {
     e.preventDefault();
     errorMessage = '';
 
@@ -46,13 +46,13 @@
       return;
     }
 
-    const result = appState.authenticateUser(id, pass);
+    const result = await appState.authenticateUser(id, pass);
     if (!result.success) {
       errorMessage = result.error || 'Credenciais inválidas.';
     }
   }
 
-  function handleRegister(e: Event) {
+  async function handleRegister(e: Event) {
     e.preventDefault();
     errorMessage = '';
 
@@ -65,8 +65,8 @@
       return;
     }
 
-    if (regPassword.length < 4) {
-      errorMessage = 'A senha deve ter pelo menos 4 caracteres.';
+    if (regPassword.length < 6) {
+      errorMessage = 'A senha deve ter pelo menos 6 caracteres.';
       return;
     }
 
@@ -75,13 +75,16 @@
       return;
     }
 
-    appState.registerAccount({
+    const result = await appState.registerAccount({
       username: cleanUser,
       displayName: cleanName,
       email: cleanEmail,
       password: regPassword,
       playStyle: 'Online no Loqui',
     });
+    if (!result.success) {
+      errorMessage = result.error || 'Não foi possível criar sua conta.';
+    }
   }
 </script>
 

@@ -1,5 +1,8 @@
 import secrets
+import threading
+import time
 import uuid
+from collections import defaultdict, deque
 from pathlib import Path
 from typing import Optional
 
@@ -10,6 +13,7 @@ from fastapi import (
     File,
     HTTPException,
     Query,
+    Request,
     UploadFile,
     WebSocket,
     WebSocketDisconnect,
@@ -60,6 +64,55 @@ app.add_middleware(
 )
 
 bearer = HTTPBearer(auto_error=False)
+
+# Rate limiter em memória para endpoints de autenticação
+_auth_hits: dict[str, deque[float]] = defaultdict(deque)
+_auth_lock = threading.Lock()
+
+
+def _check_auth_rate_limit(request: Request, scope: str) -> None:
+    if settings.ENV == "test":
+        return
+    ip = request.client.host if request.client else "unknown"
+    key = f"{scope}:{ip}"
+    now = time.monotonic()
+    with _auth_lock:
+        hits = _auth_hits[key]
+        while hits and now - hits[0] > settings.AUTH_RATE_LIMIT_WINDOW_SECONDS:
+            hits.popleft()
+        if len(hits) >= settings.AUTH_RATE_LIMIT_MAX:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Muitas tentativas. Aguarde um minuto e tente novamente.",
+            )
+        hits.append(now)
+
+
+def _ensure_channel_access(db: Session, channel_id: str, user_id: str) -> set[str]:
+    """Valida se o usuário tem permissão para ler/escrever no canal ou DM e retorna os user_ids autorizados."""
+    if channel_id.startswith("dm_"):
+        parts = channel_id.split("_")
+        # Formato canônico: dm_<userA>_<userB>
+        if len(parts) == 3 and user_id in (parts[1], parts[2]):
+            return {parts[1], parts[2]}
+        # Formato legado local: dm_<targetId>
+        if len(parts) == 2 and parts[1]:
+            return {user_id, parts[1]}
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acesso negado a esta conversa direta.")
+
+    channel = db.query(ChannelModel).filter(ChannelModel.id == channel_id).first()
+    if not channel:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Canal não encontrado.")
+
+    members = (
+        db.query(ServerMemberModel.user_id)
+        .filter(ServerMemberModel.server_id == channel.server_id)
+        .all()
+    )
+    member_ids = {m[0] for m in members}
+    if user_id not in member_ids:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Você não tem acesso a este canal.")
+    return member_ids
 
 
 def _serialize_user(u: UserModel) -> dict:
@@ -213,7 +266,8 @@ def health():
 
 # --- Auth ---
 @app.post(f"{settings.API_V1_STR}/auth/register")
-def register(req: RegisterRequest, db: Session = Depends(get_db)):
+def register(req: RegisterRequest, request: Request, db: Session = Depends(get_db)):
+    _check_auth_rate_limit(request, "register")
     clean_user = "".join(c for c in req.username.lower() if c.isalnum() or c == "_")
     clean_email = req.email.strip().lower()
     if len(clean_user) < 2:
@@ -251,7 +305,8 @@ def register(req: RegisterRequest, db: Session = Depends(get_db)):
 
 
 @app.post(f"{settings.API_V1_STR}/auth/login")
-def login(req: LoginRequest, db: Session = Depends(get_db)):
+def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    _check_auth_rate_limit(request, "login")
     ident = req.identifier.strip().lower().lstrip("@")
     user = (
         db.query(UserModel)
@@ -450,6 +505,7 @@ def list_messages(
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _ensure_channel_access(db, channel_id, current_user.id)
     msgs = (
         db.query(MessageModel)
         .filter(MessageModel.channel_id == channel_id)
@@ -467,6 +523,7 @@ async def create_message(
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    allowed_users = _ensure_channel_access(db, channel_id, current_user.id)
     if not req.content.strip() and not req.imageUrl:
         raise HTTPException(status_code=400, detail="Mensagem vazia.")
 
@@ -481,7 +538,7 @@ async def create_message(
     db.refresh(msg)
 
     serialized = _serialize_message(msg)
-    await hub.broadcast({"type": "message:created", "message": serialized})
+    await hub.send_to_users(allowed_users, {"type": "message:created", "message": serialized})
     return serialized
 
 
@@ -498,12 +555,13 @@ async def edit_message(
     if msg.author_id != current_user.id:
         raise HTTPException(status_code=403, detail="Você só pode editar suas próprias mensagens.")
 
+    allowed_users = _ensure_channel_access(db, msg.channel_id, current_user.id)
     msg.content = req.content.strip()
     msg.edited = True
     db.commit()
     db.refresh(msg)
     serialized = _serialize_message(msg)
-    await hub.broadcast({"type": "message:updated", "message": serialized})
+    await hub.send_to_users(allowed_users, {"type": "message:updated", "message": serialized})
     return serialized
 
 
@@ -520,9 +578,12 @@ async def delete_message(
         raise HTTPException(status_code=403, detail="Sem permissão para excluir esta mensagem.")
 
     ch_id = msg.channel_id
+    allowed_users = _ensure_channel_access(db, ch_id, current_user.id)
     db.delete(msg)
     db.commit()
-    await hub.broadcast({"type": "message:deleted", "channelId": ch_id, "messageId": message_id})
+    await hub.send_to_users(
+        allowed_users, {"type": "message:deleted", "channelId": ch_id, "messageId": message_id}
+    )
     return {"deleted": True}
 
 

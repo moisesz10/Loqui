@@ -43,11 +43,18 @@ def test_full_auth_servers_invites_messages_community_and_uploads():
     token_b = reg_b.json()["accessToken"]
     headers_b = {"Authorization": f"Bearer {token_b}"}
 
-    # 3. Create Server & Real Invite, Bob joins
+    # 3. Create Server & Real Invite, Bob cannot access channel before joining (anti-IDOR)
     srv = client.post("/api/v1/servers", json={"name": "Equipe Produto"}, headers=headers_a)
     assert srv.status_code == 201
     srv_id = srv.json()["id"]
     ch_id = srv.json()["channels"][0]["id"]
+
+    idor_read = client.get(f"/api/v1/channels/{ch_id}/messages", headers=headers_b)
+    assert idor_read.status_code == 403
+    idor_write = client.post(
+        f"/api/v1/channels/{ch_id}/messages", json={"content": "invasão"}, headers=headers_b
+    )
+    assert idor_write.status_code == 403
 
     inv = client.post(f"/api/v1/servers/{srv_id}/invites", headers=headers_a)
     assert inv.status_code == 201

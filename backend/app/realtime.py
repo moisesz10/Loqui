@@ -64,6 +64,13 @@ class RealtimeHub:
         for ws in dead:
             await self.disconnect(target_user_id, ws)
 
+    async def send_to_users(self, target_user_ids: set[str], event: dict, exclude_user: str | None = None) -> None:
+        """Envia evento apenas para os usuários autorizados (membros do servidor ou participantes da DM)."""
+        for uid in target_user_ids:
+            if exclude_user and uid == exclude_user:
+                continue
+            await self.send_to_user(uid, event)
+
     async def handle_voice_signal(self, user_id: str, data: dict) -> None:
         msg_type = data.get("type")
         channel_id = data.get("channelId")

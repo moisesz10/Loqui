@@ -60,6 +60,10 @@ class WebRTCVoiceService {
       } catch {
         // Fallback se BroadcastChannel não estiver disponível
       }
+
+      realtimeService.subscribe((event) => {
+        void this.handleRealtimeVoiceEvent(event);
+      });
     }
   }
 
@@ -150,6 +154,10 @@ class WebRTCVoiceService {
     this.peers.clear();
 
     if (this.connectedChannelId) {
+      realtimeService.send({
+        type: 'voice:leave',
+        channelId: this.connectedChannelId,
+      });
       this.broadcastSignaling({
         type: 'user-left',
         channelId: this.connectedChannelId,
@@ -221,25 +229,130 @@ class WebRTCVoiceService {
     } catch {}
   }
 
+  private getOrCreatePeerConnection(peerId: string): RTCPeerConnection {
+    const existing = this.peers.get(peerId);
+    if (existing) return existing.pc;
+
+    const pc = new RTCPeerConnection({
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+      ],
+    });
+
+    if (this.localStream) {
+      for (const track of this.localStream.getTracks()) {
+        pc.addTrack(track, this.localStream);
+      }
+    }
+
+    pc.onicecandidate = (e) => {
+      if (e.candidate && this.connectedChannelId) {
+        realtimeService.send({
+          type: 'voice:ice',
+          channelId: this.connectedChannelId,
+          targetUserId: peerId,
+          payload: e.candidate.toJSON(),
+        });
+      }
+    };
+
+    pc.ontrack = (e) => {
+      const [remoteStream] = e.streams;
+      if (!remoteStream || typeof document === 'undefined') return;
+      const entry = this.peers.get(peerId);
+      let audioEl = entry?.audioEl;
+      if (!audioEl) {
+        audioEl = document.createElement('audio');
+        audioEl.autoplay = true;
+        document.body.appendChild(audioEl);
+        this.peers.set(peerId, { pc, audioEl });
+      }
+      audioEl.srcObject = remoteStream;
+    };
+
+    this.peers.set(peerId, { pc });
+    return pc;
+  }
+
+  private async handleRealtimeVoiceEvent(event: Record<string, unknown>): Promise<void> {
+    const type = String(event.type || '');
+    if (!type.startsWith('voice:') || !this.connectedChannelId) return;
+    if (event.channelId && event.channelId !== this.connectedChannelId) return;
+
+    if (type === 'voice:room-peers' && Array.isArray(event.peers)) {
+      for (const raw of event.peers as Array<{ userId: string; displayName?: string; avatarUrl?: string }>) {
+        if (!raw.userId) continue;
+        this.upsertActivePeer(raw.userId, raw.displayName || 'Usuário', raw.avatarUrl || '/loqui-logo.svg');
+        const pc = this.getOrCreatePeerConnection(raw.userId);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        realtimeService.send({
+          type: 'voice:offer',
+          channelId: this.connectedChannelId,
+          targetUserId: raw.userId,
+          payload: offer,
+        });
+      }
+    } else if (type === 'voice:user-joined' && event.peer) {
+      const peer = event.peer as { userId: string; displayName?: string; avatarUrl?: string };
+      if (peer.userId) {
+        this.upsertActivePeer(peer.userId, peer.displayName || 'Usuário', peer.avatarUrl || '/loqui-logo.svg');
+      }
+    } else if (type === 'voice:user-left' && typeof event.userId === 'string') {
+      const entry = this.peers.get(event.userId);
+      if (entry) {
+        entry.pc.close();
+        entry.audioEl?.remove();
+        this.peers.delete(event.userId);
+      }
+      this.activePeers = this.activePeers.filter((p) => p.id !== event.userId);
+    } else if (type === 'voice:offer' && typeof event.fromUserId === 'string' && event.payload) {
+      const pc = this.getOrCreatePeerConnection(event.fromUserId);
+      await pc.setRemoteDescription(new RTCSessionDescription(event.payload as RTCSessionDescriptionInit));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      realtimeService.send({
+        type: 'voice:answer',
+        channelId: this.connectedChannelId,
+        targetUserId: event.fromUserId,
+        payload: answer,
+      });
+    } else if (type === 'voice:answer' && typeof event.fromUserId === 'string' && event.payload) {
+      const entry = this.peers.get(event.fromUserId);
+      if (entry) {
+        await entry.pc.setRemoteDescription(new RTCSessionDescription(event.payload as RTCSessionDescriptionInit));
+      }
+    } else if (type === 'voice:ice' && typeof event.fromUserId === 'string' && event.payload) {
+      const entry = this.peers.get(event.fromUserId);
+      if (entry) {
+        await entry.pc.addIceCandidate(new RTCIceCandidate(event.payload as RTCIceCandidateInit));
+      }
+    }
+  }
+
+  private upsertActivePeer(userId: string, displayName: string, avatarUrl: string): void {
+    if (!this.activePeers.some((p) => p.id === userId)) {
+      this.activePeers = [
+        ...this.activePeers,
+        {
+          id: userId,
+          displayName,
+          avatarUrl,
+          isSpeaking: false,
+          audioLevel: 0,
+          isMuted: false,
+          isDeafened: false,
+        },
+      ];
+    }
+  }
+
   private handleSignalingMessage(data: { type: string; channelId?: string; userId?: string; displayName?: string }): void {
     if (!data || !this.connectedChannelId || data.channelId !== this.connectedChannelId) return;
 
     if (data.type === 'user-joined' && data.userId) {
-      // Atualiza lista de pares ativos se não estiver presente
-      if (!this.activePeers.some((p) => p.id === data.userId)) {
-        this.activePeers = [
-          ...this.activePeers,
-          {
-            id: data.userId,
-            displayName: data.displayName || 'Jogador',
-            avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${data.userId}`,
-            isSpeaking: false,
-            audioLevel: 0,
-            isMuted: false,
-            isDeafened: false,
-          },
-        ];
-      }
+      this.upsertActivePeer(data.userId, data.displayName || 'Usuário', '/loqui-logo.svg');
     } else if (data.type === 'user-left' && data.userId) {
       this.activePeers = this.activePeers.filter((p) => p.id !== data.userId);
     }

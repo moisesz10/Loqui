@@ -9,6 +9,8 @@ import { soundService } from './sound-service';
 import { persistenceService } from './persistence-service';
 import { webrtcVoiceService } from './webrtc-voice-service';
 import { botService } from './bot-service.svelte';
+import { apiClient } from './api-client';
+import { realtimeService } from './realtime-service';
 
 const FOUNDER_USER: User = {
   id: 'usr_founder',
@@ -166,6 +168,59 @@ class AppStateManager {
       (msg) => this.appendMessage(msg),
       (channelId) => this.clearChannelMessages(channelId),
     );
+    realtimeService.subscribe((event) => this.handleRealtimeEvent(event));
+  }
+
+  private handleRealtimeEvent(event: Record<string, unknown>): void {
+    const type = String(event.type || '');
+    if (type === 'message:created' && event.message) {
+      const raw = event.message as ChatMessage & { createdAt: string };
+      const chId = raw.channelId;
+      const existing = this.messages[chId] || [];
+      if (!existing.some((m) => m.id === raw.id)) {
+        this.messages[chId] = [
+          ...existing,
+          { ...raw, createdAt: new Date(raw.createdAt) },
+        ];
+      }
+    } else if (type === 'message:updated' && event.message) {
+      const raw = event.message as ChatMessage & { createdAt: string };
+      const chId = raw.channelId;
+      this.messages[chId] = (this.messages[chId] || []).map((m) =>
+        m.id === raw.id ? { ...m, content: raw.content, edited: true } : m,
+      );
+    } else if (type === 'message:deleted' && typeof event.channelId === 'string' && typeof event.messageId === 'string') {
+      const chId = event.channelId;
+      this.messages[chId] = (this.messages[chId] || []).filter((m) => m.id !== event.messageId);
+    } else if (type === 'community:topic-created' && event.topic) {
+      const topic = event.topic as CommunityTopic;
+      if (!this.communityTopics.some((t) => t.id === topic.id)) {
+        this.communityTopics = [topic, ...this.communityTopics];
+      }
+    } else if (type === 'community:topic-updated' && event.topic) {
+      const topic = event.topic as CommunityTopic;
+      this.communityTopics = this.communityTopics.map((t) => (t.id === topic.id ? topic : t));
+    } else if (type === 'community:topic-deleted' && typeof event.topicId === 'string') {
+      this.communityTopics = this.communityTopics.filter((t) => t.id !== event.topicId);
+    }
+  }
+
+  private async syncFromBackend(): Promise<void> {
+    if (!apiClient.getToken()) return;
+    try {
+      const [remoteServers, remoteTopics] = await Promise.all([
+        apiClient.listServers(),
+        apiClient.listTopics(),
+      ]);
+      if (Array.isArray(remoteServers) && remoteServers.length > 0) {
+        this.servers = remoteServers as unknown as Server[];
+      }
+      if (Array.isArray(remoteTopics)) {
+        this.communityTopics = remoteTopics as unknown as CommunityTopic[];
+      }
+    } catch {
+      // Mantém estado local se o backend estiver indisponível
+    }
   }
 
   private loadPersistedData(): void {
@@ -416,24 +471,40 @@ class AppStateManager {
   logout(): void {
     this.isAuthenticated = false;
     this.isAdminPanelOpen = false;
+    realtimeService.disconnect();
+    apiClient.setToken(null);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('loqui_auth_session');
     }
   }
 
-  authenticateUser(identifier: string, password: string): { success: boolean; error?: string } {
+  async authenticateUser(identifier: string, password: string): Promise<{ success: boolean; error?: string }> {
     const cleanId = identifier.trim().toLowerCase().replace(/^@/, '');
 
-    // Conta Admin do Moisés pré-cadastrada
-    if (
-      (cleanId === 'moises' || cleanId === 'moises@loqui.gg' || cleanId === 'admin') &&
-      (password === 'admin' || password === '123456' || password === 'moises')
-    ) {
-      this.login(FOUNDER_USER);
+    // 1. Tenta autenticar no backend real (FastAPI + bcrypt + JWT)
+    try {
+      const res = await apiClient.login(cleanId, password);
+      apiClient.setToken(res.accessToken);
+      const remoteUser: User = {
+        ...FOUNDER_USER,
+        ...(res.user as Partial<User>),
+        isMuted: false,
+        isDeafened: false,
+        isSpeaking: false,
+      };
+      this.login(remoteUser);
+      realtimeService.connect();
+      void this.syncFromBackend();
       return { success: true };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      // Se o backend respondeu explicitamente com 401 (credencial inválida), retorna o erro real
+      if (msg.includes('incorretos') || msg.includes('401') || msg.includes('tentativas')) {
+        return { success: false, error: msg };
+      }
     }
 
-    // Verifica contas criadas no dispositivo
+    // 2. Fallback offline apenas para contas criadas localmente quando o servidor não está rodando
     if (typeof window !== 'undefined') {
       try {
         const storedAccountsRaw = localStorage.getItem('loqui_registered_accounts');
@@ -454,20 +525,52 @@ class AppStateManager {
 
     return {
       success: false,
-      error: 'Usuário ou senha incorretos. Para acessar o Admin, use usuário "moises" e senha "admin".',
+      error: 'Usuário ou senha incorretos. Crie uma conta ou verifique suas credenciais.',
     };
   }
 
-  registerAccount(params: {
+  async registerAccount(params: {
     username: string;
     displayName: string;
     email: string;
     password?: string;
     playStyle: string;
-  }): void {
+  }): Promise<{ success: boolean; error?: string }> {
+    const cleanUsername = params.username.toLowerCase().replace(/[^a-z0-9_]/g, '');
+
+    // 1. Tenta registrar no backend real (FastAPI + bcrypt + PostgreSQL/SQLite)
+    if (params.password) {
+      try {
+        const res = await apiClient.register({
+          username: cleanUsername,
+          displayName: params.displayName || cleanUsername,
+          email: params.email,
+          password: params.password,
+        });
+        apiClient.setToken(res.accessToken);
+        const remoteUser: User = {
+          ...FOUNDER_USER,
+          ...(res.user as Partial<User>),
+          isMuted: false,
+          isDeafened: false,
+          isSpeaking: false,
+        };
+        this.login(remoteUser);
+        realtimeService.connect();
+        void this.syncFromBackend();
+        return { success: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (msg.includes('cadastrado') || msg.includes('inválido') || msg.includes('tentativas')) {
+          return { success: false, error: msg };
+        }
+      }
+    }
+
+    // 2. Fallback offline caso o backend ainda não esteja rodando
     const newUser: User = {
       id: `usr_${Date.now()}`,
-      username: params.username.toLowerCase().replace(/[^a-z0-9_]/g, ''),
+      username: cleanUsername,
       displayName: params.displayName || params.username,
       avatarUrl: '/loqui-logo.svg',
       status: 'online',
@@ -505,6 +608,7 @@ class AppStateManager {
     }
 
     this.login(newUser);
+    return { success: true };
   }
 
   addZipToCurrent(amount: number): void {
@@ -761,6 +865,20 @@ class AppStateManager {
     soundService.playMessage();
     achievementService.trackMessageSent();
     botService.processOutgoingMessage(trimmed, targetChannelId, this.currentUser);
+
+    if (apiClient.getToken()) {
+      void apiClient
+        .sendMessage(targetChannelId, trimmed, imageUrl)
+        .then((remote) => {
+          const remoteId = String(remote.id || '');
+          if (remoteId && remoteId !== newMessage.id) {
+            this.messages[targetChannelId] = (this.messages[targetChannelId] || []).map((m) =>
+              m.id === newMessage.id ? { ...m, id: remoteId } : m,
+            );
+          }
+        })
+        .catch(() => {});
+    }
   }
 
   editMessage(channelId: string, messageId: string, newContent: string): void {
@@ -771,12 +889,18 @@ class AppStateManager {
       m.id === messageId ? { ...m, content: trimmed, edited: true } : m,
     );
     persistenceService.saveMessages(this.messages);
+    if (apiClient.getToken()) {
+      void apiClient.editMessage(messageId, trimmed).catch(() => {});
+    }
   }
 
   deleteMessage(channelId: string, messageId: string): void {
     const list = this.messages[channelId] || [];
     this.messages[channelId] = list.filter((m) => m.id !== messageId);
     persistenceService.saveMessages(this.messages);
+    if (apiClient.getToken()) {
+      void apiClient.deleteMessage(messageId).catch(() => {});
+    }
   }
 
   openSettings(
@@ -892,6 +1016,9 @@ class AppStateManager {
         localStorage.setItem('loqui_auth_session', JSON.stringify(this.currentUser));
       } catch {}
     }
+    if (apiClient.getToken()) {
+      void apiClient.updateProfile(updates).catch(() => {});
+    }
   }
 
   createCommunityTopic(params: {
@@ -918,6 +1045,20 @@ class AppStateManager {
     this.communityTopics = [newTopic, ...this.communityTopics];
     this.saveCommunityTopics();
     soundService.playMessage();
+
+    if (apiClient.getToken()) {
+      void apiClient
+        .createTopic({ title, content, tag: tag || undefined })
+        .then((remote) => {
+          const remoteTopic = remote as unknown as CommunityTopic;
+          this.communityTopics = this.communityTopics.map((t) =>
+            t.id === newTopic.id ? remoteTopic : t,
+          );
+          this.saveCommunityTopics();
+        })
+        .catch(() => {});
+    }
+
     return newTopic;
   }
 
@@ -932,6 +1073,9 @@ class AppStateManager {
       return { ...t, upvotes: nextVotes };
     });
     this.saveCommunityTopics();
+    if (apiClient.getToken()) {
+      void apiClient.toggleTopicUpvote(topicId).catch(() => {});
+    }
   }
 
   addTopicReply(topicId: string, content: string): void {
@@ -954,6 +1098,9 @@ class AppStateManager {
     });
     this.saveCommunityTopics();
     soundService.playMessage();
+    if (apiClient.getToken()) {
+      void apiClient.addTopicReply(topicId, trimmed).catch(() => {});
+    }
   }
 
   editCommunityTopic(
