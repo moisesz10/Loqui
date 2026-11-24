@@ -1,7 +1,7 @@
 {
   "name": "loqui",
   "version": "0.1.0",
-  "description": "Ultra-lightweight gaming voice and chat client",
+  "description": "Comunicação instantânea, leve e sem distrações",
   "type": "module",
   "scripts": {
     "dev": "vite dev",

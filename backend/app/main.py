@@ -1,0 +1,720 @@
+import secrets
+import uuid
+from pathlib import Path
+from typing import Optional
+
+import jwt
+from fastapi import (
+    Depends,
+    FastAPI,
+    File,
+    HTTPException,
+    Query,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+    status,
+)
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.database import Base, SessionLocal, engine, get_db
+from app.core.security import create_access_token, decode_access_token, hash_password, verify_password
+from app.models import (
+    ChannelModel,
+    CommunityTopicModel,
+    FriendshipModel,
+    InviteModel,
+    MessageModel,
+    ServerMemberModel,
+    ServerModel,
+    TopicReplyModel,
+    TopicUpvoteModel,
+    UserModel,
+)
+from app.realtime import hub
+
+Base.metadata.create_all(bind=engine)
+
+UPLOAD_DIR = Path("uploads")
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    version="0.1.0",
+    docs_url=None if settings.is_prod else "/docs",
+    redoc_url=None if settings.is_prod else "/redoc",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+bearer = HTTPBearer(auto_error=False)
+
+
+def _serialize_user(u: UserModel) -> dict:
+    return {
+        "id": u.id,
+        "username": u.username,
+        "displayName": u.display_name,
+        "avatarUrl": u.avatar_url,
+        "status": "online" if u.id in hub.user_sockets else u.status,
+        "customStatus": u.custom_status,
+        "bio": u.bio,
+        "bannerColor": u.banner_color,
+        "role": u.role,
+        "isAdmin": u.role in ("founder", "admin"),
+        "isMuted": False,
+        "isDeafened": False,
+        "isSpeaking": False,
+    }
+
+
+def _serialize_message(m: MessageModel) -> dict:
+    return {
+        "id": m.id,
+        "channelId": m.channel_id,
+        "author": _serialize_user(m.author),
+        "content": m.content,
+        "imageUrl": m.image_url,
+        "edited": m.edited,
+        "createdAt": m.created_at.isoformat(),
+    }
+
+
+def _serialize_topic(t: CommunityTopicModel) -> dict:
+    return {
+        "id": t.id,
+        "title": t.title,
+        "content": t.content,
+        "tag": t.tag,
+        "pinned": t.pinned,
+        "author": _serialize_user(t.author),
+        "createdAt": t.created_at.strftime("%d/%m %H:%M"),
+        "upvotes": [u.user_id for u in t.upvotes],
+        "replies": [
+            {
+                "id": r.id,
+                "author": _serialize_user(r.author),
+                "content": r.content,
+                "createdAt": r.created_at.strftime("%d/%m %H:%M"),
+            }
+            for r in t.replies
+        ],
+    }
+
+
+def _serialize_server(s: ServerModel) -> dict:
+    return {
+        "id": s.id,
+        "name": s.name,
+        "iconInitials": s.icon_initials,
+        "channels": [
+            {
+                "id": c.id,
+                "name": c.name,
+                "type": c.type,
+                "topic": c.topic,
+                "connectedUsers": [],
+            }
+            for c in s.channels
+        ],
+        "members": [_serialize_user(m.user) for m in s.members if m.user],
+    }
+
+
+def get_current_user(
+    creds: Optional[HTTPAuthorizationCredentials] = Depends(bearer),
+    db: Session = Depends(get_db),
+) -> UserModel:
+    if not creds or not creds.credentials:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Não autenticado.")
+    try:
+        payload = decode_access_token(creds.credentials)
+    except jwt.PyJWTError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token inválido ou expirado.")
+
+    user = db.query(UserModel).filter(UserModel.id == payload["sub"]).first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuário não encontrado.")
+    return user
+
+
+# --- Schemas ---
+class RegisterRequest(BaseModel):
+    username: str = Field(min_length=2, max_length=64)
+    displayName: str = Field(min_length=2, max_length=100)
+    email: str = Field(min_length=4, max_length=255)
+    password: str = Field(min_length=6, max_length=128)
+
+
+class LoginRequest(BaseModel):
+    identifier: str
+    password: str
+
+
+class ProfileUpdateRequest(BaseModel):
+    displayName: Optional[str] = None
+    customStatus: Optional[str] = None
+    bio: Optional[str] = None
+    bannerColor: Optional[str] = None
+    avatarUrl: Optional[str] = None
+    status: Optional[str] = None
+
+
+class ServerCreateRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+
+
+class ChannelCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    type: str = "text"
+    topic: str = ""
+
+
+class MessageCreateRequest(BaseModel):
+    content: str = Field(default="", max_length=4000)
+    imageUrl: Optional[str] = Field(default=None, max_length=500)
+
+
+class MessageEditRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=4000)
+
+
+class FriendAddRequest(BaseModel):
+    username: str = Field(min_length=2, max_length=64)
+
+
+class TopicCreateRequest(BaseModel):
+    title: str = Field(min_length=2, max_length=200)
+    content: str = Field(min_length=1, max_length=8000)
+    tag: Optional[str] = Field(default=None, max_length=60)
+
+
+class TopicReplyRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=4000)
+
+
+# --- Health ---
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "loqui-api"}
+
+
+# --- Auth ---
+@app.post(f"{settings.API_V1_STR}/auth/register")
+def register(req: RegisterRequest, db: Session = Depends(get_db)):
+    clean_user = "".join(c for c in req.username.lower() if c.isalnum() or c == "_")
+    clean_email = req.email.strip().lower()
+    if len(clean_user) < 2:
+        raise HTTPException(status_code=400, detail="Nome de usuário inválido.")
+
+    existing = (
+        db.query(UserModel)
+        .filter((UserModel.username == clean_user) | (UserModel.email == clean_email))
+        .first()
+    )
+    if existing:
+        raise HTTPException(status_code=400, detail="Usuário ou e-mail já cadastrado.")
+
+    user = UserModel(
+        username=clean_user,
+        email=clean_email,
+        display_name=req.displayName.strip(),
+        password_hash=hash_password(req.password),
+    )
+    db.add(user)
+    db.flush()
+
+    # Cria servidor inicial pessoal para o novo usuário
+    srv = ServerModel(name="Meu Servidor", icon_initials="MS", owner_id=user.id)
+    db.add(srv)
+    db.flush()
+    db.add(ServerMemberModel(server_id=srv.id, user_id=user.id, role="owner"))
+    db.add(ChannelModel(server_id=srv.id, name="geral", type="text", topic="Canal principal"))
+    db.add(ChannelModel(server_id=srv.id, name="Sala de Voz", type="voice", topic="Sala de áudio"))
+    db.commit()
+    db.refresh(user)
+
+    token = create_access_token(user.id, user.username)
+    return {"accessToken": token, "user": _serialize_user(user)}
+
+
+@app.post(f"{settings.API_V1_STR}/auth/login")
+def login(req: LoginRequest, db: Session = Depends(get_db)):
+    ident = req.identifier.strip().lower().lstrip("@")
+    user = (
+        db.query(UserModel)
+        .filter((UserModel.username == ident) | (UserModel.email == ident))
+        .first()
+    )
+    if not user or not verify_password(req.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Usuário ou senha incorretos.")
+
+    token = create_access_token(user.id, user.username)
+    return {"accessToken": token, "user": _serialize_user(user)}
+
+
+@app.get(f"{settings.API_V1_STR}/auth/me")
+def me(current_user: UserModel = Depends(get_current_user)):
+    return _serialize_user(current_user)
+
+
+@app.patch(f"{settings.API_V1_STR}/auth/profile")
+def update_profile(
+    req: ProfileUpdateRequest,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if req.displayName is not None:
+        current_user.display_name = req.displayName.strip() or current_user.display_name
+    if req.customStatus is not None:
+        current_user.custom_status = req.customStatus.strip()
+    if req.bio is not None:
+        current_user.bio = req.bio.strip()
+    if req.bannerColor is not None:
+        current_user.banner_color = req.bannerColor
+    if req.avatarUrl is not None:
+        current_user.avatar_url = req.avatarUrl
+    if req.status is not None:
+        current_user.status = req.status
+    db.commit()
+    db.refresh(current_user)
+    return _serialize_user(current_user)
+
+
+# --- Servers, Channels & Real Invites ---
+@app.get(f"{settings.API_V1_STR}/servers")
+def list_servers(current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
+    memberships = db.query(ServerMemberModel).filter(ServerMemberModel.user_id == current_user.id).all()
+    server_ids = [m.server_id for m in memberships]
+    servers = db.query(ServerModel).filter(ServerModel.id.in_(server_ids)).all() if server_ids else []
+    return [_serialize_server(s) for s in servers]
+
+
+@app.post(f"{settings.API_V1_STR}/servers", status_code=201)
+def create_server(
+    req: ServerCreateRequest,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    name = req.name.strip()
+    initials = "".join(w[0] for w in name.split()[:2]).upper() or name[:2].upper()
+    srv = ServerModel(name=name, icon_initials=initials, owner_id=current_user.id)
+    db.add(srv)
+    db.flush()
+    db.add(ServerMemberModel(server_id=srv.id, user_id=current_user.id, role="owner"))
+    db.add(ChannelModel(server_id=srv.id, name="geral", type="text", topic="Canal principal"))
+    db.add(ChannelModel(server_id=srv.id, name="Sala de Voz", type="voice", topic="Sala de voz"))
+    db.commit()
+    db.refresh(srv)
+    return _serialize_server(srv)
+
+
+@app.post(f"{settings.API_V1_STR}/servers/{{server_id}}/channels", status_code=201)
+def create_channel(
+    server_id: str,
+    req: ChannelCreateRequest,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    member = (
+        db.query(ServerMemberModel)
+        .filter(ServerMemberModel.server_id == server_id, ServerMemberModel.user_id == current_user.id)
+        .first()
+    )
+    if not member:
+        raise HTTPException(status_code=403, detail="Você não faz parte deste servidor.")
+
+    ch = ChannelModel(
+        server_id=server_id,
+        name=req.name.strip(),
+        type="voice" if req.type == "voice" else "text",
+        topic=req.topic.strip(),
+    )
+    db.add(ch)
+    db.commit()
+    db.refresh(ch)
+    return {"id": ch.id, "name": ch.name, "type": ch.type, "topic": ch.topic, "connectedUsers": []}
+
+
+@app.post(f"{settings.API_V1_STR}/servers/{{server_id}}/invites", status_code=201)
+def create_invite(
+    server_id: str,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    member = (
+        db.query(ServerMemberModel)
+        .filter(ServerMemberModel.server_id == server_id, ServerMemberModel.user_id == current_user.id)
+        .first()
+    )
+    if not member:
+        raise HTTPException(status_code=403, detail="Sem permissão para criar convite neste servidor.")
+
+    code = secrets.token_urlsafe(6)
+    invite = InviteModel(code=code, server_id=server_id, created_by=current_user.id)
+    db.add(invite)
+    db.commit()
+    return {"code": code, "serverId": server_id}
+
+
+@app.post(f"{settings.API_V1_STR}/invites/{{code}}/join")
+def join_by_invite(
+    code: str,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    invite = db.query(InviteModel).filter(InviteModel.code == code).first()
+    if not invite or (invite.max_uses > 0 and invite.uses >= invite.max_uses):
+        raise HTTPException(status_code=404, detail="Convite inválido ou expirado.")
+
+    exists = (
+        db.query(ServerMemberModel)
+        .filter(
+            ServerMemberModel.server_id == invite.server_id,
+            ServerMemberModel.user_id == current_user.id,
+        )
+        .first()
+    )
+    if not exists:
+        db.add(ServerMemberModel(server_id=invite.server_id, user_id=current_user.id, role="member"))
+        invite.uses += 1
+        db.commit()
+
+    srv = db.query(ServerModel).filter(ServerModel.id == invite.server_id).first()
+    return _serialize_server(srv)
+
+
+# --- Messages & Media Uploads ---
+def _validate_image_magic_bytes(header: bytes, ext: str) -> bool:
+    if ext == ".png":
+        return header.startswith(b"\x89PNG\r\n\x1a\n")
+    if ext in {".jpg", ".jpeg"}:
+        return header.startswith(b"\xff\xd8\xff")
+    if ext == ".gif":
+        return header.startswith((b"GIF87a", b"GIF89a"))
+    if ext == ".webp":
+        return len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WEBP"
+    return False
+
+
+@app.post(f"{settings.API_V1_STR}/uploads")
+async def upload_image(
+    file: UploadFile = File(...),
+    current_user: UserModel = Depends(get_current_user),
+):
+    ext = Path(file.filename or "").suffix.lower()
+    if not ext or ext not in ALLOWED_IMAGE_EXTS:
+        raise HTTPException(status_code=400, detail="Envie apenas imagens PNG, JPG, WEBP ou GIF.")
+
+    data = await file.read(settings.MAX_UPLOAD_BYTES + 1)
+    if not data or len(data) > settings.MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Imagem vazia ou acima do limite de 10MB.")
+    if not _validate_image_magic_bytes(data[:16], ext):
+        raise HTTPException(status_code=400, detail="Conteúdo da imagem não corresponde à extensão.")
+
+    filename = f"{uuid.uuid4().hex}{ext}"
+    (UPLOAD_DIR / filename).write_bytes(data)
+    return {"url": f"{settings.API_V1_STR}/uploads/{filename}"}
+
+
+@app.get(f"{settings.API_V1_STR}/uploads/{{filename}}")
+def get_uploaded_image(filename: str):
+    safe_name = Path(filename).name
+    if safe_name != filename or ".." in filename:
+        raise HTTPException(status_code=400, detail="Nome de arquivo inválido.")
+    target = (UPLOAD_DIR / safe_name).resolve()
+    if not target.is_file() or not target.is_relative_to(UPLOAD_DIR.resolve()):
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+    return FileResponse(
+        path=str(target),
+        headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'"},
+    )
+
+
+@app.get(f"{settings.API_V1_STR}/channels/{{channel_id}}/messages")
+def list_messages(
+    channel_id: str,
+    limit: int = Query(50, ge=1, le=200),
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    msgs = (
+        db.query(MessageModel)
+        .filter(MessageModel.channel_id == channel_id)
+        .order_by(MessageModel.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+    return [_serialize_message(m) for m in reversed(msgs)]
+
+
+@app.post(f"{settings.API_V1_STR}/channels/{{channel_id}}/messages", status_code=201)
+async def create_message(
+    channel_id: str,
+    req: MessageCreateRequest,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not req.content.strip() and not req.imageUrl:
+        raise HTTPException(status_code=400, detail="Mensagem vazia.")
+
+    msg = MessageModel(
+        channel_id=channel_id,
+        author_id=current_user.id,
+        content=req.content.strip(),
+        image_url=req.imageUrl,
+    )
+    db.add(msg)
+    db.commit()
+    db.refresh(msg)
+
+    serialized = _serialize_message(msg)
+    await hub.broadcast({"type": "message:created", "message": serialized})
+    return serialized
+
+
+@app.patch(f"{settings.API_V1_STR}/messages/{{message_id}}")
+async def edit_message(
+    message_id: str,
+    req: MessageEditRequest,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    msg = db.query(MessageModel).filter(MessageModel.id == message_id).first()
+    if not msg:
+        raise HTTPException(status_code=404, detail="Mensagem não encontrada.")
+    if msg.author_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Você só pode editar suas próprias mensagens.")
+
+    msg.content = req.content.strip()
+    msg.edited = True
+    db.commit()
+    db.refresh(msg)
+    serialized = _serialize_message(msg)
+    await hub.broadcast({"type": "message:updated", "message": serialized})
+    return serialized
+
+
+@app.delete(f"{settings.API_V1_STR}/messages/{{message_id}}")
+async def delete_message(
+    message_id: str,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    msg = db.query(MessageModel).filter(MessageModel.id == message_id).first()
+    if not msg:
+        raise HTTPException(status_code=404, detail="Mensagem não encontrada.")
+    if msg.author_id != current_user.id and current_user.role not in ("founder", "admin"):
+        raise HTTPException(status_code=403, detail="Sem permissão para excluir esta mensagem.")
+
+    ch_id = msg.channel_id
+    db.delete(msg)
+    db.commit()
+    await hub.broadcast({"type": "message:deleted", "channelId": ch_id, "messageId": message_id})
+    return {"deleted": True}
+
+
+# --- Friends ---
+@app.get(f"{settings.API_V1_STR}/friends")
+def list_friends(current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = db.query(FriendshipModel).filter(FriendshipModel.user_id == current_user.id).all()
+    return [
+        {
+            "id": r.friend.id,
+            "name": r.friend.display_name,
+            "username": r.friend.username,
+            "avatar": r.friend.avatar_url,
+            "status": "online" if r.friend.id in hub.user_sockets else "offline",
+            "activity": r.friend.custom_status or "No Loqui",
+        }
+        for r in rows
+        if r.friend
+    ]
+
+
+@app.post(f"{settings.API_V1_STR}/friends", status_code=201)
+def add_friend(
+    req: FriendAddRequest,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    clean = req.username.strip().lower().lstrip("@")
+    target = db.query(UserModel).filter(UserModel.username == clean).first()
+    if not target or target.id == current_user.id:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+
+    exists = (
+        db.query(FriendshipModel)
+        .filter(FriendshipModel.user_id == current_user.id, FriendshipModel.friend_id == target.id)
+        .first()
+    )
+    if not exists:
+        db.add(FriendshipModel(user_id=current_user.id, friend_id=target.id))
+        db.commit()
+
+    return {
+        "id": target.id,
+        "name": target.display_name,
+        "username": target.username,
+        "avatar": target.avatar_url,
+        "status": "online" if target.id in hub.user_sockets else "offline",
+        "activity": target.custom_status or "No Loqui",
+    }
+
+
+@app.delete(f"{settings.API_V1_STR}/friends/{{friend_id}}")
+def remove_friend(
+    friend_id: str,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    db.query(FriendshipModel).filter(
+        FriendshipModel.user_id == current_user.id, FriendshipModel.friend_id == friend_id
+    ).delete()
+    db.commit()
+    return {"removed": True}
+
+
+# --- Community Topics ---
+@app.get(f"{settings.API_V1_STR}/community/topics")
+def list_topics(db: Session = Depends(get_db)):
+    topics = (
+        db.query(CommunityTopicModel)
+        .order_by(CommunityTopicModel.pinned.desc(), CommunityTopicModel.created_at.desc())
+        .all()
+    )
+    return [_serialize_topic(t) for t in topics]
+
+
+@app.post(f"{settings.API_V1_STR}/community/topics", status_code=201)
+async def create_topic(
+    req: TopicCreateRequest,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    topic = CommunityTopicModel(
+        author_id=current_user.id,
+        title=req.title.strip(),
+        content=req.content.strip(),
+        tag=req.tag.strip() if req.tag and req.tag.strip() else None,
+    )
+    db.add(topic)
+    db.flush()
+    db.add(TopicUpvoteModel(topic_id=topic.id, user_id=current_user.id))
+    db.commit()
+    db.refresh(topic)
+    serialized = _serialize_topic(topic)
+    await hub.broadcast({"type": "community:topic-created", "topic": serialized})
+    return serialized
+
+
+@app.post(f"{settings.API_V1_STR}/community/topics/{{topic_id}}/upvote")
+async def toggle_topic_upvote(
+    topic_id: str,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    existing = (
+        db.query(TopicUpvoteModel)
+        .filter(TopicUpvoteModel.topic_id == topic_id, TopicUpvoteModel.user_id == current_user.id)
+        .first()
+    )
+    if existing:
+        db.delete(existing)
+    else:
+        db.add(TopicUpvoteModel(topic_id=topic_id, user_id=current_user.id))
+    db.commit()
+    topic = db.query(CommunityTopicModel).filter(CommunityTopicModel.id == topic_id).first()
+    if not topic:
+        raise HTTPException(status_code=404, detail="Tópico não encontrado.")
+    serialized = _serialize_topic(topic)
+    await hub.broadcast({"type": "community:topic-updated", "topic": serialized})
+    return serialized
+
+
+@app.post(f"{settings.API_V1_STR}/community/topics/{{topic_id}}/replies", status_code=201)
+async def add_topic_reply(
+    topic_id: str,
+    req: TopicReplyRequest,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    topic = db.query(CommunityTopicModel).filter(CommunityTopicModel.id == topic_id).first()
+    if not topic:
+        raise HTTPException(status_code=404, detail="Tópico não encontrado.")
+    reply = TopicReplyModel(topic_id=topic_id, author_id=current_user.id, content=req.content.strip())
+    db.add(reply)
+    db.commit()
+    db.refresh(topic)
+    serialized = _serialize_topic(topic)
+    await hub.broadcast({"type": "community:topic-updated", "topic": serialized})
+    return serialized
+
+
+@app.delete(f"{settings.API_V1_STR}/community/topics/{{topic_id}}")
+async def delete_topic(
+    topic_id: str,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    topic = db.query(CommunityTopicModel).filter(CommunityTopicModel.id == topic_id).first()
+    if not topic:
+        raise HTTPException(status_code=404, detail="Tópico não encontrado.")
+    if topic.author_id != current_user.id and current_user.role not in ("founder", "admin"):
+        raise HTTPException(status_code=403, detail="Sem permissão para excluir este tópico.")
+    db.delete(topic)
+    db.commit()
+    await hub.broadcast({"type": "community:topic-deleted", "topicId": topic_id})
+    return {"deleted": True}
+
+
+# --- WebSocket Realtime + WebRTC Signaling ---
+@app.websocket("/ws")
+async def websocket_endpoint(ws: WebSocket, token: str = Query(...)):
+    try:
+        payload = decode_access_token(token)
+        user_id = payload["sub"]
+    except jwt.PyJWTError:
+        await ws.close(code=4401)
+        return
+
+    db = SessionLocal()
+    try:
+        user = db.query(UserModel).filter(UserModel.id == user_id).first()
+        if not user:
+            await ws.close(code=4401)
+            return
+    finally:
+        db.close()
+
+    await hub.connect(user_id, ws)
+    try:
+        while True:
+            data = await ws.receive_json()
+            msg_type = data.get("type", "")
+            if msg_type.startswith("voice:"):
+                await hub.handle_voice_signal(user_id, data)
+            elif msg_type == "typing":
+                await hub.broadcast(
+                    {
+                        "type": "typing",
+                        "channelId": data.get("channelId"),
+                        "userId": user_id,
+                        "displayName": data.get("displayName", ""),
+                    },
+                    exclude_user=user_id,
+                )
+    except WebSocketDisconnect:
+        await hub.disconnect(user_id, ws)

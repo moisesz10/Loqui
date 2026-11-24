@@ -5,6 +5,8 @@
  * medição de volume via Web Audio API e sinalização P2P (RTCPeerConnection + BroadcastChannel).
  */
 
+import { realtimeService } from './realtime-service';
+
 export interface VoicePeer {
   id: string;
   displayName: string;
@@ -100,7 +102,12 @@ class WebRTCVoiceService {
 
       this.isConnected = true;
 
-      // 3. Notifica pares na rede local / abas sobre a entrada na sala
+      // 3. Notifica pares via WebSocket real (entre máquinas diferentes) + BroadcastChannel local
+      realtimeService.send({
+        type: 'voice:join',
+        channelId,
+        displayName,
+      });
       this.broadcastSignaling({
         type: 'user-joined',
         channelId,
