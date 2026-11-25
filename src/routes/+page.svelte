@@ -9,7 +9,6 @@
   import UserProfilePopout from '$lib/components/profile/UserProfilePopout.svelte';
   import ProfileEditorModal from '$lib/components/profile/ProfileEditorModal.svelte';
   import BadgesModal from '$lib/components/profile/BadgesModal.svelte';
-  import AppIconsDrawer from '$lib/components/subscriptions/AppIconsDrawer.svelte';
   import EditChannelModal from '$lib/components/modals/EditChannelModal.svelte';
   import InviteFriendsModal from '$lib/components/modals/InviteFriendsModal.svelte';
   import VoiceRoomStage from '$lib/components/voice/VoiceRoomStage.svelte';
@@ -64,7 +63,6 @@
     <UserProfilePopout />
     <ProfileEditorModal />
     <BadgesModal />
-    <AppIconsDrawer />
     <EditChannelModal />
     <InviteFriendsModal />
     <AchievementToast />

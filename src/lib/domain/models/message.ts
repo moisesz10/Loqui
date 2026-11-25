@@ -1,5 +1,4 @@
 import type { User } from './user';
-import type { BotMessageEmbed } from './bot';
 
 export interface ChatMessage {
   readonly id: string;
@@ -9,5 +8,4 @@ export interface ChatMessage {
   readonly createdAt: Date;
   readonly imageUrl?: string;
   readonly edited?: boolean;
-  readonly embed?: BotMessageEmbed;
 }

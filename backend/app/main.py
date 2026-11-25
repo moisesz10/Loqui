@@ -6,6 +6,7 @@ import time
 import uuid
 from collections import defaultdict, deque
 from pathlib import Path
+from typing import Literal
 
 import jwt
 from fastapi import (
@@ -245,13 +246,25 @@ class LoginRequest(BaseModel):
     password: str
 
 
+_SAFE_HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
 class ProfileUpdateRequest(BaseModel):
     displayName: str | None = Field(default=None, max_length=100)
     customStatus: str | None = Field(default=None, max_length=160)
     bio: str | None = Field(default=None, max_length=500)
-    bannerColor: str | None = Field(default=None, max_length=32)
+    bannerColor: str | None = Field(default=None, max_length=7)
     avatarUrl: str | None = Field(default=None, max_length=200)
-    status: str | None = Field(default=None, max_length=20)
+    status: Literal["online", "idle", "dnd", "offline"] | None = None
+
+    @field_validator("bannerColor")
+    @classmethod
+    def validate_banner_color(cls, v: str | None) -> str | None:
+        if v is None or v == "":
+            return None
+        if not _SAFE_HEX_COLOR_RE.match(v):
+            raise ValueError("Cor do banner deve estar no formato hexadecimal #RRGGBB.")
+        return v
 
     @field_validator("avatarUrl")
     @classmethod
@@ -440,6 +453,8 @@ def create_channel(
     )
     if not member:
         raise HTTPException(status_code=403, detail="Você não faz parte deste servidor.")
+    if member.role not in ("owner", "moderator"):
+        raise HTTPException(status_code=403, detail="Apenas donos ou moderadores podem criar canais.")
 
     ch = ChannelModel(
         server_id=server_id,

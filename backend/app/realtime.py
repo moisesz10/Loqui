@@ -29,12 +29,14 @@ class RealtimeHub:
             sockets.discard(ws)
             if not sockets:
                 self.user_sockets.pop(user_id, None)
-                # Remove de qualquer sala de voz ativa
+                # Remove de qualquer sala de voz ativa e notifica apenas os pares daquela sala
                 for ch_id in list(self.voice_rooms.keys()):
-                    if user_id in self.voice_rooms[ch_id]:
-                        self.voice_rooms[ch_id].pop(user_id, None)
-                        await self.broadcast(
-                            {"type": "voice:user-left", "channelId": ch_id, "userId": user_id}
+                    room = self.voice_rooms[ch_id]
+                    if user_id in room:
+                        room.pop(user_id, None)
+                        await self.send_to_users(
+                            set(room.keys()),
+                            {"type": "voice:user-left", "channelId": ch_id, "userId": user_id},
                         )
                 await self.broadcast({"type": "presence:update", "userId": user_id, "status": "offline"})
 

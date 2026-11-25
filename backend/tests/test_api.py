@@ -159,3 +159,26 @@ def test_full_auth_servers_invites_messages_community_and_uploads():
         ws.send_json({"type": "auth", "token": token_a})
         auth_ack = ws.receive_json()
         assert auth_ack["type"] == "auth:ok"
+
+    # CSS injection in bannerColor & invalid status must be rejected
+    bad_banner = client.patch(
+        "/api/v1/auth/profile",
+        json={"bannerColor": "red; background-image: url(https://evil.com)"},
+        headers=headers_a,
+    )
+    assert bad_banner.status_code == 422
+
+    bad_status = client.patch(
+        "/api/v1/auth/profile",
+        json={"status": "hacked"},
+        headers=headers_a,
+    )
+    assert bad_status.status_code == 422
+
+    # Regular member (Bob) cannot create channels in Alice's server (RBAC)
+    member_ch = client.post(
+        f"/api/v1/servers/{srv_id}/channels",
+        json={"name": "canal-nao-autorizado", "type": "text"},
+        headers=headers_b,
+    )
+    assert member_ch.status_code == 403

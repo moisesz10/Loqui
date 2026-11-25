@@ -8,7 +8,6 @@ import { achievementService } from './achievement-service.svelte';
 import { soundService } from './sound-service';
 import { persistenceService } from './persistence-service';
 import { webrtcVoiceService } from './webrtc-voice-service';
-import { botService } from './bot-service.svelte';
 import { apiClient } from './api-client';
 import { realtimeService } from './realtime-service';
 
@@ -136,7 +135,6 @@ class AppStateManager {
   isCreateServerOpen = $state<boolean>(false);
   pingMs = $state<number>(14);
   selectedAppIconId = $state<string>('default');
-  isAppIconDrawerOpen = $state<boolean>(false);
 
   // Estados dos Menus e Modais de Perfil & Badges
   isUserPopoutOpen = $state<boolean>(false);
@@ -164,10 +162,6 @@ class AppStateManager {
 
   constructor() {
     this.loadPersistedData();
-    botService.bindAppSinks(
-      (msg) => this.appendMessage(msg),
-      (channelId) => this.clearChannelMessages(channelId),
-    );
     realtimeService.subscribe((event) => this.handleRealtimeEvent(event));
   }
 
@@ -680,10 +674,6 @@ class AppStateManager {
     }
   }
 
-  toggleAppIconDrawer(open?: boolean): void {
-    this.isAppIconDrawerOpen = open !== undefined ? open : !this.isAppIconDrawerOpen;
-  }
-
   openEditChannel(channelId: string, tab: 'overview' | 'invites' | 'integrations' = 'overview'): void {
     this.editingChannelId = channelId;
     this.editingChannelTab = tab;
@@ -888,7 +878,6 @@ class AppStateManager {
     this.appendMessage(newMessage);
     soundService.playMessage();
     achievementService.trackMessageSent();
-    botService.processOutgoingMessage(trimmed, targetChannelId, this.currentUser);
 
     if (apiClient.getToken()) {
       void apiClient
