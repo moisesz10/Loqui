@@ -24,7 +24,7 @@ class LoquiApiClient {
   getWsUrl(): string | null {
     if (!this.accessToken) return null;
     const wsBase = this.baseUrl.replace(/^http/, 'ws');
-    return `${wsBase}/ws?token=${encodeURIComponent(this.accessToken)}`;
+    return `${wsBase}/ws`;
   }
 
   resolveMediaUrl(url?: string): string | undefined {

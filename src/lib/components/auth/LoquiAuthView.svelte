@@ -65,8 +65,8 @@
       return;
     }
 
-    if (regPassword.length < 6) {
-      errorMessage = 'A senha deve ter pelo menos 6 caracteres.';
+    if (regPassword.length < 8 || !/[a-zA-Z]/.test(regPassword) || !/[0-9]/.test(regPassword)) {
+      errorMessage = 'A senha deve ter pelo menos 8 caracteres, contendo letras e números.';
       return;
     }
 

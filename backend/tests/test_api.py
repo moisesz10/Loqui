@@ -117,3 +117,44 @@ def test_full_auth_servers_invites_messages_community_and_uploads():
     )
     assert reply.status_code == 201
     assert len(reply.json()["replies"]) == 1
+
+    # 7. Security regressions: security headers, DM IDOR, imageUrl/avatarUrl validation, weak password, WS auth
+    assert srv.headers.get("x-content-type-options") == "nosniff"
+    assert srv.headers.get("x-frame-options") == "DENY"
+
+    # Legacy 2-part DM IDOR must be rejected
+    legacy_dm = client.get("/api/v1/channels/dm_otheruser/messages", headers=headers_b)
+    assert legacy_dm.status_code == 403
+
+    # External tracking pixel / javascript URL in message imageUrl & profile avatarUrl must be rejected
+    bad_img = client.post(
+        f"/api/v1/channels/{ch_id}/messages",
+        json={"content": "hi", "imageUrl": "https://tracker.evil.com/pixel.png"},
+        headers=headers_a,
+    )
+    assert bad_img.status_code == 422
+
+    bad_avatar = client.patch(
+        "/api/v1/auth/profile",
+        json={"avatarUrl": "javascript:alert(1)"},
+        headers=headers_a,
+    )
+    assert bad_avatar.status_code == 422
+
+    # Weak password (no digits) must be rejected
+    weak_reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "username": f"weak_{suffix}",
+            "displayName": "Weak",
+            "email": f"weak_{suffix}@loqui.app",
+            "password": "onlyletters",
+        },
+    )
+    assert weak_reg.status_code == 422
+
+    # WebSocket authenticates via first JSON frame (no token in URL)
+    with client.websocket_connect("/ws") as ws:
+        ws.send_json({"type": "auth", "token": token_a})
+        auth_ack = ws.receive_json()
+        assert auth_ack["type"] == "auth:ok"

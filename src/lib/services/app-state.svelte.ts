@@ -341,10 +341,15 @@ class AppStateManager {
     );
   }
 
+  getDmChannelId(otherUserId: string): string {
+    const pair = [this.currentUser.id, otherUserId].sort();
+    return `dm_${pair[0]}_${pair[1]}`;
+  }
+
   get currentChannelMessages(): ChatMessage[] {
     const targetId =
       this.activeServerId === 'home' && this.homeTab === 'dms' && this.activeDmUserId
-        ? `dm_${this.activeDmUserId}`
+        ? this.getDmChannelId(this.activeDmUserId)
         : this.activeChannelId;
     return this.messages[targetId] || [];
   }
@@ -478,6 +483,16 @@ class AppStateManager {
     }
   }
 
+  private async hashOfflinePassword(password: string): Promise<string> {
+    if (typeof crypto !== 'undefined' && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`loqui:${password}`));
+      return Array.from(new Uint8Array(buf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+    return '';
+  }
+
   async authenticateUser(identifier: string, password: string): Promise<{ success: boolean; error?: string }> {
     const cleanId = identifier.trim().toLowerCase().replace(/^@/, '');
 
@@ -498,23 +513,28 @@ class AppStateManager {
       return { success: true };
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
-      // Se o backend respondeu explicitamente com 401 (credencial inválida), retorna o erro real
+      // Se o backend respondeu explicitamente com 401/429, retorna o erro real
       if (msg.includes('incorretos') || msg.includes('401') || msg.includes('tentativas')) {
         return { success: false, error: msg };
       }
     }
 
-    // 2. Fallback offline apenas para contas criadas localmente quando o servidor não está rodando
-    if (typeof window !== 'undefined') {
+    // 2. Fallback offline apenas em desenvolvimento (nunca salva ou compara senha em texto puro)
+    const isProdBuild = Boolean(
+      (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD,
+    );
+    if (!isProdBuild && typeof window !== 'undefined') {
       try {
         const storedAccountsRaw = localStorage.getItem('loqui_registered_accounts');
-        const accounts: Array<{ user: User; email: string; password: string }> = storedAccountsRaw
+        const accounts: Array<{ user: User; email: string; passwordHash?: string }> = storedAccountsRaw
           ? JSON.parse(storedAccountsRaw)
           : [];
+        const hashedInput = await this.hashOfflinePassword(password);
         const match = accounts.find(
           (a) =>
             (a.user.username.toLowerCase() === cleanId || a.email.toLowerCase() === cleanId) &&
-            a.password === password
+            hashedInput &&
+            a.passwordHash === hashedInput
         );
         if (match) {
           this.login(match.user);
@@ -592,16 +612,20 @@ class AppStateManager {
       badges: [],
     };
 
-    if (typeof window !== 'undefined' && params.password) {
+    const isProdBuild = Boolean(
+      (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD,
+    );
+    if (!isProdBuild && typeof window !== 'undefined' && params.password) {
       try {
+        const passwordHash = await this.hashOfflinePassword(params.password);
         const storedAccountsRaw = localStorage.getItem('loqui_registered_accounts');
-        const accounts: Array<{ user: User; email: string; password: string }> = storedAccountsRaw
+        const accounts: Array<{ user: User; email: string; passwordHash: string }> = storedAccountsRaw
           ? JSON.parse(storedAccountsRaw)
           : [];
         accounts.push({
           user: newUser,
           email: params.email,
-          password: params.password,
+          passwordHash,
         });
         localStorage.setItem('loqui_registered_accounts', JSON.stringify(accounts));
       } catch {}
@@ -844,7 +868,7 @@ class AppStateManager {
 
     const targetChannelId =
       this.activeServerId === 'home' && this.homeTab === 'dms' && this.activeDmUserId
-        ? `dm_${this.activeDmUserId}`
+        ? this.getDmChannelId(this.activeDmUserId)
         : this.activeChannelId;
 
     if (trimmed.toLowerCase() === '/clear') {

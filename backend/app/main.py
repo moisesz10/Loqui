@@ -1,3 +1,5 @@
+import asyncio
+import re
 import secrets
 import threading
 import time
@@ -22,12 +24,18 @@ from fastapi import (
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine, get_db
-from app.core.security import create_access_token, decode_access_token, hash_password, verify_password
+from app.core.security import (
+    create_access_token,
+    decode_access_token,
+    dummy_verify_password,
+    hash_password,
+    verify_password,
+)
 from app.models import (
     ChannelModel,
     CommunityTopicModel,
@@ -63,6 +71,18 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Cache-Control", "no-store")
+    if settings.is_prod:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=63072000; includeSubDomains")
+    return response
+
 bearer = HTTPBearer(auto_error=False)
 
 # Rate limiter em memória para endpoints de autenticação
@@ -92,12 +112,9 @@ def _ensure_channel_access(db: Session, channel_id: str, user_id: str) -> set[st
     """Valida se o usuário tem permissão para ler/escrever no canal ou DM e retorna os user_ids autorizados."""
     if channel_id.startswith("dm_"):
         parts = channel_id.split("_")
-        # Formato canônico: dm_<userA>_<userB>
-        if len(parts) == 3 and user_id in (parts[1], parts[2]):
+        # Exige estritamente o formato canônico dm_<userA>_<userB> (anti-IDOR)
+        if len(parts) == 3 and parts[1] and parts[2] and user_id in (parts[1], parts[2]):
             return {parts[1], parts[2]}
-        # Formato legado local: dm_<targetId>
-        if len(parts) == 2 and parts[1]:
-            return {user_id, parts[1]}
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acesso negado a esta conversa direta.")
 
     channel = db.query(ChannelModel).filter(ChannelModel.id == channel_id).first()
@@ -203,12 +220,25 @@ def get_current_user(
     return user
 
 
+_SAFE_UPLOAD_URL_RE = re.compile(r"^/api/v1/uploads/[a-f0-9]{32}\.(png|jpg|jpeg|webp|gif)$")
+_SAFE_AVATAR_URL_RE = re.compile(
+    r"^(/loqui-logo\.svg|/api/v1/uploads/[a-f0-9]{32}\.(png|jpg|jpeg|webp|gif))$"
+)
+
+
 # --- Schemas ---
 class RegisterRequest(BaseModel):
     username: str = Field(min_length=2, max_length=64)
     displayName: str = Field(min_length=2, max_length=100)
     email: str = Field(min_length=4, max_length=255)
-    password: str = Field(min_length=6, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_strength(cls, v: str) -> str:
+        if not any(c.isalpha() for c in v) or not any(c.isdigit() for c in v):
+            raise ValueError("A senha deve conter letras e números.")
+        return v
 
 
 class LoginRequest(BaseModel):
@@ -217,12 +247,21 @@ class LoginRequest(BaseModel):
 
 
 class ProfileUpdateRequest(BaseModel):
-    displayName: Optional[str] = None
-    customStatus: Optional[str] = None
-    bio: Optional[str] = None
-    bannerColor: Optional[str] = None
-    avatarUrl: Optional[str] = None
-    status: Optional[str] = None
+    displayName: Optional[str] = Field(default=None, max_length=100)
+    customStatus: Optional[str] = Field(default=None, max_length=160)
+    bio: Optional[str] = Field(default=None, max_length=500)
+    bannerColor: Optional[str] = Field(default=None, max_length=32)
+    avatarUrl: Optional[str] = Field(default=None, max_length=200)
+    status: Optional[str] = Field(default=None, max_length=20)
+
+    @field_validator("avatarUrl")
+    @classmethod
+    def validate_avatar_url(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or v == "":
+            return None
+        if not _SAFE_AVATAR_URL_RE.match(v):
+            raise ValueError("URL de avatar inválida. Use o upload oficial de imagem.")
+        return v
 
 
 class ServerCreateRequest(BaseModel):
@@ -237,7 +276,16 @@ class ChannelCreateRequest(BaseModel):
 
 class MessageCreateRequest(BaseModel):
     content: str = Field(default="", max_length=4000)
-    imageUrl: Optional[str] = Field(default=None, max_length=500)
+    imageUrl: Optional[str] = Field(default=None, max_length=200)
+
+    @field_validator("imageUrl")
+    @classmethod
+    def validate_image_url(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or v == "":
+            return None
+        if not _SAFE_UPLOAD_URL_RE.match(v):
+            raise ValueError("URL de imagem inválida. Envie a imagem pelo endpoint /api/v1/uploads.")
+        return v
 
 
 class MessageEditRequest(BaseModel):
@@ -313,7 +361,10 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
         .filter((UserModel.username == ident) | (UserModel.email == ident))
         .first()
     )
-    if not user or not verify_password(req.password, user.password_hash):
+    if not user:
+        dummy_verify_password()
+        raise HTTPException(status_code=401, detail="Usuário ou senha incorretos.")
+    if not verify_password(req.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Usuário ou senha incorretos.")
 
     token = create_access_token(user.id, user.username)
@@ -687,6 +738,9 @@ async def toggle_topic_upvote(
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    topic = db.query(CommunityTopicModel).filter(CommunityTopicModel.id == topic_id).first()
+    if not topic:
+        raise HTTPException(status_code=404, detail="Tópico não encontrado.")
     existing = (
         db.query(TopicUpvoteModel)
         .filter(TopicUpvoteModel.topic_id == topic_id, TopicUpvoteModel.user_id == current_user.id)
@@ -697,9 +751,7 @@ async def toggle_topic_upvote(
     else:
         db.add(TopicUpvoteModel(topic_id=topic_id, user_id=current_user.id))
     db.commit()
-    topic = db.query(CommunityTopicModel).filter(CommunityTopicModel.id == topic_id).first()
-    if not topic:
-        raise HTTPException(status_code=404, detail="Tópico não encontrado.")
+    db.refresh(topic)
     serialized = _serialize_topic(topic)
     await hub.broadcast({"type": "community:topic-updated", "topic": serialized})
     return serialized
@@ -741,9 +793,21 @@ async def delete_topic(
     return {"deleted": True}
 
 
-# --- WebSocket Realtime + WebRTC Signaling ---
+# --- WebSocket Realtime + WebRTC Signaling (Autenticação no primeiro frame JSON, sem token na URL) ---
 @app.websocket("/ws")
-async def websocket_endpoint(ws: WebSocket, token: str = Query(...)):
+async def websocket_endpoint(ws: WebSocket):
+    await ws.accept()
+    try:
+        auth_msg = await asyncio.wait_for(ws.receive_json(), timeout=5.0)
+    except Exception:
+        await ws.close(code=4401)
+        return
+
+    token = auth_msg.get("token") if isinstance(auth_msg, dict) and auth_msg.get("type") == "auth" else None
+    if not token:
+        await ws.close(code=4401)
+        return
+
     try:
         payload = decode_access_token(token)
         user_id = payload["sub"]
@@ -760,18 +824,42 @@ async def websocket_endpoint(ws: WebSocket, token: str = Query(...)):
     finally:
         db.close()
 
-    await hub.connect(user_id, ws)
+    # Registra socket autenticado no hub
+    hub.user_sockets.setdefault(user_id, set()).add(ws)
+    await ws.send_json({"type": "auth:ok", "userId": user_id})
+    await hub.broadcast({"type": "presence:update", "userId": user_id, "status": "online"})
+
     try:
         while True:
             data = await ws.receive_json()
-            msg_type = data.get("type", "")
-            if msg_type.startswith("voice:"):
-                await hub.handle_voice_signal(user_id, data)
-            elif msg_type == "typing":
-                await hub.broadcast(
+            if not isinstance(data, dict):
+                continue
+            msg_type = str(data.get("type", ""))
+            channel_id = data.get("channelId")
+
+            if msg_type.startswith("voice:") and isinstance(channel_id, str):
+                db_check = SessionLocal()
+                try:
+                    allowed = _ensure_channel_access(db_check, channel_id, user_id)
+                except HTTPException:
+                    continue
+                finally:
+                    db_check.close()
+                await hub.handle_voice_signal(user_id, data, allowed_users=allowed)
+
+            elif msg_type == "typing" and isinstance(channel_id, str):
+                db_check = SessionLocal()
+                try:
+                    allowed = _ensure_channel_access(db_check, channel_id, user_id)
+                except HTTPException:
+                    continue
+                finally:
+                    db_check.close()
+                await hub.send_to_users(
+                    allowed,
                     {
                         "type": "typing",
-                        "channelId": data.get("channelId"),
+                        "channelId": channel_id,
                         "userId": user_id,
                         "displayName": data.get("displayName", ""),
                     },

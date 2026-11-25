@@ -26,6 +26,14 @@ def verify_password(plain_password: str, password_hash: str) -> bool:
         return False
 
 
+_DUMMY_HASH = hash_password("loqui-timing-equalizer")
+
+
+def dummy_verify_password() -> None:
+    """Equaliza o tempo de resposta quando o usuário não existe (anti-enumeração)."""
+    verify_password("invalid-password", _DUMMY_HASH)
+
+
 def create_access_token(user_id: str, username: str) -> str:
     now = datetime.now(timezone.utc)
     payload = {

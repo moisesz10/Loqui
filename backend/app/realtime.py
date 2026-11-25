@@ -71,7 +71,9 @@ class RealtimeHub:
                 continue
             await self.send_to_user(uid, event)
 
-    async def handle_voice_signal(self, user_id: str, data: dict) -> None:
+    async def handle_voice_signal(
+        self, user_id: str, data: dict, allowed_users: set[str] | None = None
+    ) -> None:
         msg_type = data.get("type")
         channel_id = data.get("channelId")
 
@@ -90,8 +92,10 @@ class RealtimeHub:
                 user_id,
                 {"type": "voice:room-peers", "channelId": channel_id, "peers": existing_peers},
             )
-            # Notifica demais membros da sala
-            await self.broadcast(
+            # Notifica apenas os membros autorizados da sala/servidor
+            recipients = allowed_users if allowed_users is not None else set(room.keys())
+            await self.send_to_users(
+                recipients,
                 {"type": "voice:user-joined", "channelId": channel_id, "peer": peer_info},
                 exclude_user=user_id,
             )
@@ -100,14 +104,18 @@ class RealtimeHub:
             room = self.voice_rooms.get(channel_id)
             if room and user_id in room:
                 room.pop(user_id, None)
-                await self.broadcast(
+                recipients = allowed_users if allowed_users is not None else set(room.keys())
+                await self.send_to_users(
+                    recipients,
                     {"type": "voice:user-left", "channelId": channel_id, "userId": user_id},
                     exclude_user=user_id,
                 )
 
         elif msg_type in ("voice:offer", "voice:answer", "voice:ice"):
             target_id = data.get("targetUserId")
-            if target_id:
+            room = self.voice_rooms.get(channel_id or "", {})
+            # Só encaminha sinal WebRTC se ambos os pares estiverem na mesma sala de voz
+            if target_id and user_id in room and target_id in room:
                 await self.send_to_user(
                     target_id,
                     {

@@ -42,6 +42,13 @@ class RealtimeService {
       this.ws = socket;
 
       socket.onopen = () => {
+        const token = apiClient.getToken();
+        if (!token) {
+          socket.close();
+          return;
+        }
+        // Envia JWT no primeiro frame JSON (nunca na URL do WebSocket)
+        socket.send(JSON.stringify({ type: 'auth', token }));
         this.isConnected = true;
         this.reconnectDelayMs = 1500;
       };
