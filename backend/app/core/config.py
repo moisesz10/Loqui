@@ -1,5 +1,5 @@
 import os
-from typing import List
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_DEFAULT_SECRET = "loqui-dev-secret-key-change-in-production-32bytes-minimum"
@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 dias
 
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./loqui.db")
-    CORS_ORIGINS: List[str] = [
+    CORS_ORIGINS: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
         "http://localhost:1420",

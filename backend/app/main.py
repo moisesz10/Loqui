@@ -6,7 +6,6 @@ import time
 import uuid
 from collections import defaultdict, deque
 from pathlib import Path
-from typing import Optional
 
 import jwt
 from fastapi import (
@@ -204,7 +203,7 @@ def _serialize_server(s: ServerModel) -> dict:
 
 
 def get_current_user(
-    creds: Optional[HTTPAuthorizationCredentials] = Depends(bearer),
+    creds: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> UserModel:
     if not creds or not creds.credentials:
@@ -247,16 +246,16 @@ class LoginRequest(BaseModel):
 
 
 class ProfileUpdateRequest(BaseModel):
-    displayName: Optional[str] = Field(default=None, max_length=100)
-    customStatus: Optional[str] = Field(default=None, max_length=160)
-    bio: Optional[str] = Field(default=None, max_length=500)
-    bannerColor: Optional[str] = Field(default=None, max_length=32)
-    avatarUrl: Optional[str] = Field(default=None, max_length=200)
-    status: Optional[str] = Field(default=None, max_length=20)
+    displayName: str | None = Field(default=None, max_length=100)
+    customStatus: str | None = Field(default=None, max_length=160)
+    bio: str | None = Field(default=None, max_length=500)
+    bannerColor: str | None = Field(default=None, max_length=32)
+    avatarUrl: str | None = Field(default=None, max_length=200)
+    status: str | None = Field(default=None, max_length=20)
 
     @field_validator("avatarUrl")
     @classmethod
-    def validate_avatar_url(cls, v: Optional[str]) -> Optional[str]:
+    def validate_avatar_url(cls, v: str | None) -> str | None:
         if v is None or v == "":
             return None
         if not _SAFE_AVATAR_URL_RE.match(v):
@@ -276,11 +275,11 @@ class ChannelCreateRequest(BaseModel):
 
 class MessageCreateRequest(BaseModel):
     content: str = Field(default="", max_length=4000)
-    imageUrl: Optional[str] = Field(default=None, max_length=200)
+    imageUrl: str | None = Field(default=None, max_length=200)
 
     @field_validator("imageUrl")
     @classmethod
-    def validate_image_url(cls, v: Optional[str]) -> Optional[str]:
+    def validate_image_url(cls, v: str | None) -> str | None:
         if v is None or v == "":
             return None
         if not _SAFE_UPLOAD_URL_RE.match(v):
@@ -299,7 +298,7 @@ class FriendAddRequest(BaseModel):
 class TopicCreateRequest(BaseModel):
     title: str = Field(min_length=2, max_length=200)
     content: str = Field(min_length=1, max_length=8000)
-    tag: Optional[str] = Field(default=None, max_length=60)
+    tag: str | None = Field(default=None, max_length=60)
 
 
 class TopicReplyRequest(BaseModel):
@@ -774,6 +773,53 @@ async def add_topic_reply(
     serialized = _serialize_topic(topic)
     await hub.broadcast({"type": "community:topic-updated", "topic": serialized})
     return serialized
+
+
+@app.patch(f"{settings.API_V1_STR}/community/topics/{{topic_id}}")
+async def edit_topic(
+    topic_id: str,
+    req: TopicCreateRequest,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    topic = db.query(CommunityTopicModel).filter(CommunityTopicModel.id == topic_id).first()
+    if not topic:
+        raise HTTPException(status_code=404, detail="Tópico não encontrado.")
+    if topic.author_id != current_user.id and current_user.role not in ("founder", "admin"):
+        raise HTTPException(status_code=403, detail="Você só pode editar seus próprios tópicos.")
+    topic.title = req.title.strip()
+    topic.content = req.content.strip()
+    topic.tag = req.tag.strip() if req.tag and req.tag.strip() else None
+    db.commit()
+    db.refresh(topic)
+    serialized = _serialize_topic(topic)
+    await hub.broadcast({"type": "community:topic-updated", "topic": serialized})
+    return serialized
+
+
+@app.delete(f"{settings.API_V1_STR}/community/topics/{{topic_id}}/replies/{{reply_id}}")
+async def delete_topic_reply(
+    topic_id: str,
+    reply_id: str,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    reply = (
+        db.query(TopicReplyModel)
+        .filter(TopicReplyModel.id == reply_id, TopicReplyModel.topic_id == topic_id)
+        .first()
+    )
+    if not reply:
+        raise HTTPException(status_code=404, detail="Resposta não encontrada.")
+    if reply.author_id != current_user.id and current_user.role not in ("founder", "admin"):
+        raise HTTPException(status_code=403, detail="Sem permissão para excluir esta resposta.")
+    db.delete(reply)
+    db.commit()
+    topic = db.query(CommunityTopicModel).filter(CommunityTopicModel.id == topic_id).first()
+    if topic:
+        serialized = _serialize_topic(topic)
+        await hub.broadcast({"type": "community:topic-updated", "topic": serialized})
+    return {"deleted": True}
 
 
 @app.delete(f"{settings.API_V1_STR}/community/topics/{{topic_id}}")

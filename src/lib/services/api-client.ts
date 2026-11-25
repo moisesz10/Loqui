@@ -185,6 +185,20 @@ class LoquiApiClient {
     });
   }
 
+  editTopic(topicId: string, payload: { title: string; content: string; tag?: string }) {
+    return this.request<Record<string, unknown>>(`/api/v1/community/topics/${encodeURIComponent(topicId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  deleteTopicReply(topicId: string, replyId: string) {
+    return this.request<{ deleted: boolean }>(
+      `/api/v1/community/topics/${encodeURIComponent(topicId)}/replies/${encodeURIComponent(replyId)}`,
+      { method: 'DELETE' },
+    );
+  }
+
   deleteTopic(topicId: string) {
     return this.request<{ deleted: boolean }>(`/api/v1/community/topics/${encodeURIComponent(topicId)}`, {
       method: 'DELETE',

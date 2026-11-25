@@ -1139,6 +1139,9 @@ class AppStateManager {
       t.id === topicId ? { ...t, title, content, tag: tag || undefined } : t,
     );
     this.saveCommunityTopics();
+    if (apiClient.getToken()) {
+      void apiClient.editTopic(topicId, { title, content, tag: tag || undefined }).catch(() => {});
+    }
   }
 
   deleteTopicReply(topicId: string, replyId: string): void {
@@ -1148,11 +1151,17 @@ class AppStateManager {
         : t,
     );
     this.saveCommunityTopics();
+    if (apiClient.getToken()) {
+      void apiClient.deleteTopicReply(topicId, replyId).catch(() => {});
+    }
   }
 
   deleteCommunityTopic(topicId: string): void {
     this.communityTopics = this.communityTopics.filter((t) => t.id !== topicId);
     this.saveCommunityTopics();
+    if (apiClient.getToken()) {
+      void apiClient.deleteTopic(topicId).catch(() => {});
+    }
   }
 
   private saveCommunityTopics(): void {

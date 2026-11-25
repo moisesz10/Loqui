@@ -7,16 +7,16 @@ Gerencia:
   entre clientes em máquinas diferentes.
 """
 
-from typing import Dict, Set
+
 from fastapi import WebSocket
 
 
 class RealtimeHub:
     def __init__(self) -> None:
         # user_id -> set de WebSockets ativos (suporta múltiplas abas/dispositivos)
-        self.user_sockets: Dict[str, Set[WebSocket]] = {}
+        self.user_sockets: dict[str, set[WebSocket]] = {}
         # voice_channel_id -> { user_id: { userId, displayName, avatarUrl } }
-        self.voice_rooms: Dict[str, Dict[str, dict]] = {}
+        self.voice_rooms: dict[str, dict[str, dict]] = {}
 
     async def connect(self, user_id: str, ws: WebSocket) -> None:
         await ws.accept()
