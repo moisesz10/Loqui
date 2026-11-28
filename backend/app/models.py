@@ -59,6 +59,14 @@ class PasswordResetTokenModel(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 
+class UploadModel(Base):
+    __tablename__ = "uploads"
+
+    filename: Mapped[str] = mapped_column(String(80), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class ServerModel(Base):
     __tablename__ = "servers"
 

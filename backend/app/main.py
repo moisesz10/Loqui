@@ -29,6 +29,7 @@ from fastapi import (
 from fastapi import (
     Path as FastAPIPath,
 )
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -64,6 +65,7 @@ from app.models import (
     ServerModel,
     TopicReplyModel,
     TopicUpvoteModel,
+    UploadModel,
     UserModel,
 )
 from app.realtime import hub
@@ -125,12 +127,23 @@ async def add_security_headers(request: Request, call_next):
     return response
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    """Retorna apenas campos inválidos sem expor valores internos, tipos Python ou stack traces."""
+    safe_errors = [
+        {"field": ".".join(str(p) for p in err.get("loc", []) if p != "body"), "message": err.get("msg", "Valor inválido.")}
+        for err in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={"detail": "Parâmetros inválidos na requisição.", "errors": safe_errors},
+    )
+
+
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logging.error("[LOQUI UNHANDLED %s %s]: %s", request.method, request.url.path, exc, exc_info=True)
-    if settings.is_prod:
-        return JSONResponse(status_code=500, content={"detail": "Erro interno no servidor."})
-    return JSONResponse(status_code=500, content={"detail": str(exc)})
+    return JSONResponse(status_code=500, content={"detail": "Erro interno no servidor."})
 
 
 bearer = HTTPBearer(auto_error=False)
@@ -219,6 +232,14 @@ def _check_auth_rate_limit(request: Request, scope: str, account_key: str | None
         )
 
 
+def _check_write_rate_limit(request: Request, scope: str, user_id: str) -> None:
+    _check_rate_limit(
+        f"write:{scope}:{user_id}:{get_client_ip(request)}",
+        settings.API_WRITE_RATE_LIMIT_MAX,
+        settings.AUTH_RATE_LIMIT_WINDOW_SECONDS,
+    )
+
+
 def _as_utc(dt: datetime | None) -> datetime | None:
     if dt is None:
         return None
@@ -275,9 +296,12 @@ def _ensure_channel_access(db: Session, channel_id: str, user_id: str) -> set[st
     """Valida se o usuário tem permissão para ler/escrever no canal ou DM e retorna os user_ids autorizados."""
     if channel_id.startswith("dm_"):
         parts = channel_id.split("_")
-        # Exige estritamente o formato canônico dm_<userA>_<userB> (anti-IDOR)
-        if len(parts) == 3 and parts[1] and parts[2] and user_id in (parts[1], parts[2]):
-            return {parts[1], parts[2]}
+        # Exige estritamente o formato canônico dm_<userA>_<userB> com destinatário existente (anti-IDOR)
+        if len(parts) == 3 and parts[1] and parts[2] and parts[1] != parts[2] and user_id in (parts[1], parts[2]):
+            peer_id = parts[2] if user_id == parts[1] else parts[1]
+            peer_exists = db.query(UserModel.id).filter(UserModel.id == peer_id).first()
+            if peer_exists:
+                return {parts[1], parts[2]}
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acesso negado a esta conversa direta.")
 
     channel = db.query(ChannelModel).filter(ChannelModel.id == channel_id).first()
@@ -295,8 +319,9 @@ def _ensure_channel_access(db: Session, channel_id: str, user_id: str) -> set[st
     return member_ids
 
 
-def _serialize_user(u: UserModel) -> dict:
-    return {
+def _serialize_user(u: UserModel, *, include_private: bool = False) -> dict:
+    """Serializa apenas dados públicos por padrão; evita exposição excessiva (email, MFA, hashes, lockout)."""
+    data = {
         "id": u.id,
         "username": u.username,
         "displayName": u.display_name,
@@ -307,11 +332,13 @@ def _serialize_user(u: UserModel) -> dict:
         "bannerColor": u.banner_color,
         "role": u.role,
         "isAdmin": u.role in ("founder", "admin"),
-        "mfaEnabled": bool(u.mfa_enabled),
         "isMuted": False,
         "isDeafened": False,
         "isSpeaking": False,
     }
+    if include_private:
+        data["mfaEnabled"] = bool(u.mfa_enabled)
+    return data
 
 
 def _serialize_message(m: MessageModel) -> dict:
@@ -598,7 +625,7 @@ def register(req: RegisterRequest, request: Request, response: Response, db: Ses
     db.refresh(user)
 
     token, _, _ = _set_auth_cookies(response, user, db)
-    return {"accessToken": token, "user": _serialize_user(user)}
+    return {"accessToken": token, "user": _serialize_user(user, include_private=True)}
 
 
 @app.post(f"{settings.API_V1_STR}/auth/login")
@@ -650,7 +677,7 @@ def login(req: LoginRequest, request: Request, response: Response, db: Session =
     db.add(user)
 
     token, _, _ = _set_auth_cookies(response, user, db)
-    return {"accessToken": token, "user": _serialize_user(user)}
+    return {"accessToken": token, "user": _serialize_user(user, include_private=True)}
 
 
 @app.post(f"{settings.API_V1_STR}/auth/refresh")
@@ -700,7 +727,7 @@ def refresh_session(request: Request, response: Response, db: Session = Depends(
     token, _, new_jti = _set_auth_cookies(response, user, db)
     session_row.replaced_by_jti = new_jti
     db.commit()
-    return {"accessToken": token, "user": _serialize_user(user)}
+    return {"accessToken": token, "user": _serialize_user(user, include_private=True)}
 
 
 @app.post(f"{settings.API_V1_STR}/auth/logout")
@@ -856,7 +883,7 @@ def mfa_disable(
 
 @app.get(f"{settings.API_V1_STR}/auth/me")
 def me(current_user: UserModel = Depends(get_current_user)):
-    return _serialize_user(current_user)
+    return _serialize_user(current_user, include_private=True)
 
 
 @app.patch(f"{settings.API_V1_STR}/auth/profile")
@@ -879,7 +906,7 @@ def update_profile(
         current_user.status = req.status
     db.commit()
     db.refresh(current_user)
-    return _serialize_user(current_user)
+    return _serialize_user(current_user, include_private=True)
 
 
 # --- Servers, Channels & Real Invites ---
@@ -894,9 +921,11 @@ def list_servers(current_user: UserModel = Depends(get_current_user), db: Sessio
 @app.post(f"{settings.API_V1_STR}/servers", status_code=201)
 def create_server(
     req: ServerCreateRequest,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_write_rate_limit(request, "server", current_user.id)
     name = req.name.strip()
     initials = "".join(w[0] for w in name.split()[:2]).upper() or name[:2].upper()
     srv = ServerModel(name=name, icon_initials=initials, owner_id=current_user.id)
@@ -914,9 +943,11 @@ def create_server(
 def create_channel(
     server_id: SafeId,
     req: ChannelCreateRequest,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_write_rate_limit(request, "channel", current_user.id)
     member = (
         db.query(ServerMemberModel)
         .filter(ServerMemberModel.server_id == server_id, ServerMemberModel.user_id == current_user.id)
@@ -942,9 +973,11 @@ def create_channel(
 @app.post(f"{settings.API_V1_STR}/servers/{{server_id}}/invites", status_code=201)
 def create_invite(
     server_id: SafeId,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_write_rate_limit(request, "invite_create", current_user.id)
     member = (
         db.query(ServerMemberModel)
         .filter(ServerMemberModel.server_id == server_id, ServerMemberModel.user_id == current_user.id)
@@ -952,6 +985,8 @@ def create_invite(
     )
     if not member:
         raise HTTPException(status_code=403, detail="Sem permissão para criar convite neste servidor.")
+    if member.role not in ("owner", "moderator"):
+        raise HTTPException(status_code=403, detail="Apenas donos ou moderadores podem gerar convites.")
 
     code = secrets.token_urlsafe(6)
     invite = InviteModel(code=code, server_id=server_id, created_by=current_user.id)
@@ -1011,6 +1046,7 @@ async def upload_image(
     request: Request,
     file: UploadFile = File(...),
     current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     _check_rate_limit(
         f"upload:{current_user.id}:{get_client_ip(request)}",
@@ -1029,13 +1065,40 @@ async def upload_image(
 
     filename = f"{uuid.uuid4().hex}{ext}"
     (UPLOAD_DIR / filename).write_bytes(data)
+    db.add(UploadModel(filename=filename, owner_id=current_user.id))
+    db.commit()
     return {"url": f"{settings.API_V1_STR}/uploads/{filename}"}
+
+
+def _can_access_upload(db: Session, filename: str, user: UserModel) -> bool:
+    """Autorização por propriedade/contexto (anti-IDOR) para arquivos enviados."""
+    if user.role in ("founder", "admin"):
+        return True
+    upload_row = db.query(UploadModel).filter(UploadModel.filename == filename).first()
+    if upload_row and upload_row.owner_id == user.id:
+        return True
+
+    media_url = f"{settings.API_V1_STR}/uploads/{filename}"
+    # Avatares são visíveis para usuários autenticados
+    if db.query(UserModel.id).filter(UserModel.avatar_url == media_url).first():
+        return True
+
+    # Mídia anexada a mensagem só é acessível a quem tem permissão no respectivo canal/DM
+    msgs = db.query(MessageModel.channel_id).filter(MessageModel.image_url == media_url).all()
+    for (ch_id,) in msgs:
+        try:
+            _ensure_channel_access(db, ch_id, user.id)
+            return True
+        except HTTPException:
+            continue
+    return False
 
 
 @app.get(f"{settings.API_V1_STR}/uploads/{{filename}}")
 def get_uploaded_image(
     filename: str,
     current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     safe_name = Path(filename).name
     if safe_name != filename or ".." in filename:
@@ -1043,6 +1106,8 @@ def get_uploaded_image(
     target = (UPLOAD_DIR / safe_name).resolve()
     if not target.is_file() or not target.is_relative_to(UPLOAD_DIR.resolve()):
         raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+    if not _can_access_upload(db, safe_name, current_user):
+        raise HTTPException(status_code=403, detail="Sem permissão para acessar este arquivo.")
     return FileResponse(
         path=str(target),
         headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'"},
@@ -1071,9 +1136,11 @@ def list_messages(
 async def create_message(
     channel_id: SafeId,
     req: MessageCreateRequest,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_write_rate_limit(request, "message", current_user.id)
     allowed_users = _ensure_channel_access(db, channel_id, current_user.id)
     if not req.content.strip() and not req.imageUrl:
         raise HTTPException(status_code=400, detail="Mensagem vazia.")
@@ -1159,9 +1226,11 @@ def list_friends(current_user: UserModel = Depends(get_current_user), db: Sessio
 @app.post(f"{settings.API_V1_STR}/friends", status_code=201)
 def add_friend(
     req: FriendAddRequest,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_write_rate_limit(request, "friend", current_user.id)
     clean = req.username.strip().lower().lstrip("@")
     target = db.query(UserModel).filter(UserModel.username == clean).first()
     if not target or target.id == current_user.id:
@@ -1219,9 +1288,11 @@ def list_topics(
 @app.post(f"{settings.API_V1_STR}/community/topics", status_code=201)
 async def create_topic(
     req: TopicCreateRequest,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_write_rate_limit(request, "topic", current_user.id)
     topic = CommunityTopicModel(
         author_id=current_user.id,
         title=req.title.strip(),
@@ -1267,9 +1338,11 @@ async def toggle_topic_upvote(
 async def add_topic_reply(
     topic_id: SafeId,
     req: TopicReplyRequest,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_write_rate_limit(request, "reply", current_user.id)
     topic = db.query(CommunityTopicModel).filter(CommunityTopicModel.id == topic_id).first()
     if not topic:
         raise HTTPException(status_code=404, detail="Tópico não encontrado.")

@@ -56,6 +56,7 @@ class Settings(BaseSettings):
     AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 60
     UPLOAD_RATE_LIMIT_MAX: int = 30
     INVITE_RATE_LIMIT_MAX: int = 20
+    API_WRITE_RATE_LIMIT_MAX: int = 60
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
