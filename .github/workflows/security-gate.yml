@@ -1,0 +1,76 @@
+name: Security Gate — Pré-Publicação
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  frontend-security:
+    name: Frontend (npm audit + svelte-check + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: npm audit (block on High/Critical)
+        run: npm audit --audit-level=high
+      - name: Type & Svelte check
+        run: npm run check
+      - name: Production build check
+        run: npm run build
+
+  backend-security:
+    name: Backend (pip-audit + Bandit + Ruff + AppSec Pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install backend deps
+        working-directory: backend
+        run: uv sync --frozen
+      - name: Ruff lint
+        working-directory: backend
+        run: uvx ruff check app tests
+      - name: Bandit SAST
+        working-directory: backend
+        run: uvx bandit -r app -ll
+      - name: pip-audit
+        working-directory: backend
+        run: uvx pip-audit --local -r <(uv export --no-hashes --no-dev)
+      - name: AppSec automated test suite
+        working-directory: backend
+        env:
+          ENV: test
+        run: uv run pytest -v
+
+  secrets-sast-container:
+    name: Secrets (Gitleaks) + SAST (Semgrep) + Container (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks full history scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Semgrep SAST
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: p/owasp-top-ten p/python p/typescript
+      - name: Trivy filesystem & Dockerfile scan
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: "1"

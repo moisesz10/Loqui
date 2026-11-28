@@ -1,8 +1,12 @@
-import type { HandleClientError } from '@sveltejs/kit';
-
-export const handleError: HandleClientError = ({ error, message }) => {
-  const err = error as Error;
+export function handleError({
+  error,
+  message,
+}: {
+  error: unknown;
+  message: string;
+}) {
+  const err = error instanceof Error ? error : null;
   return {
-    message: `${err?.message || message}\n${err?.stack || ''}`,
+    message: err?.message || message || 'Ocorreu um erro inesperado.',
   };
-};
+}

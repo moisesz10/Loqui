@@ -28,7 +28,9 @@ class Settings(BaseSettings):
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./loqui.db")
     # Em produção, rode migrações com um usuário migrador separado e mantenha o usuário da app sem DDL
     DB_AUTO_CREATE: bool = not _IS_PROD
-    ALLOWED_HOSTS: list[str] = ["*"]
+    ALLOWED_HOSTS: list[str] = (
+        ["api.loqui.app", "loqui.app", "www.loqui.app"] if _IS_PROD else ["*"]
+    )
     CORS_ORIGINS: list[str] = (
         [
             "https://loqui.app",

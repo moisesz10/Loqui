@@ -4,7 +4,7 @@
  * Convites, Mensagens, Comunidade e Upload de Mídia).
  */
 
-import { sanitizeMediaUrl } from '$lib/utils/sanitize';
+import { sanitizeMediaUrl } from '../utils/sanitize';
 
 const DEFAULT_API_BASE =
   (typeof import.meta !== 'undefined' &&
