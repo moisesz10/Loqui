@@ -1,6 +1,7 @@
 <script lang="ts">
   import { achievementService } from '../../services/achievement-service.svelte';
   import type { AchievementCategory } from '../../domain/models/achievement';
+  import AchievementBadgeIcon from './AchievementBadgeIcon.svelte';
 
   let selectedCategory = $state<'all' | AchievementCategory>('all');
 
@@ -22,7 +23,7 @@
   <header class="ach-summary-card border_component">
     <div class="summary-left">
       <div class="summary-badge-icon">
-        <span>🏆</span>
+        <AchievementBadgeIcon badgeId="default" size={38} unlocked={true} />
       </div>
       <div class="summary-info">
         <span class="summary-kicker">CONQUISTAS</span>
@@ -109,8 +110,8 @@
     {#each filteredAchievements as ach (ach.id)}
       {@const progressPct = Math.min(100, Math.round((ach.currentValue / ach.targetValue) * 100))}
       <div class="achievement-card border_component" class:is-unlocked={ach.unlocked}>
-        <div class="ach-icon-container">
-          <span class="ach-emoji">{ach.icon}</span>
+        <div class="ach-icon-container" class:unlocked={ach.unlocked}>
+          <AchievementBadgeIcon badgeId={ach.id} size={42} unlocked={ach.unlocked} />
         </div>
 
         <div class="card-center-col">
@@ -349,19 +350,25 @@
   }
 
   .ach-icon-container {
-    width: 44px;
-    height: 44px;
+    width: 56px;
+    height: 56px;
     background: var(--bg-chat, #080023);
     border: 1px solid var(--border-subtle, rgba(172, 145, 255, 0.22));
-    border-radius: 12px;
+    border-radius: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    transition: transform 0.18s ease, border-color 0.18s ease;
   }
 
-  .ach-emoji {
-    font-size: 20px;
+  .ach-icon-container.unlocked {
+    border-color: rgba(172, 145, 255, 0.45);
+    background: rgba(142, 111, 255, 0.08);
+  }
+
+  .achievement-card:hover .ach-icon-container {
+    transform: scale(1.06);
   }
 
   .card-center-col {

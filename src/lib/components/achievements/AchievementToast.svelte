@@ -1,6 +1,7 @@
 <script lang="ts">
   import { achievementService } from '../../services/achievement-service.svelte';
   import ZipGem from '../common/ZipGem.svelte';
+  import AchievementBadgeIcon from './AchievementBadgeIcon.svelte';
 
   let toast = $derived(achievementService.activeToast);
 </script>
@@ -21,7 +22,7 @@
 
     <div class="toast-left-icon">
       <div class="icon-hexagon">
-        <span class="icon-emoji">{toast.achievement.icon}</span>
+        <AchievementBadgeIcon badgeId={toast.achievement.id} size={34} unlocked={true} />
       </div>
       <div class="tier-pill tier-{toast.achievement.tier}">
         {toast.achievement.tier.toUpperCase()}
@@ -160,11 +161,6 @@
     align-items: center;
     justify-content: center;
     box-shadow: 0 0 16px rgba(142, 111, 255, 0.3);
-  }
-
-  .icon-emoji {
-    font-size: 24px;
-    filter: drop-shadow(0 0 6px rgba(142, 111, 255, 0.5));
   }
 
   .tier-pill {
