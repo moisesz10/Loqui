@@ -110,7 +110,7 @@ def test_cookie_security_attributes():
     assert "samesite=lax" in refresh_cookie.lower()
     assert "path=/api/v1/auth" in refresh_cookie.lower()
 
-    # Em modo COOKIE_SECURE=True (produção), ambos devem emitir atributo Secure
+    # Em modo COOKIE_SECURE=True (produção), todos os cookies de auth/CSRF devem emitir Secure
     prev_secure = settings.COOKIE_SECURE
     try:
         settings.COOKIE_SECURE = True
@@ -121,7 +121,8 @@ def test_cookie_security_attributes():
         assert login_res.status_code == 200
         for hdr in login_res.headers.get_list("set-cookie"):
             assert "secure" in hdr.lower()
-            assert "httponly" in hdr.lower()
+            if hdr.startswith(("loqui_access=", "loqui_refresh=")):
+                assert "httponly" in hdr.lower()
     finally:
         settings.COOKIE_SECURE = prev_secure
 
@@ -131,13 +132,15 @@ def test_session_refresh_rotation_and_reuse_detection():
     client = _new_client()
     _register(client, "rotation")
     old_refresh = client.cookies.get("loqui_refresh")
-    assert old_refresh
+    old_csrf = client.cookies.get("loqui_csrf")
+    assert old_refresh and old_csrf
 
-    # 1. Refresh legítimo rotaciona o token
-    ref1 = client.post("/api/v1/auth/refresh")
+    # 1. Refresh legítimo (com X-CSRF-Token) rotaciona o token
+    ref1 = client.post("/api/v1/auth/refresh", headers={"X-CSRF-Token": old_csrf})
     assert ref1.status_code == 200
     new_access = ref1.json()["accessToken"]
     new_refresh = client.cookies.get("loqui_refresh")
+    new_csrf = client.cookies.get("loqui_csrf")
     assert new_refresh and new_refresh != old_refresh
 
     # Novo access token funciona
@@ -146,12 +149,13 @@ def test_session_refresh_rotation_and_reuse_detection():
     # 2. Ataque de replay: reutilizar o refresh token antigo já rotacionado
     attacker = _new_client()
     attacker.cookies.set("loqui_refresh", old_refresh, path="/api/v1/auth")
-    replay = attacker.post("/api/v1/auth/refresh")
+    attacker.cookies.set("loqui_csrf", old_csrf, path="/")
+    replay = attacker.post("/api/v1/auth/refresh", headers={"X-CSRF-Token": old_csrf})
     assert replay.status_code == 401
 
     # 3. Toda a família de sessões do usuário foi revogada (nem o novo access nem o novo refresh funcionam mais)
     assert client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {new_access}"}).status_code == 401
-    assert client.post("/api/v1/auth/refresh").status_code == 401
+    assert client.post("/api/v1/auth/refresh", headers={"X-CSRF-Token": new_csrf or ""}).status_code == 401
 
 
 def test_expired_and_wrong_type_tokens_are_rejected():
@@ -178,7 +182,8 @@ def test_expired_and_wrong_type_tokens_are_rejected():
     )
     c2 = _new_client()
     c2.cookies.set("loqui_refresh", expired_refresh, path="/api/v1/auth")
-    assert c2.post("/api/v1/auth/refresh").status_code == 401
+    c2.cookies.set("loqui_csrf", "valid-csrf-token", path="/")
+    assert c2.post("/api/v1/auth/refresh", headers={"X-CSRF-Token": "valid-csrf-token"}).status_code == 401
 
 
 def test_logout_revokes_access_and_refresh_tokens():
@@ -186,6 +191,7 @@ def test_logout_revokes_access_and_refresh_tokens():
     client = _new_client()
     reg = _register(client, "logout_rev")
     old_refresh = client.cookies.get("loqui_refresh")
+    old_csrf = client.cookies.get("loqui_csrf") or "csrf-tok"
 
     out = client.post("/api/v1/auth/logout", headers=reg["headers"])
     assert out.status_code == 200
@@ -196,7 +202,8 @@ def test_logout_revokes_access_and_refresh_tokens():
     # Refresh token antigo também revogado
     c2 = _new_client()
     c2.cookies.set("loqui_refresh", old_refresh, path="/api/v1/auth")
-    assert c2.post("/api/v1/auth/refresh").status_code == 401
+    c2.cookies.set("loqui_csrf", old_csrf, path="/")
+    assert c2.post("/api/v1/auth/refresh", headers={"X-CSRF-Token": old_csrf}).status_code == 401
 
 
 def test_brute_force_account_lockout_and_rate_limiting():

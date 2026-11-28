@@ -4,10 +4,22 @@
  * Convites, Mensagens, Comunidade e Upload de Mídia).
  */
 
+import { sanitizeMediaUrl } from '$lib/utils/sanitize';
+
 const DEFAULT_API_BASE =
   (typeof import.meta !== 'undefined' &&
     (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_URL) ||
   'http://localhost:8000';
+
+const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined' || !document.cookie) return null;
+  const match = document.cookie
+    .split('; ')
+    .find((row) => row.startsWith(`${name}=`));
+  return match ? decodeURIComponent(match.slice(name.length + 1)) : null;
+}
 
 class LoquiApiClient {
   public readonly baseUrl: string = DEFAULT_API_BASE.replace(/\/$/, '');
@@ -28,25 +40,25 @@ class LoquiApiClient {
   }
 
   resolveMediaUrl(url?: string): string | undefined {
-    if (!url) return undefined;
-    if (url.startsWith('data:') || url.startsWith('http://') || url.startsWith('https://')) {
-      return url;
-    }
-    if (url.startsWith('/api/v1/uploads/')) {
-      return `${this.baseUrl}${url}`;
-    }
-    return url;
+    return sanitizeMediaUrl(url, this.baseUrl);
   }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const headers: Record<string, string> = {
       ...(init.headers as Record<string, string>),
     };
+    const method = (init.method || 'GET').toUpperCase();
     if (!(init.body instanceof FormData) && !headers['Content-Type']) {
       headers['Content-Type'] = 'application/json';
     }
     if (this.accessToken) {
       headers['Authorization'] = `Bearer ${this.accessToken}`;
+    }
+    if (STATE_CHANGING_METHODS.has(method)) {
+      const csrf = readCookie('loqui_csrf');
+      if (csrf) {
+        headers['X-CSRF-Token'] = csrf;
+      }
     }
 
     const res = await fetch(`${this.baseUrl}${path}`, {

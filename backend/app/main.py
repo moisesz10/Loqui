@@ -1,4 +1,5 @@
 import asyncio
+import hmac
 import ipaddress
 import logging
 import re
@@ -11,6 +12,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import urlparse
 
 import jwt
 from fastapi import (
@@ -91,6 +93,15 @@ if settings.DB_AUTO_CREATE:
 
 ACCESS_COOKIE_NAME = "loqui_access"
 REFRESH_COOKIE_NAME = "loqui_refresh"
+CSRF_COOKIE_NAME = "loqui_csrf"
+CSRF_HEADER_NAME = "x-csrf-token"
+_STATE_CHANGING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+_CSRF_EXEMPT_PATHS = {
+    f"{settings.API_V1_STR}/auth/login",
+    f"{settings.API_V1_STR}/auth/register",
+    f"{settings.API_V1_STR}/auth/password-reset/request",
+    f"{settings.API_V1_STR}/auth/password-reset/confirm",
+}
 
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
@@ -111,8 +122,54 @@ app.add_middleware(
     allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
 )
+
+
+def _extract_origin(url_value: str) -> str:
+    parsed = urlparse(url_value.strip())
+    if not parsed.scheme or not parsed.netloc:
+        return ""
+    return f"{parsed.scheme}://{parsed.netloc}".lower()
+
+
+def _is_allowed_origin(origin: str, request: Request) -> bool:
+    clean = origin.strip().lower().rstrip("/")
+    allowed = {o.strip().lower().rstrip("/") for o in settings.CORS_ORIGINS}
+    self_origin = f"{request.url.scheme}://{request.url.netloc}".lower().rstrip("/")
+    allowed.add(self_origin)
+    return clean in allowed
+
+
+@app.middleware("http")
+async def csrf_and_origin_guard(request: Request, call_next):
+    """Proteção CSRF: valida Origin/Referer e Double-Submit Cookie (X-CSRF-Token) em mutações via cookie."""
+    if request.method in _STATE_CHANGING_METHODS:
+        origin = request.headers.get("origin")
+        referer = request.headers.get("referer")
+        if origin and not _is_allowed_origin(origin, request):
+            return JSONResponse(status_code=403, content={"detail": "Origem da requisição não autorizada (CSRF)."})
+        if not origin and referer:
+            ref_origin = _extract_origin(referer)
+            if not ref_origin or not _is_allowed_origin(ref_origin, request):
+                return JSONResponse(
+                    status_code=403, content={"detail": "Referer da requisição não autorizado (CSRF)."}
+                )
+
+        # Se a mutação depende de cookies de sessão (sem Authorization: Bearer explícito), exige Double-Submit CSRF
+        has_bearer = (request.headers.get("authorization") or "").lower().startswith("bearer ")
+        has_session_cookie = bool(
+            request.cookies.get(ACCESS_COOKIE_NAME) or request.cookies.get(REFRESH_COOKIE_NAME)
+        )
+        if request.url.path not in _CSRF_EXEMPT_PATHS and has_session_cookie and not has_bearer:
+            csrf_cookie = request.cookies.get(CSRF_COOKIE_NAME) or ""
+            csrf_header = request.headers.get(CSRF_HEADER_NAME) or ""
+            if not csrf_cookie or not csrf_header or not hmac.compare_digest(csrf_cookie, csrf_header):
+                return JSONResponse(
+                    status_code=403, content={"detail": "Token CSRF ausente ou inválido."}
+                )
+
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -122,6 +179,11 @@ async def add_security_headers(request: Request, call_next):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     response.headers.setdefault("Cache-Control", "no-store")
+    if request.url.path not in ("/docs", "/redoc", "/openapi.json"):
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        )
     if settings.is_prod:
         response.headers.setdefault("Strict-Transport-Security", "max-age=63072000; includeSubDomains")
     return response
@@ -273,6 +335,7 @@ def _set_auth_cookies(response: Response, user: UserModel, db: Session) -> tuple
 
     access = create_access_token(user.id, user.username, token_version=ver)
     refresh = create_refresh_token(user.id, user.username, token_version=ver, jti=refresh_jti)
+    csrf_token = secrets.token_urlsafe(32)
     common = dict(httponly=True, secure=settings.COOKIE_SECURE, samesite=settings.COOKIE_SAMESITE)
     response.set_cookie(
         ACCESS_COOKIE_NAME, access, max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60, path="/", **common
@@ -284,12 +347,22 @@ def _set_auth_cookies(response: Response, user: UserModel, db: Session) -> tuple
         path=f"{settings.API_V1_STR}/auth",
         **common,
     )
+    response.set_cookie(
+        CSRF_COOKIE_NAME,
+        csrf_token,
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
+        path="/",
+        httponly=False,
+        secure=settings.COOKIE_SECURE,
+        samesite=settings.COOKIE_SAMESITE,
+    )
     return access, refresh, refresh_jti
 
 
 def _clear_auth_cookies(response: Response) -> None:
     response.delete_cookie(ACCESS_COOKIE_NAME, path="/")
     response.delete_cookie(REFRESH_COOKIE_NAME, path=f"{settings.API_V1_STR}/auth")
+    response.delete_cookie(CSRF_COOKIE_NAME, path="/")
 
 
 def _ensure_channel_access(db: Session, channel_id: str, user_id: str) -> set[str]:
