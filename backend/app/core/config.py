@@ -1,9 +1,10 @@
 import os
+import secrets
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_DEV_DEFAULT_SECRET = "loqui-dev-secret-key-change-in-production-32bytes-minimum"
 _IS_PROD = os.getenv("ENV", "dev") == "prod"
+_EPHEMERAL_DEV_SECRET = secrets.token_urlsafe(48)
 
 
 class Settings(BaseSettings):
@@ -11,7 +12,8 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     ENV: str = os.getenv("ENV", "dev")
 
-    SECRET_KEY: str = os.getenv("SECRET_KEY", _DEV_DEFAULT_SECRET)
+    # Em dev/test gera segredo efêmero aleatório por processo; em prod exige SECRET_KEY via ambiente
+    SECRET_KEY: str = os.getenv("SECRET_KEY") or ("" if _IS_PROD else _EPHEMERAL_DEV_SECRET)
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60  # 1 hora (curta duração + refresh)
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
@@ -67,5 +69,10 @@ class Settings(BaseSettings):
 
 settings = Settings()
 
-if settings.is_prod and (settings.SECRET_KEY == _DEV_DEFAULT_SECRET or len(settings.SECRET_KEY) < 32):
+if settings.is_prod and (
+    not settings.SECRET_KEY
+    or len(settings.SECRET_KEY) < 32
+    or "troque" in settings.SECRET_KEY.lower()
+    or "change-in-production" in settings.SECRET_KEY.lower()
+):
     raise RuntimeError("Em produção, defina uma SECRET_KEY segura (>= 32 caracteres) via variável de ambiente.")

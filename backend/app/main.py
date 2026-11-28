@@ -2,6 +2,7 @@ import asyncio
 import hmac
 import ipaddress
 import logging
+import os
 import re
 import secrets
 import threading
@@ -105,7 +106,26 @@ _CSRF_EXEMPT_PATHS = {
 
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+try:
+    os.chmod(UPLOAD_DIR, 0o700)
+except OSError:
+    pass
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+ALLOWED_IMAGE_MIMES = {
+    ".png": {"image/png"},
+    ".jpg": {"image/jpeg", "image/jpg"},
+    ".jpeg": {"image/jpeg", "image/jpg"},
+    ".webp": {"image/webp"},
+    ".gif": {"image/gif"},
+}
+_FORBIDDEN_EXECUTABLE_SIGNATURES = (
+    b"\x7fELF",  # Linux ELF binary
+    b"MZ",  # Windows PE/EXE/DLL
+    b"#!",  # Shell/Python script shebang
+    b"<?php",  # PHP script
+    b"<script",  # Inline JS/HTML
+    b"<svg",  # Active SVG
+)
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -308,9 +328,17 @@ def _as_utc(dt: datetime | None) -> datetime | None:
     return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
 
 
+def _mask_email(email: str) -> str:
+    """Mascara e-mails em logs para evitar exposição de PII."""
+    parts = email.split("@", 1)
+    if len(parts) != 2 or not parts[0]:
+        return "***"
+    return f"{parts[0][0]}***@{parts[1]}"
+
+
 def _default_reset_dispatcher(email: str, _raw_token: str) -> None:
     # Em produção, conecte ao provedor transacional de e-mail (SMTP/SES/Resend). Nunca logue o token puro.
-    logging.info("[LOQUI AUTH] Solicitação de recuperação de senha registrada para %s", email)
+    logging.info("[LOQUI AUTH] Solicitação de recuperação de senha registrada para %s", _mask_email(email))
 
 
 password_reset_dispatcher: Callable[[str, str], None] = _default_reset_dispatcher
@@ -1126,18 +1154,34 @@ async def upload_image(
         settings.UPLOAD_RATE_LIMIT_MAX,
         settings.AUTH_RATE_LIMIT_WINDOW_SECONDS,
     )
-    ext = Path(file.filename or "").suffix.lower()
-    if not ext or ext not in ALLOWED_IMAGE_EXTS:
+    raw_name = Path(file.filename or "").name
+    ext = Path(raw_name).suffix.lower()
+    # Bloqueia dupla extensão suspeita (ex.: shell.php.png) e extensões fora da lista de imagens
+    if not ext or ext not in ALLOWED_IMAGE_EXTS or len(Path(raw_name).suffixes) > 1:
         raise HTTPException(status_code=400, detail="Envie apenas imagens PNG, JPG, WEBP ou GIF.")
+
+    content_type = (file.content_type or "").split(";")[0].strip().lower()
+    if content_type and content_type not in ALLOWED_IMAGE_MIMES[ext]:
+        raise HTTPException(status_code=400, detail="Tipo MIME inválido para a extensão informada.")
 
     data = await file.read(settings.MAX_UPLOAD_BYTES + 1)
     if not data or len(data) > settings.MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="Imagem vazia ou acima do limite de 10MB.")
+
+    head_lower = data[:512].lstrip().lower()
+    if any(head_lower.startswith(sig.lower()) for sig in _FORBIDDEN_EXECUTABLE_SIGNATURES):
+        raise HTTPException(status_code=400, detail="Arquivo executável ou script não permitido.")
     if not _validate_image_magic_bytes(data[:16], ext):
         raise HTTPException(status_code=400, detail="Conteúdo da imagem não corresponde à extensão.")
 
     filename = f"{uuid.uuid4().hex}{ext}"
-    (UPLOAD_DIR / filename).write_bytes(data)
+    dest = UPLOAD_DIR / filename
+    dest.write_bytes(data)
+    try:
+        # Remove qualquer bit de execução e restringe acesso ao dono do processo (0600)
+        os.chmod(dest, 0o600)
+    except OSError:
+        pass
     db.add(UploadModel(filename=filename, owner_id=current_user.id))
     db.commit()
     return {"url": f"{settings.API_V1_STR}/uploads/{filename}"}

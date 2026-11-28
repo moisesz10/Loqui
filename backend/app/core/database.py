@@ -1,3 +1,6 @@
+import os
+from pathlib import Path
+
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
@@ -12,6 +15,16 @@ if settings.DATABASE_URL.startswith("sqlite"):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
+
+    # Restringe permissões do arquivo SQLite local para leitura/escrita exclusiva do dono (0600)
+    _sqlite_path_str = settings.DATABASE_URL.removeprefix("sqlite:///")
+    if _sqlite_path_str and _sqlite_path_str != ":memory:":
+        _sqlite_file = Path(_sqlite_path_str)
+        if _sqlite_file.is_file():
+            try:
+                os.chmod(_sqlite_file, 0o600)
+            except OSError:
+                pass
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

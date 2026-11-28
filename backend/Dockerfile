@@ -8,7 +8,7 @@ COPY pyproject.toml uv.lock* /app/
 RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir .
 
 COPY --chown=appuser:appuser app /app/app
-RUN mkdir -p /app/uploads && chown -R appuser:appuser /app/uploads
+RUN mkdir -p /app/uploads && chown -R appuser:appuser /app/uploads && chmod 700 /app/uploads
 
 USER appuser
 
