@@ -468,6 +468,9 @@ class AppStateManager {
   }
 
   logout(): void {
+    if (apiClient.getToken()) {
+      void apiClient.logout().catch(() => {});
+    }
     this.isAuthenticated = false;
     this.isAdminPanelOpen = false;
     realtimeService.disconnect();

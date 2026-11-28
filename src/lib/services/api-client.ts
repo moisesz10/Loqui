@@ -51,6 +51,7 @@ class LoquiApiClient {
 
     const res = await fetch(`${this.baseUrl}${path}`, {
       ...init,
+      credentials: 'include',
       headers,
     });
 
@@ -91,6 +92,10 @@ class LoquiApiClient {
 
   me() {
     return this.request<Record<string, unknown>>('/api/v1/auth/me');
+  }
+
+  logout() {
+    return this.request<{ loggedOut: boolean }>('/api/v1/auth/logout', { method: 'POST' });
   }
 
   updateProfile(updates: Record<string, unknown>) {

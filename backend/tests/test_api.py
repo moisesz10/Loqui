@@ -182,3 +182,52 @@ def test_full_auth_servers_invites_messages_community_and_uploads():
         headers=headers_b,
     )
     assert member_ch.status_code == 403
+
+    # 8. AppSec audit fixes: unauthenticated upload blocked (401), email format (422), pagination,
+    # proxy IP anti-spoofing, and server-side logout session revocation
+    unauth_client = TestClient(app)
+    anon_upload = unauth_client.get(img_url)
+    assert anon_upload.status_code == 401
+    auth_upload = unauth_client.get(img_url, headers=headers_a)
+    assert auth_upload.status_code == 200
+
+    bad_email = client.post(
+        "/api/v1/auth/register",
+        json={
+            "username": f"bademail_{suffix}",
+            "displayName": "Bad Email",
+            "email": "nao-e-um-email",
+            "password": "ValidPassword123",
+        },
+    )
+    assert bad_email.status_code == 422
+
+    # Pagination limit enforced on community topics
+    bad_limit = client.get("/api/v1/community/topics?limit=500")
+    assert bad_limit.status_code == 422
+    ok_page = client.get("/api/v1/community/topics?skip=0&limit=1")
+    assert ok_page.status_code == 200
+    assert len(ok_page.json()) <= 1
+
+    # Proxy anti-spoofing unit check
+    from types import SimpleNamespace
+
+    from app.main import get_client_ip
+
+    untrusted_req = SimpleNamespace(
+        client=SimpleNamespace(host="203.0.113.10"),
+        headers={"x-forwarded-for": "1.2.3.4", "cf-connecting-ip": "9.9.9.9"},
+    )
+    assert get_client_ip(untrusted_req) == "203.0.113.10"
+
+    trusted_req = SimpleNamespace(
+        client=SimpleNamespace(host="127.0.0.1"),
+        headers={"x-forwarded-for": "1.2.3.4, 198.51.100.77, 10.0.0.5"},
+    )
+    assert get_client_ip(trusted_req) == "198.51.100.77"
+
+    # Server-side logout revokes existing JWT immediately (token_version++)
+    logout_resp = unauth_client.post("/api/v1/auth/logout", headers=headers_a)
+    assert logout_resp.status_code == 200
+    revoked_me = unauth_client.get("/api/v1/auth/me", headers=headers_a)
+    assert revoked_me.status_code == 401

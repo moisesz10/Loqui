@@ -1,4 +1,6 @@
 import asyncio
+import ipaddress
+import logging
 import re
 import secrets
 import threading
@@ -16,21 +18,25 @@ from fastapi import (
     HTTPException,
     Query,
     Request,
+    Response,
     UploadFile,
     WebSocket,
     WebSocketDisconnect,
     status,
 )
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine, get_db
 from app.core.security import (
     create_access_token,
+    create_refresh_token,
     decode_access_token,
     dummy_verify_password,
     hash_password,
@@ -52,6 +58,16 @@ from app.realtime import hub
 
 Base.metadata.create_all(bind=engine)
 
+# Migração leve para bancos SQLite locais já existentes (adiciona token_version se faltar)
+with engine.begin() as _conn:
+    try:
+        _conn.execute(text("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0"))
+    except Exception:
+        pass
+
+ACCESS_COOKIE_NAME = "loqui_access"
+REFRESH_COOKIE_NAME = "loqui_refresh"
+
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
@@ -62,6 +78,9 @@ app = FastAPI(
     docs_url=None if settings.is_prod else "/docs",
     redoc_url=None if settings.is_prod else "/redoc",
 )
+
+if settings.ALLOWED_HOSTS != ["*"]:
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.ALLOWED_HOSTS)
 
 app.add_middleware(
     CORSMiddleware,
@@ -83,29 +102,122 @@ async def add_security_headers(request: Request, call_next):
         response.headers.setdefault("Strict-Transport-Security", "max-age=63072000; includeSubDomains")
     return response
 
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logging.error("[LOQUI UNHANDLED %s %s]: %s", request.method, request.url.path, exc, exc_info=True)
+    if settings.is_prod:
+        return JSONResponse(status_code=500, content={"detail": "Erro interno no servidor."})
+    return JSONResponse(status_code=500, content={"detail": str(exc)})
+
+
 bearer = HTTPBearer(auto_error=False)
 
-# Rate limiter em memória para endpoints de autenticação
-_auth_hits: dict[str, deque[float]] = defaultdict(deque)
-_auth_lock = threading.Lock()
+# Rate limiter em memória com proteção contra spoofing de proxy
+_rate_hits: dict[str, deque[float]] = defaultdict(deque)
+_rate_lock = threading.Lock()
 
 
-def _check_auth_rate_limit(request: Request, scope: str) -> None:
+def _is_trusted_proxy(host: str) -> bool:
+    if not host:
+        return False
+    try:
+        ip_obj = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    for entry in settings.TRUSTED_PROXIES:
+        try:
+            if "/" in entry and ip_obj in ipaddress.ip_network(entry, strict=False):
+                return True
+            if "/" not in entry and ip_obj == ipaddress.ip_address(entry):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def _is_valid_ip(candidate: str) -> bool:
+    try:
+        ipaddress.ip_address(candidate)
+        return True
+    except ValueError:
+        return False
+
+
+def get_client_ip(request: Request) -> str:
+    """Extrai IP real do cliente apenas quando atrás de proxy confiável (anti-spoofing)."""
+    direct_host = request.client.host if request.client else ""
+    if not _is_trusted_proxy(direct_host):
+        return direct_host or "unknown"
+
+    cf_ip = (request.headers.get("cf-connecting-ip") or "").strip()
+    if cf_ip and _is_valid_ip(cf_ip):
+        return cf_ip
+
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        hops = [p.strip() for p in forwarded.split(",") if p.strip()]
+        for hop in reversed(hops):
+            if _is_valid_ip(hop) and not _is_trusted_proxy(hop):
+                return hop
+        if hops and _is_valid_ip(hops[-1]):
+            return hops[-1]
+
+    real_ip = (request.headers.get("x-real-ip") or "").strip()
+    if real_ip and _is_valid_ip(real_ip):
+        return real_ip
+
+    return direct_host or "unknown"
+
+
+def _check_rate_limit(key: str, max_attempts: int, window_seconds: int) -> None:
     if settings.ENV == "test":
         return
-    ip = request.client.host if request.client else "unknown"
-    key = f"{scope}:{ip}"
     now = time.monotonic()
-    with _auth_lock:
-        hits = _auth_hits[key]
-        while hits and now - hits[0] > settings.AUTH_RATE_LIMIT_WINDOW_SECONDS:
+    with _rate_lock:
+        hits = _rate_hits[key]
+        while hits and now - hits[0] > window_seconds:
             hits.popleft()
-        if len(hits) >= settings.AUTH_RATE_LIMIT_MAX:
+        if len(hits) >= max_attempts:
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="Muitas tentativas. Aguarde um minuto e tente novamente.",
             )
         hits.append(now)
+
+
+def _check_auth_rate_limit(request: Request, scope: str, account_key: str | None = None) -> None:
+    ip = get_client_ip(request)
+    _check_rate_limit(f"{scope}:ip:{ip}", settings.AUTH_RATE_LIMIT_MAX, settings.AUTH_RATE_LIMIT_WINDOW_SECONDS)
+    if account_key:
+        _check_rate_limit(
+            f"{scope}:acct:{account_key}",
+            settings.AUTH_RATE_LIMIT_MAX,
+            settings.AUTH_RATE_LIMIT_WINDOW_SECONDS,
+        )
+
+
+def _set_auth_cookies(response: Response, user: UserModel) -> tuple[str, str]:
+    ver = user.token_version or 0
+    access = create_access_token(user.id, user.username, token_version=ver)
+    refresh = create_refresh_token(user.id, user.username, token_version=ver)
+    common = dict(httponly=True, secure=settings.COOKIE_SECURE, samesite=settings.COOKIE_SAMESITE)
+    response.set_cookie(
+        ACCESS_COOKIE_NAME, access, max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60, path="/", **common
+    )
+    response.set_cookie(
+        REFRESH_COOKIE_NAME,
+        refresh,
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 86400,
+        path=f"{settings.API_V1_STR}/auth",
+        **common,
+    )
+    return access, refresh
+
+
+def _clear_auth_cookies(response: Response) -> None:
+    response.delete_cookie(ACCESS_COOKIE_NAME, path="/")
+    response.delete_cookie(REFRESH_COOKIE_NAME, path=f"{settings.API_V1_STR}/auth")
 
 
 def _ensure_channel_access(db: Session, channel_id: str, user_id: str) -> set[str]:
@@ -204,19 +316,23 @@ def _serialize_server(s: ServerModel) -> dict:
 
 
 def get_current_user(
+    request: Request,
     creds: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> UserModel:
-    if not creds or not creds.credentials:
+    raw_token = (creds.credentials if creds and creds.credentials else None) or request.cookies.get(
+        ACCESS_COOKIE_NAME
+    )
+    if not raw_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Não autenticado.")
     try:
-        payload = decode_access_token(creds.credentials)
+        payload = decode_access_token(raw_token, expected_type="access")
     except jwt.PyJWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token inválido ou expirado.")
 
     user = db.query(UserModel).filter(UserModel.id == payload["sub"]).first()
-    if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuário não encontrado.")
+    if not user or payload.get("ver") != (user.token_version or 0):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Sessão expirada ou revogada.")
     return user
 
 
@@ -226,12 +342,23 @@ _SAFE_AVATAR_URL_RE = re.compile(
 )
 
 
+_SAFE_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
 # --- Schemas ---
 class RegisterRequest(BaseModel):
     username: str = Field(min_length=2, max_length=64)
     displayName: str = Field(min_length=2, max_length=100)
-    email: str = Field(min_length=4, max_length=255)
+    email: str = Field(min_length=5, max_length=255)
     password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_format(cls, v: str) -> str:
+        clean = v.strip().lower()
+        if not _SAFE_EMAIL_RE.match(clean):
+            raise ValueError("Formato de e-mail inválido.")
+        return clean
 
     @field_validator("password")
     @classmethod
@@ -326,7 +453,7 @@ def health():
 
 # --- Auth ---
 @app.post(f"{settings.API_V1_STR}/auth/register")
-def register(req: RegisterRequest, request: Request, db: Session = Depends(get_db)):
+def register(req: RegisterRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     _check_auth_rate_limit(request, "register")
     clean_user = "".join(c for c in req.username.lower() if c.isalnum() or c == "_")
     clean_email = req.email.strip().lower()
@@ -360,14 +487,14 @@ def register(req: RegisterRequest, request: Request, db: Session = Depends(get_d
     db.commit()
     db.refresh(user)
 
-    token = create_access_token(user.id, user.username)
+    token, _ = _set_auth_cookies(response, user)
     return {"accessToken": token, "user": _serialize_user(user)}
 
 
 @app.post(f"{settings.API_V1_STR}/auth/login")
-def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
-    _check_auth_rate_limit(request, "login")
+def login(req: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     ident = req.identifier.strip().lower().lstrip("@")
+    _check_auth_rate_limit(request, "login", account_key=ident)
     user = (
         db.query(UserModel)
         .filter((UserModel.username == ident) | (UserModel.email == ident))
@@ -379,8 +506,42 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
     if not verify_password(req.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Usuário ou senha incorretos.")
 
-    token = create_access_token(user.id, user.username)
+    token, _ = _set_auth_cookies(response, user)
     return {"accessToken": token, "user": _serialize_user(user)}
+
+
+@app.post(f"{settings.API_V1_STR}/auth/refresh")
+def refresh_session(request: Request, response: Response, db: Session = Depends(get_db)):
+    refresh_token = request.cookies.get(REFRESH_COOKIE_NAME)
+    if not refresh_token:
+        raise HTTPException(status_code=401, detail="Sessão expirada.")
+    try:
+        payload = decode_access_token(refresh_token, expected_type="refresh")
+    except jwt.PyJWTError:
+        _clear_auth_cookies(response)
+        raise HTTPException(status_code=401, detail="Sessão expirada.")
+
+    user = db.query(UserModel).filter(UserModel.id == payload["sub"]).first()
+    if not user or payload.get("ver") != (user.token_version or 0):
+        _clear_auth_cookies(response)
+        raise HTTPException(status_code=401, detail="Sessão expirada.")
+
+    token, _ = _set_auth_cookies(response, user)
+    return {"accessToken": token, "user": _serialize_user(user)}
+
+
+@app.post(f"{settings.API_V1_STR}/auth/logout")
+def logout(
+    response: Response,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Revoga todas as sessões ativas do usuário incrementando token_version e limpa cookies."""
+    current_user.token_version = (current_user.token_version or 0) + 1
+    db.add(current_user)
+    db.commit()
+    _clear_auth_cookies(response)
+    return {"loggedOut": True}
 
 
 @app.get(f"{settings.API_V1_STR}/auth/me")
@@ -492,9 +653,15 @@ def create_invite(
 @app.post(f"{settings.API_V1_STR}/invites/{{code}}/join")
 def join_by_invite(
     code: str,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_rate_limit(
+        f"invite:{get_client_ip(request)}",
+        settings.INVITE_RATE_LIMIT_MAX,
+        settings.AUTH_RATE_LIMIT_WINDOW_SECONDS,
+    )
     invite = db.query(InviteModel).filter(InviteModel.code == code).first()
     if not invite or (invite.max_uses > 0 and invite.uses >= invite.max_uses):
         raise HTTPException(status_code=404, detail="Convite inválido ou expirado.")
@@ -531,9 +698,15 @@ def _validate_image_magic_bytes(header: bytes, ext: str) -> bool:
 
 @app.post(f"{settings.API_V1_STR}/uploads")
 async def upload_image(
+    request: Request,
     file: UploadFile = File(...),
     current_user: UserModel = Depends(get_current_user),
 ):
+    _check_rate_limit(
+        f"upload:{current_user.id}:{get_client_ip(request)}",
+        settings.UPLOAD_RATE_LIMIT_MAX,
+        settings.AUTH_RATE_LIMIT_WINDOW_SECONDS,
+    )
     ext = Path(file.filename or "").suffix.lower()
     if not ext or ext not in ALLOWED_IMAGE_EXTS:
         raise HTTPException(status_code=400, detail="Envie apenas imagens PNG, JPG, WEBP ou GIF.")
@@ -550,7 +723,10 @@ async def upload_image(
 
 
 @app.get(f"{settings.API_V1_STR}/uploads/{{filename}}")
-def get_uploaded_image(filename: str):
+def get_uploaded_image(
+    filename: str,
+    current_user: UserModel = Depends(get_current_user),
+):
     safe_name = Path(filename).name
     if safe_name != filename or ".." in filename:
         raise HTTPException(status_code=400, detail="Nome de arquivo inválido.")
@@ -715,10 +891,16 @@ def remove_friend(
 
 # --- Community Topics ---
 @app.get(f"{settings.API_V1_STR}/community/topics")
-def list_topics(db: Session = Depends(get_db)):
+def list_topics(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
     topics = (
         db.query(CommunityTopicModel)
         .order_by(CommunityTopicModel.pinned.desc(), CommunityTopicModel.created_at.desc())
+        .offset(skip)
+        .limit(limit)
         .all()
     )
     return [_serialize_topic(t) for t in topics]
@@ -879,7 +1061,7 @@ async def websocket_endpoint(ws: WebSocket):
     db = SessionLocal()
     try:
         user = db.query(UserModel).filter(UserModel.id == user_id).first()
-        if not user:
+        if not user or payload.get("ver") != (user.token_version or 0):
             await ws.close(code=4401)
             return
     finally:

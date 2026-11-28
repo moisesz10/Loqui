@@ -29,6 +29,7 @@ class UserModel(Base):
     bio: Mapped[str] = mapped_column(Text, default="")
     banner_color: Mapped[str] = mapped_column(String(32), default="#24113d")
     role: Mapped[str] = mapped_column(String(20), default="user")
+    token_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
 

@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 from uuid import uuid4
 
 import bcrypt
@@ -7,6 +8,7 @@ import jwt
 from app.core.config import settings
 
 BCRYPT_ROUNDS = 12
+TokenType = Literal["access", "refresh"]
 
 
 def _encode_pw(password: str) -> bytes:
@@ -34,22 +36,49 @@ def dummy_verify_password() -> None:
     verify_password("invalid-password", _DUMMY_HASH)
 
 
-def create_access_token(user_id: str, username: str) -> str:
+def _create_token(
+    user_id: str, username: str, token_version: int, token_type: TokenType, expires_delta: timedelta
+) -> str:
     now = datetime.now(UTC)
     payload = {
         "sub": user_id,
         "username": username,
+        "ver": int(token_version),
+        "type": token_type,
         "iat": now,
-        "exp": now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+        "exp": now + expires_delta,
         "jti": uuid4().hex,
     }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
-def decode_access_token(token: str) -> dict:
-    return jwt.decode(
+def create_access_token(user_id: str, username: str, token_version: int = 0) -> str:
+    return _create_token(
+        user_id,
+        username,
+        token_version,
+        "access",
+        timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+    )
+
+
+def create_refresh_token(user_id: str, username: str, token_version: int = 0) -> str:
+    return _create_token(
+        user_id,
+        username,
+        token_version,
+        "refresh",
+        timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+    )
+
+
+def decode_access_token(token: str, expected_type: TokenType = "access") -> dict:
+    payload = jwt.decode(
         token,
         settings.SECRET_KEY,
         algorithms=[settings.ALGORITHM],
-        options={"require": ["sub", "exp"]},
+        options={"require": ["sub", "exp", "ver", "type"]},
     )
+    if payload.get("type") != expected_type:
+        raise jwt.InvalidTokenError("Tipo de token inválido.")
+    return payload

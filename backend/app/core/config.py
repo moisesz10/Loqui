@@ -3,6 +3,7 @@ import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEV_DEFAULT_SECRET = "loqui-dev-secret-key-change-in-production-32bytes-minimum"
+_IS_PROD = os.getenv("ENV", "dev") == "prod"
 
 
 class Settings(BaseSettings):
@@ -12,19 +13,43 @@ class Settings(BaseSettings):
 
     SECRET_KEY: str = os.getenv("SECRET_KEY", _DEV_DEFAULT_SECRET)
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 dias
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60  # 1 hora (curta duração + refresh)
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    COOKIE_SECURE: bool = _IS_PROD
+    COOKIE_SAMESITE: str = "none" if _IS_PROD else "lax"
 
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./loqui.db")
-    CORS_ORIGINS: list[str] = [
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:1420",
-        "tauri://localhost",
-        "https://tauri.localhost",
+    ALLOWED_HOSTS: list[str] = ["*"]
+    CORS_ORIGINS: list[str] = (
+        [
+            "https://loqui.app",
+            "https://www.loqui.app",
+            "tauri://localhost",
+            "https://tauri.localhost",
+        ]
+        if _IS_PROD
+        else [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:1420",
+            "tauri://localhost",
+            "https://tauri.localhost",
+        ]
+    )
+    TRUSTED_PROXIES: list[str] = [
+        "127.0.0.1",
+        "::1",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "100.64.0.0/10",
     ]
     MAX_UPLOAD_BYTES: int = 10 * 1024 * 1024  # 10 MB
     AUTH_RATE_LIMIT_MAX: int = 10
     AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 60
+    UPLOAD_RATE_LIMIT_MAX: int = 30
+    INVITE_RATE_LIMIT_MAX: int = 20
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
