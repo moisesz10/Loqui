@@ -17,7 +17,11 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
     COOKIE_SECURE: bool = _IS_PROD
-    COOKIE_SAMESITE: str = "none" if _IS_PROD else "lax"
+    COOKIE_SAMESITE: str = "lax"
+    PASSWORD_RESET_EXPIRE_MINUTES: int = 15
+    MAX_FAILED_LOGIN_ATTEMPTS: int = 5
+    ACCOUNT_LOCKOUT_MINUTES: int = 15
+    RATE_LIMIT_ENABLED: bool = os.getenv("ENV", "dev") != "test"
 
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./loqui.db")
     # Em produção, rode migrações com um usuário migrador separado e mantenha o usuário da app sem DDL

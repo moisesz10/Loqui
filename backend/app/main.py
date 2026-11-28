@@ -7,6 +7,8 @@ import threading
 import time
 import uuid
 from collections import defaultdict, deque
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -38,12 +40,17 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine, get_db
 from app.core.security import (
+    build_totp_uri,
     create_access_token,
     create_refresh_token,
     decode_access_token,
     dummy_verify_password,
+    generate_totp_secret,
+    hash_opaque_token,
     hash_password,
+    needs_rehash,
     verify_password,
+    verify_totp_code,
 )
 from app.models import (
     ChannelModel,
@@ -51,6 +58,8 @@ from app.models import (
     FriendshipModel,
     InviteModel,
     MessageModel,
+    PasswordResetTokenModel,
+    RefreshSessionModel,
     ServerMemberModel,
     ServerModel,
     TopicReplyModel,
@@ -61,11 +70,22 @@ from app.realtime import hub
 
 if settings.DB_AUTO_CREATE:
     Base.metadata.create_all(bind=engine)
-    # Migração leve apenas em dev/test para bancos locais já existentes (adiciona token_version se faltar)
+    # Migração leve apenas em dev/test para bancos locais já existentes (DDL estático, sem entrada de usuário)
     _existing_user_cols = {col["name"] for col in inspect(engine).get_columns("users")}
-    if "token_version" not in _existing_user_cols:
-        with engine.begin() as _conn:
-            _conn.execute(text("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0"))
+    _static_user_migrations = (
+        ("token_version", text("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0")),
+        (
+            "failed_login_attempts",
+            text("ALTER TABLE users ADD COLUMN failed_login_attempts INTEGER NOT NULL DEFAULT 0"),
+        ),
+        ("locked_until", text("ALTER TABLE users ADD COLUMN locked_until TIMESTAMP")),
+        ("mfa_enabled", text("ALTER TABLE users ADD COLUMN mfa_enabled BOOLEAN NOT NULL DEFAULT 0")),
+        ("mfa_secret", text("ALTER TABLE users ADD COLUMN mfa_secret VARCHAR(64)")),
+    )
+    with engine.begin() as _conn:
+        for _col_name, _ddl in _static_user_migrations:
+            if _col_name not in _existing_user_cols:
+                _conn.execute(_ddl)
 
 ACCESS_COOKIE_NAME = "loqui_access"
 REFRESH_COOKIE_NAME = "loqui_refresh"
@@ -173,7 +193,7 @@ def get_client_ip(request: Request) -> str:
 
 
 def _check_rate_limit(key: str, max_attempts: int, window_seconds: int) -> None:
-    if settings.ENV == "test":
+    if not settings.RATE_LIMIT_ENABLED:
         return
     now = time.monotonic()
     with _rate_lock:
@@ -199,10 +219,39 @@ def _check_auth_rate_limit(request: Request, scope: str, account_key: str | None
         )
 
 
-def _set_auth_cookies(response: Response, user: UserModel) -> tuple[str, str]:
+def _as_utc(dt: datetime | None) -> datetime | None:
+    if dt is None:
+        return None
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
+
+
+def _default_reset_dispatcher(email: str, _raw_token: str) -> None:
+    # Em produção, conecte ao provedor transacional de e-mail (SMTP/SES/Resend). Nunca logue o token puro.
+    logging.info("[LOQUI AUTH] Solicitação de recuperação de senha registrada para %s", email)
+
+
+password_reset_dispatcher: Callable[[str, str], None] = _default_reset_dispatcher
+
+
+def _revoke_all_user_sessions(db: Session, user: UserModel) -> None:
+    """Incrementa token_version e revoga todos os refresh tokens persistidos do usuário."""
+    user.token_version = (user.token_version or 0) + 1
+    db.add(user)
+    db.query(RefreshSessionModel).filter(
+        RefreshSessionModel.user_id == user.id,
+        RefreshSessionModel.revoked.is_(False),
+    ).update({"revoked": True}, synchronize_session=False)
+
+
+def _set_auth_cookies(response: Response, user: UserModel, db: Session) -> tuple[str, str, str]:
     ver = user.token_version or 0
+    refresh_jti = uuid.uuid4().hex
+    refresh_exp = datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    db.add(RefreshSessionModel(jti=refresh_jti, user_id=user.id, expires_at=refresh_exp, revoked=False))
+    db.commit()
+
     access = create_access_token(user.id, user.username, token_version=ver)
-    refresh = create_refresh_token(user.id, user.username, token_version=ver)
+    refresh = create_refresh_token(user.id, user.username, token_version=ver, jti=refresh_jti)
     common = dict(httponly=True, secure=settings.COOKIE_SECURE, samesite=settings.COOKIE_SAMESITE)
     response.set_cookie(
         ACCESS_COOKIE_NAME, access, max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60, path="/", **common
@@ -214,7 +263,7 @@ def _set_auth_cookies(response: Response, user: UserModel) -> tuple[str, str]:
         path=f"{settings.API_V1_STR}/auth",
         **common,
     )
-    return access, refresh
+    return access, refresh, refresh_jti
 
 
 def _clear_auth_cookies(response: Response) -> None:
@@ -258,6 +307,7 @@ def _serialize_user(u: UserModel) -> dict:
         "bannerColor": u.banner_color,
         "role": u.role,
         "isAdmin": u.role in ("founder", "admin"),
+        "mfaEnabled": bool(u.mfa_enabled),
         "isMuted": False,
         "isDeafened": False,
         "isSpeaking": False,
@@ -385,6 +435,52 @@ class RegisterRequest(SafeBaseModel):
 class LoginRequest(SafeBaseModel):
     identifier: str = Field(min_length=1, max_length=255)
     password: str = Field(min_length=1, max_length=128)
+    totpCode: str | None = Field(default=None, min_length=6, max_length=10)
+
+
+class PasswordResetRequestSchema(SafeBaseModel):
+    email: str = Field(min_length=5, max_length=255)
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_format(cls, v: str) -> str:
+        clean = v.strip().lower()
+        if not _SAFE_EMAIL_RE.match(clean):
+            raise ValueError("Formato de e-mail inválido.")
+        return clean
+
+
+class PasswordResetConfirmSchema(SafeBaseModel):
+    token: str = Field(min_length=16, max_length=256)
+    newPassword: str = Field(min_length=8, max_length=128)
+
+    @field_validator("newPassword")
+    @classmethod
+    def validate_password_strength(cls, v: str) -> str:
+        if not any(c.isalpha() for c in v) or not any(c.isdigit() for c in v):
+            raise ValueError("A senha deve conter letras e números.")
+        return v
+
+
+class PasswordChangeSchema(SafeBaseModel):
+    currentPassword: str = Field(min_length=1, max_length=128)
+    newPassword: str = Field(min_length=8, max_length=128)
+
+    @field_validator("newPassword")
+    @classmethod
+    def validate_password_strength(cls, v: str) -> str:
+        if not any(c.isalpha() for c in v) or not any(c.isdigit() for c in v):
+            raise ValueError("A senha deve conter letras e números.")
+        return v
+
+
+class MfaVerifySchema(SafeBaseModel):
+    code: str = Field(min_length=6, max_length=10)
+
+
+class MfaDisableSchema(SafeBaseModel):
+    password: str = Field(min_length=1, max_length=128)
+    code: str = Field(min_length=6, max_length=10)
 
 
 _SAFE_HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -501,7 +597,7 @@ def register(req: RegisterRequest, request: Request, response: Response, db: Ses
     db.commit()
     db.refresh(user)
 
-    token, _ = _set_auth_cookies(response, user)
+    token, _, _ = _set_auth_cookies(response, user, db)
     return {"accessToken": token, "user": _serialize_user(user)}
 
 
@@ -517,15 +613,49 @@ def login(req: LoginRequest, request: Request, response: Response, db: Session =
     if not user:
         dummy_verify_password()
         raise HTTPException(status_code=401, detail="Usuário ou senha incorretos.")
+
+    now = datetime.now(UTC)
+    locked_until = _as_utc(user.locked_until)
+    if locked_until and locked_until > now:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Conta temporariamente bloqueada por excesso de tentativas. Tente novamente mais tarde.",
+        )
+
     if not verify_password(req.password, user.password_hash):
+        user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
+        if user.failed_login_attempts >= settings.MAX_FAILED_LOGIN_ATTEMPTS:
+            user.locked_until = now + timedelta(minutes=settings.ACCOUNT_LOCKOUT_MINUTES)
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Conta temporariamente bloqueada por excesso de tentativas. Tente novamente mais tarde.",
+            )
+        db.commit()
         raise HTTPException(status_code=401, detail="Usuário ou senha incorretos.")
 
-    token, _ = _set_auth_cookies(response, user)
+    if user.mfa_enabled:
+        if not req.totpCode or not user.mfa_secret or not verify_totp_code(user.mfa_secret, req.totpCode):
+            user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
+            if user.failed_login_attempts >= settings.MAX_FAILED_LOGIN_ATTEMPTS:
+                user.locked_until = now + timedelta(minutes=settings.ACCOUNT_LOCKOUT_MINUTES)
+            db.commit()
+            raise HTTPException(status_code=401, detail="Código MFA (2FA) obrigatório ou inválido.")
+
+    # Migração transparente de hash legado (ex.: bcrypt -> Argon2id) e reset de lockout
+    if needs_rehash(user.password_hash):
+        user.password_hash = hash_password(req.password)
+    user.failed_login_attempts = 0
+    user.locked_until = None
+    db.add(user)
+
+    token, _, _ = _set_auth_cookies(response, user, db)
     return {"accessToken": token, "user": _serialize_user(user)}
 
 
 @app.post(f"{settings.API_V1_STR}/auth/refresh")
 def refresh_session(request: Request, response: Response, db: Session = Depends(get_db)):
+    _check_auth_rate_limit(request, "refresh")
     refresh_token = request.cookies.get(REFRESH_COOKIE_NAME)
     if not refresh_token:
         raise HTTPException(status_code=401, detail="Sessão expirada.")
@@ -540,7 +670,36 @@ def refresh_session(request: Request, response: Response, db: Session = Depends(
         _clear_auth_cookies(response)
         raise HTTPException(status_code=401, detail="Sessão expirada.")
 
-    token, _ = _set_auth_cookies(response, user)
+    jti = payload.get("jti")
+    session_row = (
+        db.query(RefreshSessionModel)
+        .filter(RefreshSessionModel.jti == jti, RefreshSessionModel.user_id == user.id)
+        .first()
+    )
+    now = datetime.now(UTC)
+    if not session_row:
+        _clear_auth_cookies(response)
+        raise HTTPException(status_code=401, detail="Sessão expirada.")
+
+    # Detecção de reutilização (replay) de refresh token já rotacionado/revogado -> revoga toda a família de sessões
+    if session_row.revoked:
+        _revoke_all_user_sessions(db, user)
+        db.commit()
+        _clear_auth_cookies(response)
+        raise HTTPException(status_code=401, detail="Reutilização de token detectada. Faça login novamente.")
+
+    session_exp = _as_utc(session_row.expires_at)
+    if not session_exp or session_exp <= now:
+        session_row.revoked = True
+        db.commit()
+        _clear_auth_cookies(response)
+        raise HTTPException(status_code=401, detail="Sessão expirada.")
+
+    # Rotação segura: invalida o refresh token atual e emite um novo par
+    session_row.revoked = True
+    token, _, new_jti = _set_auth_cookies(response, user, db)
+    session_row.replaced_by_jti = new_jti
+    db.commit()
     return {"accessToken": token, "user": _serialize_user(user)}
 
 
@@ -550,12 +709,149 @@ def logout(
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Revoga todas as sessões ativas do usuário incrementando token_version e limpa cookies."""
-    current_user.token_version = (current_user.token_version or 0) + 1
-    db.add(current_user)
+    """Revoga todas as sessões ativas do usuário incrementando token_version, revogando refresh tokens e limpando cookies."""
+    _revoke_all_user_sessions(db, current_user)
     db.commit()
     _clear_auth_cookies(response)
     return {"loggedOut": True}
+
+
+@app.post(f"{settings.API_V1_STR}/auth/password-reset/request")
+def request_password_reset(
+    req: PasswordResetRequestSchema,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Política segura de recuperação: resposta genérica anti-enumeração, token opaco 256-bit com hash SHA-256 e TTL curto."""
+    _check_auth_rate_limit(request, "pwd_reset_req", account_key=req.email)
+    user = db.query(UserModel).filter(UserModel.email == req.email).first()
+    if not user:
+        dummy_verify_password()
+        return {"message": "Se o e-mail estiver cadastrado, enviaremos instruções de recuperação."}
+
+    # Invalida tokens anteriores não utilizados do usuário
+    db.query(PasswordResetTokenModel).filter(
+        PasswordResetTokenModel.user_id == user.id,
+        PasswordResetTokenModel.used.is_(False),
+    ).update({"used": True}, synchronize_session=False)
+
+    raw_token = secrets.token_urlsafe(32)
+    expires_at = datetime.now(UTC) + timedelta(minutes=settings.PASSWORD_RESET_EXPIRE_MINUTES)
+    db.add(
+        PasswordResetTokenModel(
+            user_id=user.id,
+            token_hash=hash_opaque_token(raw_token),
+            expires_at=expires_at,
+            used=False,
+        )
+    )
+    db.commit()
+    password_reset_dispatcher(user.email, raw_token)
+    return {"message": "Se o e-mail estiver cadastrado, enviaremos instruções de recuperação."}
+
+
+@app.post(f"{settings.API_V1_STR}/auth/password-reset/confirm")
+def confirm_password_reset(
+    req: PasswordResetConfirmSchema,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Confirma recuperação com token de uso único, atualiza hash para Argon2id e revoga todas as sessões anteriores."""
+    _check_auth_rate_limit(request, "pwd_reset_confirm")
+    token_hash = hash_opaque_token(req.token)
+    reset_row = (
+        db.query(PasswordResetTokenModel)
+        .filter(PasswordResetTokenModel.token_hash == token_hash)
+        .first()
+    )
+    now = datetime.now(UTC)
+    expires_at = _as_utc(reset_row.expires_at) if reset_row else None
+    if not reset_row or reset_row.used or not expires_at or expires_at <= now:
+        raise HTTPException(status_code=400, detail="Token de recuperação inválido ou expirado.")
+
+    user = db.query(UserModel).filter(UserModel.id == reset_row.user_id).first()
+    if not user:
+        raise HTTPException(status_code=400, detail="Token de recuperação inválido ou expirado.")
+
+    reset_row.used = True
+    user.password_hash = hash_password(req.newPassword)
+    user.failed_login_attempts = 0
+    user.locked_until = None
+    _revoke_all_user_sessions(db, user)
+    db.commit()
+    return {"passwordReset": True}
+
+
+@app.post(f"{settings.API_V1_STR}/auth/password/change")
+def change_password(
+    req: PasswordChangeSchema,
+    request: Request,
+    response: Response,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _check_auth_rate_limit(request, "pwd_change", account_key=current_user.id)
+    if not verify_password(req.currentPassword, current_user.password_hash):
+        raise HTTPException(status_code=401, detail="Senha atual incorreta.")
+
+    current_user.password_hash = hash_password(req.newPassword)
+    _revoke_all_user_sessions(db, current_user)
+    token, _, _ = _set_auth_cookies(response, current_user, db)
+    return {"passwordChanged": True, "accessToken": token}
+
+
+@app.post(f"{settings.API_V1_STR}/auth/mfa/setup")
+def mfa_setup(
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if current_user.mfa_enabled:
+        raise HTTPException(status_code=400, detail="MFA já está ativado nesta conta.")
+    secret = generate_totp_secret()
+    current_user.mfa_secret = secret
+    db.add(current_user)
+    db.commit()
+    return {"secret": secret, "otpauthUri": build_totp_uri(current_user.username, secret)}
+
+
+@app.post(f"{settings.API_V1_STR}/auth/mfa/enable")
+def mfa_enable(
+    req: MfaVerifySchema,
+    request: Request,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _check_auth_rate_limit(request, "mfa_enable", account_key=current_user.id)
+    if not current_user.mfa_secret:
+        raise HTTPException(status_code=400, detail="Inicie a configuração do MFA antes de ativar.")
+    if not verify_totp_code(current_user.mfa_secret, req.code):
+        raise HTTPException(status_code=400, detail="Código MFA inválido.")
+    current_user.mfa_enabled = True
+    db.add(current_user)
+    db.commit()
+    return {"mfaEnabled": True}
+
+
+@app.post(f"{settings.API_V1_STR}/auth/mfa/disable")
+def mfa_disable(
+    req: MfaDisableSchema,
+    request: Request,
+    response: Response,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _check_auth_rate_limit(request, "mfa_disable", account_key=current_user.id)
+    if not current_user.mfa_enabled or not current_user.mfa_secret:
+        raise HTTPException(status_code=400, detail="MFA não está ativado.")
+    if not verify_password(req.password, current_user.password_hash) or not verify_totp_code(
+        current_user.mfa_secret, req.code
+    ):
+        raise HTTPException(status_code=401, detail="Senha ou código MFA inválido.")
+    current_user.mfa_enabled = False
+    current_user.mfa_secret = None
+    _revoke_all_user_sessions(db, current_user)
+    token, _, _ = _set_auth_cookies(response, current_user, db)
+    return {"mfaEnabled": False, "accessToken": token}
 
 
 @app.get(f"{settings.API_V1_STR}/auth/me")

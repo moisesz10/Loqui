@@ -58,7 +58,7 @@ def test_auth_blocks_sqli_and_nosqli_payloads():
             "/api/v1/auth/login",
             json={"identifier": username, "password": payload},
         )
-        assert res_pwd.status_code == 401
+        assert res_pwd.status_code in (401, 429)
 
     # 2. Tentativas de NoSQL Injection (operadores JSON $ne, $gt, $regex)
     nosql_payloads = [
