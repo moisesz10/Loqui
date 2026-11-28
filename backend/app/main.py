@@ -8,7 +8,7 @@ import time
 import uuid
 from collections import defaultdict, deque
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 import jwt
 from fastapi import (
@@ -24,12 +24,15 @@ from fastapi import (
     WebSocketDisconnect,
     status,
 )
+from fastapi import (
+    Path as FastAPIPath,
+)
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -56,14 +59,13 @@ from app.models import (
 )
 from app.realtime import hub
 
-Base.metadata.create_all(bind=engine)
-
-# Migração leve para bancos SQLite locais já existentes (adiciona token_version se faltar)
-with engine.begin() as _conn:
-    try:
-        _conn.execute(text("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0"))
-    except Exception:
-        pass
+if settings.DB_AUTO_CREATE:
+    Base.metadata.create_all(bind=engine)
+    # Migração leve apenas em dev/test para bancos locais já existentes (adiciona token_version se faltar)
+    _existing_user_cols = {col["name"] for col in inspect(engine).get_columns("users")}
+    if "token_version" not in _existing_user_cols:
+        with engine.begin() as _conn:
+            _conn.execute(text("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0"))
 
 ACCESS_COOKIE_NAME = "loqui_access"
 REFRESH_COOKIE_NAME = "loqui_refresh"
@@ -344,9 +346,21 @@ _SAFE_AVATAR_URL_RE = re.compile(
 
 _SAFE_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+SafeId = Annotated[str, FastAPIPath(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_-]+$")]
+SafeInviteCode = Annotated[str, FastAPIPath(min_length=4, max_length=32, pattern=r"^[A-Za-z0-9_-]+$")]
+
+
+class SafeBaseModel(BaseModel):
+    @field_validator("*", mode="before")
+    @classmethod
+    def reject_null_bytes(cls, v):
+        if isinstance(v, str) and "\x00" in v:
+            raise ValueError("Caracteres nulos não são permitidos.")
+        return v
+
 
 # --- Schemas ---
-class RegisterRequest(BaseModel):
+class RegisterRequest(SafeBaseModel):
     username: str = Field(min_length=2, max_length=64)
     displayName: str = Field(min_length=2, max_length=100)
     email: str = Field(min_length=5, max_length=255)
@@ -368,15 +382,15 @@ class RegisterRequest(BaseModel):
         return v
 
 
-class LoginRequest(BaseModel):
-    identifier: str
-    password: str
+class LoginRequest(SafeBaseModel):
+    identifier: str = Field(min_length=1, max_length=255)
+    password: str = Field(min_length=1, max_length=128)
 
 
 _SAFE_HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
-class ProfileUpdateRequest(BaseModel):
+class ProfileUpdateRequest(SafeBaseModel):
     displayName: str | None = Field(default=None, max_length=100)
     customStatus: str | None = Field(default=None, max_length=160)
     bio: str | None = Field(default=None, max_length=500)
@@ -403,17 +417,17 @@ class ProfileUpdateRequest(BaseModel):
         return v
 
 
-class ServerCreateRequest(BaseModel):
+class ServerCreateRequest(SafeBaseModel):
     name: str = Field(min_length=2, max_length=100)
 
 
-class ChannelCreateRequest(BaseModel):
+class ChannelCreateRequest(SafeBaseModel):
     name: str = Field(min_length=1, max_length=100)
-    type: str = "text"
-    topic: str = ""
+    type: Literal["text", "voice"] = "text"
+    topic: str = Field(default="", max_length=255)
 
 
-class MessageCreateRequest(BaseModel):
+class MessageCreateRequest(SafeBaseModel):
     content: str = Field(default="", max_length=4000)
     imageUrl: str | None = Field(default=None, max_length=200)
 
@@ -427,21 +441,21 @@ class MessageCreateRequest(BaseModel):
         return v
 
 
-class MessageEditRequest(BaseModel):
+class MessageEditRequest(SafeBaseModel):
     content: str = Field(min_length=1, max_length=4000)
 
 
-class FriendAddRequest(BaseModel):
+class FriendAddRequest(SafeBaseModel):
     username: str = Field(min_length=2, max_length=64)
 
 
-class TopicCreateRequest(BaseModel):
+class TopicCreateRequest(SafeBaseModel):
     title: str = Field(min_length=2, max_length=200)
     content: str = Field(min_length=1, max_length=8000)
     tag: str | None = Field(default=None, max_length=60)
 
 
-class TopicReplyRequest(BaseModel):
+class TopicReplyRequest(SafeBaseModel):
     content: str = Field(min_length=1, max_length=4000)
 
 
@@ -602,7 +616,7 @@ def create_server(
 
 @app.post(f"{settings.API_V1_STR}/servers/{{server_id}}/channels", status_code=201)
 def create_channel(
-    server_id: str,
+    server_id: SafeId,
     req: ChannelCreateRequest,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -631,7 +645,7 @@ def create_channel(
 
 @app.post(f"{settings.API_V1_STR}/servers/{{server_id}}/invites", status_code=201)
 def create_invite(
-    server_id: str,
+    server_id: SafeId,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -652,7 +666,7 @@ def create_invite(
 
 @app.post(f"{settings.API_V1_STR}/invites/{{code}}/join")
 def join_by_invite(
-    code: str,
+    code: SafeInviteCode,
     request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -741,7 +755,7 @@ def get_uploaded_image(
 
 @app.get(f"{settings.API_V1_STR}/channels/{{channel_id}}/messages")
 def list_messages(
-    channel_id: str,
+    channel_id: SafeId,
     limit: int = Query(50, ge=1, le=200),
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -759,7 +773,7 @@ def list_messages(
 
 @app.post(f"{settings.API_V1_STR}/channels/{{channel_id}}/messages", status_code=201)
 async def create_message(
-    channel_id: str,
+    channel_id: SafeId,
     req: MessageCreateRequest,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -785,7 +799,7 @@ async def create_message(
 
 @app.patch(f"{settings.API_V1_STR}/messages/{{message_id}}")
 async def edit_message(
-    message_id: str,
+    message_id: SafeId,
     req: MessageEditRequest,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -808,7 +822,7 @@ async def edit_message(
 
 @app.delete(f"{settings.API_V1_STR}/messages/{{message_id}}")
 async def delete_message(
-    message_id: str,
+    message_id: SafeId,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -878,7 +892,7 @@ def add_friend(
 
 @app.delete(f"{settings.API_V1_STR}/friends/{{friend_id}}")
 def remove_friend(
-    friend_id: str,
+    friend_id: SafeId,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -930,7 +944,7 @@ async def create_topic(
 
 @app.post(f"{settings.API_V1_STR}/community/topics/{{topic_id}}/upvote")
 async def toggle_topic_upvote(
-    topic_id: str,
+    topic_id: SafeId,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -955,7 +969,7 @@ async def toggle_topic_upvote(
 
 @app.post(f"{settings.API_V1_STR}/community/topics/{{topic_id}}/replies", status_code=201)
 async def add_topic_reply(
-    topic_id: str,
+    topic_id: SafeId,
     req: TopicReplyRequest,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -974,7 +988,7 @@ async def add_topic_reply(
 
 @app.patch(f"{settings.API_V1_STR}/community/topics/{{topic_id}}")
 async def edit_topic(
-    topic_id: str,
+    topic_id: SafeId,
     req: TopicCreateRequest,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -996,8 +1010,8 @@ async def edit_topic(
 
 @app.delete(f"{settings.API_V1_STR}/community/topics/{{topic_id}}/replies/{{reply_id}}")
 async def delete_topic_reply(
-    topic_id: str,
-    reply_id: str,
+    topic_id: SafeId,
+    reply_id: SafeId,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -1021,7 +1035,7 @@ async def delete_topic_reply(
 
 @app.delete(f"{settings.API_V1_STR}/community/topics/{{topic_id}}")
 async def delete_topic(
-    topic_id: str,
+    topic_id: SafeId,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):

@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     COOKIE_SAMESITE: str = "none" if _IS_PROD else "lax"
 
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./loqui.db")
+    # Em produção, rode migrações com um usuário migrador separado e mantenha o usuário da app sem DDL
+    DB_AUTO_CREATE: bool = not _IS_PROD
     ALLOWED_HOSTS: list[str] = ["*"]
     CORS_ORIGINS: list[str] = (
         [
