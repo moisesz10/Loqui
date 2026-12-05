@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import QRCode from 'qrcode';
   import { appState } from '../../services/app-state.svelte';
   import { apiClient } from '../../services/api-client';
   import type { InputMode } from '../../domain/models/audio-settings';
@@ -25,6 +26,7 @@
   let twoFactorEnabled = $state(false);
   let mfaSetupSecret = $state('');
   let mfaOtpAuthUri = $state('');
+  let mfaQrDataUrl = $state('');
   let mfaCodeInput = $state('');
   let mfaDisablePassword = $state('');
   let deleteAccountPassword = $state('');
@@ -85,6 +87,14 @@
         accUsername = appState.currentUser.username || '';
         accountFeedback = '';
         securityFeedback = '';
+        if (apiClient.getToken()) {
+          void apiClient
+            .me()
+            .then((meData) => {
+              twoFactorEnabled = Boolean(meData.mfaEnabled);
+            })
+            .catch(() => {});
+        }
       });
     }
     wasSettingsOpen = isOpen;
@@ -142,7 +152,17 @@
       const res = await apiClient.mfaSetup();
       mfaSetupSecret = res.secret;
       mfaOtpAuthUri = res.otpauthUri;
-      securityFeedback = 'Adicione a chave TOTP no seu app autenticador e confirme com o código de 6 dígitos.';
+      try {
+        // Gera QR Code 100% localmente no cliente (nunca envia o segredo TOTP para APIs externas)
+        mfaQrDataUrl = await QRCode.toDataURL(res.otpauthUri, {
+          width: 176,
+          margin: 1,
+          color: { dark: '#080023', light: '#ffffff' },
+        });
+      } catch {
+        mfaQrDataUrl = '';
+      }
+      securityFeedback = 'Escaneie o QR Code ou insira a chave no autenticador e confirme com o código de 6 dígitos.';
     } catch (err) {
       securityFeedback = err instanceof Error ? err.message : 'Erro ao iniciar configuração 2FA.';
     } finally {
@@ -159,6 +179,7 @@
       twoFactorEnabled = true;
       mfaSetupSecret = '';
       mfaOtpAuthUri = '';
+      mfaQrDataUrl = '';
       mfaCodeInput = '';
       securityFeedback = 'Autenticação em duas etapas (2FA) ativada com sucesso.';
     } catch (err) {
@@ -487,6 +508,18 @@
 
               {#if mfaSetupSecret && !twoFactorEnabled}
                 <div class="clean-form-stack">
+                  {#if mfaQrDataUrl}
+                    <div class="field-group">
+                      <span class="field-label">QR CODE TOTP (GERADO LOCALMENTE)</span>
+                      <img
+                        src={mfaQrDataUrl}
+                        alt="QR Code para autenticação em duas etapas"
+                        width="176"
+                        height="176"
+                        style="border-radius: 12px; background: #ffffff; padding: 6px;"
+                      />
+                    </div>
+                  {/if}
                   <div class="field-group">
                     <span class="field-label">CHAVE SECRETA TOTP (BASE32)</span>
                     <div class="feedback-pill">{mfaSetupSecret}</div>

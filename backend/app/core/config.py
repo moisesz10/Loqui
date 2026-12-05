@@ -1,7 +1,7 @@
 import secrets
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _EPHEMERAL_DEV_SECRET = secrets.token_urlsafe(48)
@@ -83,7 +83,10 @@ class Settings(BaseSettings):
     )
     TURN_URLS: list[str] = Field(default_factory=list)
     TURN_SECRET: str = ""
-    TURN_TTL_SECONDS: int = 3600
+    TURN_TTL_SECONDS: int = Field(
+        default=3600,
+        validation_alias=AliasChoices("TURN_TTL", "TURN_TTL_SECONDS"),
+    )
 
     # E-mail Transacional (Resend | SMTP | Log)
     FRONTEND_URL: str = "http://localhost:5173"
