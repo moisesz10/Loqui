@@ -104,7 +104,30 @@ class LoquiApiClient {
       let detail = `Erro ${res.status}`;
       try {
         const err = await res.json();
-        if (err?.detail) detail = String(err.detail);
+        if (Array.isArray(err?.errors) && err.errors.length > 0) {
+          const first = err.errors[0];
+          const fieldLabels: Record<string, string> = {
+            username: 'Usuário',
+            displayName: 'Nome de exibição',
+            email: 'E-mail',
+            password: 'Senha',
+            currentPassword: 'Senha atual',
+            newPassword: 'Nova senha',
+            totpCode: 'Código 2FA',
+          };
+          const rawMsg = String(first?.message || '').replace(/^Value error,\s*/i, '');
+          const fieldName = fieldLabels[String(first?.field || '')] || String(first?.field || '');
+          const translated = rawMsg
+            .replace(/String should have at least (\d+) characters/i, 'deve ter pelo menos $1 caracteres')
+            .replace(/String should have at most (\d+) characters/i, 'deve ter no máximo $1 caracteres')
+            .replace(/Field required/i, 'é obrigatório');
+          detail =
+            fieldName && translated
+              ? `${fieldName}: ${translated}`
+              : translated || String(err?.detail || detail);
+        } else if (err?.detail) {
+          detail = String(err.detail);
+        }
       } catch {}
       throw new ApiError(detail, res.status);
     }
