@@ -166,6 +166,54 @@ class LoquiApiClient {
     return this.request<{ loggedOut: boolean }>('/api/v1/auth/logout', { method: 'POST' });
   }
 
+  requestPasswordReset(email: string) {
+    return this.request<{ message: string }>('/api/v1/auth/password-reset/request', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  }
+
+  confirmPasswordReset(token: string, newPassword: string) {
+    return this.request<{ passwordReset: boolean }>('/api/v1/auth/password-reset/confirm', {
+      method: 'POST',
+      body: JSON.stringify({ token, newPassword }),
+    });
+  }
+
+  changePassword(currentPassword: string, newPassword: string) {
+    return this.request<{ passwordChanged: boolean; accessToken: string }>('/api/v1/auth/password/change', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+  }
+
+  mfaSetup() {
+    return this.request<{ secret: string; otpauthUri: string }>('/api/v1/auth/mfa/setup', {
+      method: 'POST',
+    });
+  }
+
+  mfaEnable(code: string) {
+    return this.request<{ mfaEnabled: boolean }>('/api/v1/auth/mfa/enable', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+  }
+
+  mfaDisable(password: string, code: string) {
+    return this.request<{ mfaEnabled: boolean; accessToken: string }>('/api/v1/auth/mfa/disable', {
+      method: 'POST',
+      body: JSON.stringify({ password, code }),
+    });
+  }
+
+  deleteAccount(password: string) {
+    return this.request<{ deleted: boolean }>('/api/v1/auth/account', {
+      method: 'DELETE',
+      body: JSON.stringify({ password }),
+    });
+  }
+
   updateProfile(updates: Record<string, unknown>) {
     return this.request<Record<string, unknown>>('/api/v1/auth/profile', {
       method: 'PATCH',

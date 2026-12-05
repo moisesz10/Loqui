@@ -1,0 +1,2 @@
+# Audited non-secret dummy string used only for `docker compose config` syntax validation in historical commit 4e162fb
+4e162fb3120bcb86e06d2465b2e17079a505436c:.github/workflows/ci.yml:generic-api-key:22
