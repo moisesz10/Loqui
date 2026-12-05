@@ -1,10 +1,14 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { appState } from '../../services/app-state.svelte';
+  import { apiClient } from '../../services/api-client';
   import LoquiLogo from '../common/LoquiLogo.svelte';
 
-  let mode = $state<'login' | 'register'>('login');
+  let mode = $state<'login' | 'register' | 'forgot' | 'reset'>('login');
   let loginIdentifier = $state('');
   let loginPassword = $state('');
+  let loginTotpCode = $state('');
+  let requireMfaInput = $state(false);
 
   let regDisplayName = $state('');
   let regUsername = $state('');
@@ -12,11 +16,29 @@
   let regPassword = $state('');
   let regConfirmPassword = $state('');
 
+  let forgotEmail = $state('');
+  let resetToken = $state('');
+  let resetNewPassword = $state('');
+  let resetConfirmPassword = $state('');
+
+  let isSubmitting = $state(false);
   let errorMessage = $state('');
   let successMessage = $state('');
   let rememberMe = $state(true);
   let showPassword = $state(false);
   let inputsUnlocked = $state(false);
+
+  onMount(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const tok = params.get('reset_token');
+      if (tok) {
+        resetToken = tok;
+        mode = 'reset';
+        inputsUnlocked = true;
+      }
+    }
+  });
 
   function unlockInputs() {
     inputsUnlocked = true;
@@ -26,35 +48,60 @@
     inputsUnlocked = false;
     loginIdentifier = '';
     loginPassword = '';
+    loginTotpCode = '';
+    requireMfaInput = false;
     regDisplayName = '';
     regUsername = '';
     regEmail = '';
     regPassword = '';
     regConfirmPassword = '';
+    forgotEmail = '';
+    resetToken = '';
+    resetNewPassword = '';
+    resetConfirmPassword = '';
     errorMessage = '';
+    successMessage = '';
   }
 
   async function handleLogin(e: Event) {
     e.preventDefault();
+    if (isSubmitting) return;
     errorMessage = '';
+    successMessage = '';
 
     const id = loginIdentifier.trim();
     const pass = loginPassword.trim();
+    const totp = loginTotpCode.trim();
 
     if (!id || !pass) {
       errorMessage = 'Informe seu usuário/e-mail e sua senha para entrar.';
       return;
     }
+    if (requireMfaInput && totp.length !== 6) {
+      errorMessage = 'Digite o código MFA de 6 dígitos do seu aplicativo autenticador.';
+      return;
+    }
 
-    const result = await appState.authenticateUser(id, pass);
-    if (!result.success) {
-      errorMessage = result.error || 'Credenciais inválidas.';
+    isSubmitting = true;
+    try {
+      const result = await appState.authenticateUser(id, pass, totp || undefined);
+      if (!result.success) {
+        const errText = result.error || 'Credenciais inválidas.';
+        if (errText.toLowerCase().includes('mfa') || errText.includes('2FA')) {
+          requireMfaInput = true;
+        }
+        errorMessage = errText;
+      }
+    } finally {
+      isSubmitting = false;
     }
   }
 
   async function handleRegister(e: Event) {
     e.preventDefault();
+    if (isSubmitting) return;
     errorMessage = '';
+    successMessage = '';
 
     const cleanUser = regUsername.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
     const cleanName = regDisplayName.trim();
@@ -75,15 +122,72 @@
       return;
     }
 
-    const result = await appState.registerAccount({
-      username: cleanUser,
-      displayName: cleanName,
-      email: cleanEmail,
-      password: regPassword,
-      playStyle: 'Online no Loqui',
-    });
-    if (!result.success) {
-      errorMessage = result.error || 'Não foi possível criar sua conta.';
+    isSubmitting = true;
+    try {
+      const result = await appState.registerAccount({
+        username: cleanUser,
+        displayName: cleanName,
+        email: cleanEmail,
+        password: regPassword,
+        playStyle: 'Online no Loqui',
+      });
+      if (!result.success) {
+        errorMessage = result.error || 'Não foi possível criar sua conta.';
+      }
+    } finally {
+      isSubmitting = false;
+    }
+  }
+
+  async function handleForgotPassword(e: Event) {
+    e.preventDefault();
+    if (isSubmitting) return;
+    errorMessage = '';
+    successMessage = '';
+    const cleanEmail = forgotEmail.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      errorMessage = 'Informe um endereço de e-mail válido.';
+      return;
+    }
+    isSubmitting = true;
+    try {
+      const res = await apiClient.requestPasswordReset(cleanEmail);
+      successMessage =
+        res.message || 'Se o e-mail estiver cadastrado, enviaremos instruções de recuperação.';
+    } catch (err) {
+      errorMessage = err instanceof Error ? err.message : 'Não foi possível solicitar a recuperação.';
+    } finally {
+      isSubmitting = false;
+    }
+  }
+
+  async function handleConfirmReset(e: Event) {
+    e.preventDefault();
+    if (isSubmitting) return;
+    errorMessage = '';
+    successMessage = '';
+    if (!resetToken.trim() || resetToken.trim().length < 16) {
+      errorMessage = 'Informe o token de recuperação válido recebido por e-mail.';
+      return;
+    }
+    if (resetNewPassword.length < 8 || !/[a-zA-Z]/.test(resetNewPassword) || !/[0-9]/.test(resetNewPassword)) {
+      errorMessage = 'A nova senha deve ter pelo menos 8 caracteres, com letras e números.';
+      return;
+    }
+    if (resetNewPassword !== resetConfirmPassword) {
+      errorMessage = 'A confirmação da nova senha não coincide.';
+      return;
+    }
+    isSubmitting = true;
+    try {
+      await apiClient.confirmPasswordReset(resetToken.trim(), resetNewPassword);
+      resetAllFields();
+      mode = 'login';
+      successMessage = 'Senha redefinida com sucesso! Entre com sua nova senha.';
+    } catch (err) {
+      errorMessage = err instanceof Error ? err.message : 'Token de recuperação inválido ou expirado.';
+    } finally {
+      isSubmitting = false;
     }
   }
 </script>
@@ -215,17 +319,103 @@
             </div>
           </div>
 
+          {#if requireMfaInput}
+            <div class="field-block">
+              <label for="loqui-l-totp" class="field-label">CÓDIGO MFA (2FA — 6 DÍGITOS)</label>
+              <div class="field-input-box">
+                <input
+                  id="loqui-l-totp"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="6"
+                  placeholder="000000"
+                  class="field-input"
+                  autocomplete="one-time-code"
+                  bind:value={loginTotpCode}
+                />
+              </div>
+            </div>
+          {/if}
+
           <div class="login-meta-row">
             <label class="checkbox-label">
               <input type="checkbox" class="orchid-checkbox" bind:checked={rememberMe} />
               <span>Manter sessão conectada</span>
             </label>
+            <button
+              type="button"
+              class="toggle-pass-btn"
+              onclick={() => {
+                errorMessage = '';
+                successMessage = '';
+                mode = 'forgot';
+              }}
+            >
+              Esqueci minha senha
+            </button>
           </div>
 
-          <button type="submit" class="orchid-submit-btn border_component">
-            <span>Entrar no Loqui</span>
+          <button type="submit" class="orchid-submit-btn border_component" disabled={isSubmitting}>
+            <span>{isSubmitting ? 'Autenticando...' : 'Entrar no Loqui'}</span>
             <span class="btn-icon">→</span>
           </button>
+        </form>
+      {:else if mode === 'forgot'}
+        <form class="loqui-form" autocomplete="off" onsubmit={handleForgotPassword}>
+          <div class="field-block">
+            <label for="loqui-f-email" class="field-label">E-MAIL DA CONTA</label>
+            <div class="field-input-box">
+              <input
+                id="loqui-f-email"
+                type="email"
+                class="field-input"
+                placeholder="voce@exemplo.com"
+                bind:value={forgotEmail}
+              />
+            </div>
+          </div>
+          <button type="submit" class="orchid-submit-btn border_component" disabled={isSubmitting}>
+            <span>{isSubmitting ? 'Enviando...' : 'Enviar link de recuperação'}</span>
+            <span class="btn-icon">→</span>
+          </button>
+          <div class="login-meta-row">
+            <button type="button" class="toggle-pass-btn" onclick={() => (mode = 'reset')}>
+              Já tenho um token
+            </button>
+            <button type="button" class="toggle-pass-btn" onclick={() => (mode = 'login')}>
+              Voltar ao login
+            </button>
+          </div>
+        </form>
+      {:else if mode === 'reset'}
+        <form class="loqui-form" autocomplete="off" onsubmit={handleConfirmReset}>
+          <div class="field-block">
+            <label for="loqui-rs-token" class="field-label">TOKEN DE RECUPERAÇÃO</label>
+            <div class="field-input-box">
+              <input id="loqui-rs-token" type="text" class="field-input" bind:value={resetToken} />
+            </div>
+          </div>
+          <div class="field-block">
+            <label for="loqui-rs-pwd" class="field-label">NOVA SENHA (MÍN. 8 CARACTERES)</label>
+            <div class="field-input-box">
+              <input id="loqui-rs-pwd" type="password" class="field-input" bind:value={resetNewPassword} />
+            </div>
+          </div>
+          <div class="field-block">
+            <label for="loqui-rs-confirm" class="field-label">CONFIRMAR NOVA SENHA</label>
+            <div class="field-input-box">
+              <input id="loqui-rs-confirm" type="password" class="field-input" bind:value={resetConfirmPassword} />
+            </div>
+          </div>
+          <button type="submit" class="orchid-submit-btn border_component" disabled={isSubmitting}>
+            <span>{isSubmitting ? 'Salvando...' : 'Redefinir senha'}</span>
+            <span class="btn-icon">→</span>
+          </button>
+          <div class="login-meta-row">
+            <button type="button" class="toggle-pass-btn" onclick={() => (mode = 'login')}>
+              Voltar ao login
+            </button>
+          </div>
         </form>
       {:else}
         <!-- FORMULÁRIO DE CRIAÇÃO DE CONTA -->

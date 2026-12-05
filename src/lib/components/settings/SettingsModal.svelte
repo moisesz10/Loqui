@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { appState } from '../../services/app-state.svelte';
+  import { apiClient } from '../../services/api-client';
   import type { InputMode } from '../../domain/models/audio-settings';
   import LoquiLogo from '../common/LoquiLogo.svelte';
   import { APP_ICONS } from '../../domain/models/app-icons';
@@ -17,11 +18,17 @@
   let accPhone = $state('');
   let accountFeedback = $state('');
 
-  // Senha & Segurança
+  // Senha & Segurança (integrado ao backend real /auth/password/change, /auth/mfa/* e /auth/account)
   let currentPassword = $state('');
   let newPassword = $state('');
   let confirmNewPassword = $state('');
-  let twoFactorEnabled = $state(true);
+  let twoFactorEnabled = $state(false);
+  let mfaSetupSecret = $state('');
+  let mfaOtpAuthUri = $state('');
+  let mfaCodeInput = $state('');
+  let mfaDisablePassword = $state('');
+  let deleteAccountPassword = $state('');
+  let isSecurityBusy = $state(false);
   let securityFeedback = $state('');
 
   // Privacidade & Dados
@@ -97,27 +104,104 @@
     }, 3000);
   }
 
-  function handleSavePassword(e: Event) {
+  async function handleSavePassword(e: Event) {
     e.preventDefault();
+    if (isSecurityBusy) return;
     if (!currentPassword || !newPassword) {
       securityFeedback = 'Preencha sua senha atual e a nova senha.';
       return;
     }
-    if (newPassword.length < 4) {
-      securityFeedback = 'A nova senha deve ter pelo menos 4 caracteres.';
+    if (newPassword.length < 8 || !/[a-zA-Z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+      securityFeedback = 'A nova senha deve ter pelo menos 8 caracteres, contendo letras e números.';
       return;
     }
     if (newPassword !== confirmNewPassword) {
       securityFeedback = 'A confirmação da nova senha não coincide.';
       return;
     }
-    currentPassword = '';
-    newPassword = '';
-    confirmNewPassword = '';
-    securityFeedback = 'Senha alterada com sucesso.';
-    setTimeout(() => {
-      securityFeedback = '';
-    }, 3000);
+    isSecurityBusy = true;
+    try {
+      const res = await apiClient.changePassword(currentPassword, newPassword);
+      apiClient.setToken(res.accessToken);
+      currentPassword = '';
+      newPassword = '';
+      confirmNewPassword = '';
+      securityFeedback = 'Senha alterada com sucesso. Demais sessões foram revogadas.';
+    } catch (err) {
+      securityFeedback = err instanceof Error ? err.message : 'Não foi possível alterar a senha.';
+    } finally {
+      isSecurityBusy = false;
+    }
+  }
+
+  async function handleStartMfaSetup() {
+    if (isSecurityBusy) return;
+    isSecurityBusy = true;
+    securityFeedback = '';
+    try {
+      const res = await apiClient.mfaSetup();
+      mfaSetupSecret = res.secret;
+      mfaOtpAuthUri = res.otpauthUri;
+      securityFeedback = 'Adicione a chave TOTP no seu app autenticador e confirme com o código de 6 dígitos.';
+    } catch (err) {
+      securityFeedback = err instanceof Error ? err.message : 'Erro ao iniciar configuração 2FA.';
+    } finally {
+      isSecurityBusy = false;
+    }
+  }
+
+  async function handleEnableMfa() {
+    if (isSecurityBusy) return;
+    isSecurityBusy = true;
+    securityFeedback = '';
+    try {
+      await apiClient.mfaEnable(mfaCodeInput.trim());
+      twoFactorEnabled = true;
+      mfaSetupSecret = '';
+      mfaOtpAuthUri = '';
+      mfaCodeInput = '';
+      securityFeedback = 'Autenticação em duas etapas (2FA) ativada com sucesso.';
+    } catch (err) {
+      securityFeedback = err instanceof Error ? err.message : 'Código 2FA inválido.';
+    } finally {
+      isSecurityBusy = false;
+    }
+  }
+
+  async function handleDisableMfa() {
+    if (isSecurityBusy) return;
+    isSecurityBusy = true;
+    securityFeedback = '';
+    try {
+      const res = await apiClient.mfaDisable(mfaDisablePassword, mfaCodeInput.trim());
+      apiClient.setToken(res.accessToken);
+      twoFactorEnabled = false;
+      mfaDisablePassword = '';
+      mfaCodeInput = '';
+      securityFeedback = '2FA desativado com segurança.';
+    } catch (err) {
+      securityFeedback = err instanceof Error ? err.message : 'Senha ou código 2FA inválido.';
+    } finally {
+      isSecurityBusy = false;
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (isSecurityBusy || !deleteAccountPassword) {
+      securityFeedback = 'Confirme sua senha atual para excluir definitivamente a conta.';
+      return;
+    }
+    isSecurityBusy = true;
+    try {
+      await apiClient.deleteAccount(deleteAccountPassword);
+      deleteAccountPassword = '';
+      appState.closeSettings();
+      appState.logout();
+    } catch (err) {
+      securityFeedback = err instanceof Error ? err.message : 'Não foi possível excluir a conta.';
+    } finally {
+      isSecurityBusy = false;
+    }
   }
 
   function handleKeyCapture(event: KeyboardEvent) {
@@ -389,20 +473,81 @@
             <div class="toggles-stack">
               <div class="toggle-row">
                 <div>
-                  <span class="toggle-title">Autenticação em Duas Etapas (2FA)</span>
-                  <span class="toggle-desc">Protege sua conta exigindo confirmação extra em novos logins.</span>
+                  <span class="toggle-title">Autenticação em Duas Etapas (2FA — TOTP)</span>
+                  <span class="toggle-desc">
+                    Status atual: {twoFactorEnabled ? 'Ativo' : 'Desativado'}. Protege sua conta com código de 6 dígitos.
+                  </span>
                 </div>
-                <button
-                  type="button"
-                  class="orchid-switch"
-                  class:active={twoFactorEnabled}
-                  onclick={() => (twoFactorEnabled = !twoFactorEnabled)}
-                  role="switch"
-                  aria-checked={twoFactorEnabled}
-                  aria-label="Autenticação em Duas Etapas"
-                >
-                  <span class="switch-dot"></span>
-                </button>
+                {#if !twoFactorEnabled && !mfaSetupSecret}
+                  <button type="button" class="btn-primary-orchid" onclick={handleStartMfaSetup} disabled={isSecurityBusy}>
+                    Ativar 2FA
+                  </button>
+                {/if}
+              </div>
+
+              {#if mfaSetupSecret && !twoFactorEnabled}
+                <div class="clean-form-stack">
+                  <div class="field-group">
+                    <span class="field-label">CHAVE SECRETA TOTP (BASE32)</span>
+                    <div class="feedback-pill">{mfaSetupSecret}</div>
+                    <span class="toggle-desc">URI autenticador: {mfaOtpAuthUri}</span>
+                  </div>
+                  <div class="field-group">
+                    <label class="field-label" for="mfa-confirm-code">CÓDIGO DE 6 DÍGITOS</label>
+                    <div class="input-box">
+                      <input id="mfa-confirm-code" type="text" maxlength="6" class="clean-input" bind:value={mfaCodeInput} />
+                    </div>
+                  </div>
+                  <div class="row-actions-end">
+                    <button type="button" class="btn-primary-orchid" onclick={handleEnableMfa} disabled={isSecurityBusy}>
+                      Confirmar e Ativar 2FA
+                    </button>
+                  </div>
+                </div>
+              {/if}
+
+              {#if twoFactorEnabled}
+                <div class="clean-form-stack">
+                  <div class="form-grid-row">
+                    <div class="field-group">
+                      <label class="field-label" for="mfa-dis-pwd">SENHA ATUAL</label>
+                      <div class="input-box">
+                        <input id="mfa-dis-pwd" type="password" class="clean-input" bind:value={mfaDisablePassword} />
+                      </div>
+                    </div>
+                    <div class="field-group">
+                      <label class="field-label" for="mfa-dis-code">CÓDIGO 2FA</label>
+                      <div class="input-box">
+                        <input id="mfa-dis-code" type="text" maxlength="6" class="clean-input" bind:value={mfaCodeInput} />
+                      </div>
+                    </div>
+                  </div>
+                  <div class="row-actions-end">
+                    <button type="button" class="btn-primary-orchid" onclick={handleDisableMfa} disabled={isSecurityBusy}>
+                      Desativar 2FA
+                    </button>
+                  </div>
+                </div>
+              {/if}
+
+              <div class="clean-form-stack">
+                <div class="field-group">
+                  <label class="field-label" for="lgpd-del-pwd">EXCLUSÃO DEFINITIVA DE CONTA (LGPD)</label>
+                  <div class="input-box">
+                    <input
+                      id="lgpd-del-pwd"
+                      type="password"
+                      placeholder="Digite sua senha para confirmar exclusão"
+                      class="clean-input"
+                      bind:value={deleteAccountPassword}
+                    />
+                  </div>
+                </div>
+                <div class="row-actions-end">
+                  <button type="button" class="btn-primary-orchid" onclick={handleDeleteAccount} disabled={isSecurityBusy}>
+                    Excluir Minha Conta
+                  </button>
+                </div>
               </div>
             </div>
 
