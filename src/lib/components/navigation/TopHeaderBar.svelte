@@ -177,6 +177,16 @@
               class="menu-add-server-btn"
               onclick={() => {
                 isServerDropdownOpen = false;
+                appState.openDiscoverServers();
+              }}
+            >
+              <span>🔍 Buscar / Explorar Servidores</span>
+            </button>
+            <button
+              type="button"
+              class="menu-add-server-btn"
+              onclick={() => {
+                isServerDropdownOpen = false;
                 appState.openCreateServer();
               }}
             >

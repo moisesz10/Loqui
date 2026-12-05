@@ -1128,6 +1128,76 @@ def list_servers(current_user: UserModel = Depends(get_current_user), db: Sessio
     return [_serialize_server(s) for s in servers]
 
 
+@app.get(f"{settings.API_V1_STR}/servers/discover")
+def discover_servers(
+    q: str = Query(default="", max_length=80),
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Lista e busca servidores existentes por nome para descoberta e entrada rápida."""
+    my_server_ids = {
+        m[0]
+        for m in db.query(ServerMemberModel.server_id)
+        .filter(ServerMemberModel.user_id == current_user.id)
+        .all()
+    }
+    query = db.query(ServerModel).options(
+        selectinload(ServerModel.members),
+        selectinload(ServerModel.channels),
+    )
+    term = q.strip()
+    if term:
+        query = query.filter(ServerModel.name.ilike(f"%{term}%"))
+    servers = query.order_by(ServerModel.created_at.desc()).limit(30).all()
+    return [
+        {
+            "id": s.id,
+            "name": s.name,
+            "iconInitials": s.icon_initials,
+            "memberCount": len(s.members),
+            "channelCount": len(s.channels),
+            "isMember": s.id in my_server_ids,
+        }
+        for s in servers
+    ]
+
+
+@app.post(f"{settings.API_V1_STR}/servers/{{server_id}}/join")
+def join_server(
+    server_id: SafeId,
+    request: Request,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _check_write_rate_limit(request, "server_join", current_user.id)
+    srv = db.query(ServerModel).filter(ServerModel.id == server_id).first()
+    if not srv:
+        raise HTTPException(status_code=404, detail="Servidor não encontrado.")
+
+    exists = (
+        db.query(ServerMemberModel)
+        .filter(
+            ServerMemberModel.server_id == srv.id,
+            ServerMemberModel.user_id == current_user.id,
+        )
+        .first()
+    )
+    if not exists:
+        db.add(ServerMemberModel(server_id=srv.id, user_id=current_user.id, role="member"))
+        db.commit()
+
+    srv_full = (
+        db.query(ServerModel)
+        .options(
+            selectinload(ServerModel.channels),
+            selectinload(ServerModel.members).joinedload(ServerMemberModel.user),
+        )
+        .filter(ServerModel.id == srv.id)
+        .first()
+    )
+    return _serialize_server(srv_full)
+
+
 @app.post(f"{settings.API_V1_STR}/servers", status_code=201)
 def create_server(
     req: ServerCreateRequest,

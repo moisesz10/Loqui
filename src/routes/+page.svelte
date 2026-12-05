@@ -7,6 +7,7 @@
   import SettingsModal from '../lib/components/settings/SettingsModal.svelte';
   import CreateChannelModal from '../lib/components/modals/CreateChannelModal.svelte';
   import CreateServerModal from '../lib/components/modals/CreateServerModal.svelte';
+  import DiscoverServersModal from '../lib/components/modals/DiscoverServersModal.svelte';
   import UserProfilePopout from '../lib/components/profile/UserProfilePopout.svelte';
   import ProfileEditorModal from '../lib/components/profile/ProfileEditorModal.svelte';
   import BadgesModal from '../lib/components/profile/BadgesModal.svelte';
@@ -61,6 +62,7 @@
     <SettingsModal />
     <CreateChannelModal />
     <CreateServerModal />
+    <DiscoverServersModal />
     <UserProfilePopout />
     <ProfileEditorModal />
     <BadgesModal />

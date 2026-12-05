@@ -133,6 +133,7 @@ class AppStateManager {
   isCreateChannelOpen = $state<boolean>(false);
   createChannelType = $state<'text' | 'voice'>('text');
   isCreateServerOpen = $state<boolean>(false);
+  isDiscoverServersOpen = $state<boolean>(false);
   pingMs = $state<number>(14);
   selectedAppIconId = $state<string>('default');
 
@@ -1188,10 +1189,63 @@ class AppStateManager {
     this.isCreateServerOpen = false;
   }
 
+  openDiscoverServers(): void {
+    this.isDiscoverServersOpen = true;
+  }
+
+  closeDiscoverServers(): void {
+    this.isDiscoverServersOpen = false;
+  }
+
+  private upsertServer(srv: Server): void {
+    const exists = this.servers.some((s) => s.id === srv.id);
+    this.servers = exists ? this.servers.map((s) => (s.id === srv.id ? srv : s)) : [...this.servers, srv];
+    persistenceService.saveServers(this.servers);
+  }
+
+  async joinServerById(serverId: string): Promise<Server> {
+    const joined = (await apiClient.joinServer(serverId)) as unknown as Server;
+    this.upsertServer(joined);
+    this.selectServer(joined.id);
+    this.closeDiscoverServers();
+    achievementService.trackServerJoined();
+    return joined;
+  }
+
+  async joinServerByInvite(code: string): Promise<Server> {
+    const cleanCode = code.trim().split('/').pop() || code.trim();
+    const joined = (await apiClient.joinInvite(cleanCode)) as unknown as Server;
+    this.upsertServer(joined);
+    this.selectServer(joined.id);
+    this.closeDiscoverServers();
+    achievementService.trackServerJoined();
+    return joined;
+  }
+
   createServer(name: string): void {
     const trimmed = name.trim();
     if (!trimmed) return;
 
+    if (apiClient.getToken()) {
+      void apiClient
+        .createServer(trimmed)
+        .then((remote) => {
+          const created = remote as unknown as Server;
+          this.upsertServer(created);
+          this.selectServer(created.id);
+          this.closeCreateServer();
+          achievementService.trackServerJoined();
+        })
+        .catch(() => {
+          this.createLocalServerFallback(trimmed);
+        });
+      return;
+    }
+
+    this.createLocalServerFallback(trimmed);
+  }
+
+  private createLocalServerFallback(trimmed: string): void {
     const initials =
       trimmed
         .split(' ')
@@ -1212,8 +1266,7 @@ class AppStateManager {
       members: [this.currentUser],
     };
 
-    this.servers = [...this.servers, newServer];
-    persistenceService.saveServers(this.servers);
+    this.upsertServer(newServer);
     this.selectServer(newServer.id);
     this.closeCreateServer();
     achievementService.trackServerJoined();

@@ -256,6 +256,26 @@ class LoquiApiClient {
     return this.request<Array<Record<string, unknown>>>('/api/v1/servers');
   }
 
+  discoverServers(query = '') {
+    const qs = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
+    return this.request<
+      Array<{
+        id: string;
+        name: string;
+        iconInitials: string;
+        memberCount: number;
+        channelCount: number;
+        isMember: boolean;
+      }>
+    >(`/api/v1/servers/discover${qs}`);
+  }
+
+  joinServer(serverId: string) {
+    return this.request<Record<string, unknown>>(`/api/v1/servers/${serverId}/join`, {
+      method: 'POST',
+    });
+  }
+
   createServer(name: string) {
     return this.request<Record<string, unknown>>('/api/v1/servers', {
       method: 'POST',
