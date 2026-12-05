@@ -1,8 +1,10 @@
+import json
+import os
 import secrets
-from typing import Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import AliasChoices, Field, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import AliasChoices, Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 _EPHEMERAL_DEV_SECRET = secrets.token_urlsafe(48)
 
@@ -50,9 +52,9 @@ class Settings(BaseSettings):
     RATE_LIMIT_FAIL_CLOSED: bool = False
 
     # Rede e segurança HTTP
-    ALLOWED_HOSTS: list[str] | None = None
-    CORS_ORIGINS: list[str] | None = None
-    TRUSTED_PROXIES: list[str] = Field(
+    ALLOWED_HOSTS: Annotated[list[str] | None, NoDecode] = None
+    CORS_ORIGINS: Annotated[list[str] | None, NoDecode] = None
+    TRUSTED_PROXIES: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "127.0.0.1",
             "::1",
@@ -75,13 +77,13 @@ class Settings(BaseSettings):
     WS_SESSION_REVALIDATE_SECONDS: int = 60
 
     # WebRTC STUN/TURN (credenciais efêmeras geradas no servidor via HMAC-SHA1)
-    STUN_URLS: list[str] = Field(
+    STUN_URLS: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "stun:stun.l.google.com:19302",
             "stun:stun1.l.google.com:19302",
         ]
     )
-    TURN_URLS: list[str] = Field(default_factory=list)
+    TURN_URLS: Annotated[list[str], NoDecode] = Field(default_factory=list)
     TURN_SECRET: str = ""
     TURN_TTL_SECONDS: int = Field(
         default=3600,
@@ -111,6 +113,22 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    @field_validator("ALLOWED_HOSTS", "CORS_ORIGINS", "TRUSTED_PROXIES", "STUN_URLS", "TURN_URLS", mode="before")
+    @classmethod
+    def parse_str_list(cls, value: Any) -> Any:
+        if value is None or isinstance(value, list):
+            return value
+        if isinstance(value, str):
+            raw = value.strip()
+            if not raw:
+                return []
+            if raw.startswith("["):
+                parsed = json.loads(raw)
+                if isinstance(parsed, list):
+                    return [str(item).strip() for item in parsed if str(item).strip()]
+            return [item.strip() for item in raw.split(",") if item.strip()]
+        return value
+
     @model_validator(mode="after")
     def finalize_and_validate_environment(self) -> "Settings":
         # Normaliza URLs padrão do Railway/Heroku (postgres:// ou postgresql://) para driver psycopg3
@@ -133,6 +151,10 @@ class Settings(BaseSettings):
             self.ALLOWED_HOSTS = list(_PROD_DEFAULT_HOSTS) if is_prod else ["*"]
         if self.CORS_ORIGINS is None:
             self.CORS_ORIGINS = list(_PROD_DEFAULT_CORS) if is_prod else list(_DEV_DEFAULT_CORS)
+
+        # Em Railway, permite o host interno de healthcheck sem abrir wildcard
+        if is_prod and os.getenv("RAILWAY_ENVIRONMENT") and "healthcheck.railway.app" not in self.ALLOWED_HOSTS:
+            self.ALLOWED_HOSTS.append("healthcheck.railway.app")
 
         if not self.SECRET_KEY and not is_prod:
             self.SECRET_KEY = _EPHEMERAL_DEV_SECRET
