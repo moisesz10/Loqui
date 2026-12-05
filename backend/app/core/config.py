@@ -113,6 +113,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def finalize_and_validate_environment(self) -> "Settings":
+        # Normaliza URLs padrão do Railway/Heroku (postgres:// ou postgresql://) para driver psycopg3
+        if self.DATABASE_URL.startswith("postgres://"):
+            self.DATABASE_URL = self.DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
+        elif self.DATABASE_URL.startswith("postgresql://") and "+psycopg" not in self.DATABASE_URL:
+            self.DATABASE_URL = self.DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
+
         is_prod = self.ENV == "prod"
 
         if self.DEBUG is None:
