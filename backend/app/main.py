@@ -438,6 +438,7 @@ def _serialize_user(u: UserModel, *, include_private: bool = False) -> dict:
         "isSpeaking": False,
     }
     if include_private:
+        data["email"] = u.email
         data["mfaEnabled"] = bool(u.mfa_enabled)
     return data
 

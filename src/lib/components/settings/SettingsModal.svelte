@@ -15,7 +15,7 @@
 
   // Minha Conta
   let accUsername = $state(appState.currentUser.username || '');
-  let accEmail = $state('moises@loqui.gg');
+  let accEmail = $state(appState.currentUser.email || '');
   let accPhone = $state('');
   let accountFeedback = $state('');
 
@@ -85,6 +85,7 @@
     if (isOpen && !wasSettingsOpen) {
       untrack(() => {
         accUsername = appState.currentUser.username || '';
+        accEmail = appState.currentUser.email || '';
         accountFeedback = '';
         securityFeedback = '';
         if (apiClient.getToken()) {
@@ -92,6 +93,9 @@
             .me()
             .then((meData) => {
               twoFactorEnabled = Boolean(meData.mfaEnabled);
+              if (typeof meData.email === 'string') {
+                accEmail = meData.email;
+              }
             })
             .catch(() => {});
         }

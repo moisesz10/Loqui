@@ -9,7 +9,7 @@
   );
 
   let inviteUrl = $derived(
-    `https://loqui.gg/${(appState.activeServer?.name || 'servidor').toLowerCase().replace(/[^a-z0-9]/g, '')}/${targetChannel?.name || 'geral'}`,
+    `${typeof window !== 'undefined' ? window.location.origin : 'https://loquichat.com.br'}/${(appState.activeServer?.name || 'servidor').toLowerCase().replace(/[^a-z0-9]/g, '')}/${targetChannel?.name || 'geral'}`,
   );
 
   function handleCopyLink() {

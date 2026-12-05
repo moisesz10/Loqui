@@ -26,6 +26,7 @@ export interface User {
   readonly id: string;
   readonly username: string;
   readonly displayName: string;
+  readonly email?: string;
   readonly avatarUrl: string;
   readonly status: UserStatus;
   readonly role?: UserRole;
