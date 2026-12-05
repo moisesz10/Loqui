@@ -2,7 +2,7 @@ name: Security Gate — Pré-Publicação
 
 on:
   push:
-    branches: [main]
+    branches: [main, improvement/loqui-production-readiness]
   pull_request:
     branches: [main]
 
@@ -11,8 +11,8 @@ permissions:
   security-events: write
 
 jobs:
-  frontend-security:
-    name: Frontend (npm audit + svelte-check + build)
+  frontend-quality-and-security:
+    name: Frontend (npm audit + svelte-check + Vitest + build)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -25,11 +25,13 @@ jobs:
         run: npm audit --audit-level=high
       - name: Type & Svelte check
         run: npm run check
+      - name: Frontend unit tests (Vitest)
+        run: npm test
       - name: Production build check
         run: npm run build
 
-  backend-security:
-    name: Backend (pip-audit + Bandit + Ruff + AppSec Pytest)
+  backend-quality-and-security:
+    name: Backend (Ruff + Bandit + pip-audit + Alembic + Pytest)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,18 +41,48 @@ jobs:
         run: uv sync --frozen
       - name: Ruff lint
         working-directory: backend
-        run: uvx ruff check app tests
+        run: uvx ruff check app tests alembic
       - name: Bandit SAST
         working-directory: backend
         run: uvx bandit -r app -ll
       - name: pip-audit
         working-directory: backend
         run: uvx pip-audit --local -r <(uv export --no-hashes --no-dev)
-      - name: AppSec automated test suite
+      - name: Alembic migration check (upgrade -> downgrade -> upgrade)
+        working-directory: backend
+        run: |
+          TMP_DB=$(mktemp /tmp/loqui_ci_XXXXXX.db)
+          uv run alembic -x db_url="sqlite:///$TMP_DB" upgrade head
+          uv run alembic -x db_url="sqlite:///$TMP_DB" downgrade base
+          uv run alembic -x db_url="sqlite:///$TMP_DB" upgrade head
+          rm -f "$TMP_DB"
+      - name: AppSec & integration test suite
         working-directory: backend
         env:
           ENV: test
         run: uv run pytest -v
+
+  rust-tauri-check:
+    name: Desktop Tauri/Rust (fmt + clippy + test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Install Linux WebKitGTK dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - name: Cargo fmt check
+        working-directory: src-tauri
+        run: cargo fmt --check
+      - name: Cargo clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Cargo unit tests
+        working-directory: src-tauri
+        run: cargo test --lib
 
   secrets-sast-container:
     name: Secrets (Gitleaks) + SAST (Semgrep) + Container (Trivy)

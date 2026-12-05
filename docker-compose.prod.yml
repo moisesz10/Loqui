@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-loqui}
+      POSTGRES_USER: ${POSTGRES_USER:-loqui_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no ambiente}
+    volumes:
+      - loqui_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-loqui_admin} -d ${POSTGRES_DB:-loqui}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ENV: prod
+      DEBUG: "false"
+      DB_AUTO_CREATE: "false"
+      SECRET_KEY: ${SECRET_KEY:?Defina SECRET_KEY (>= 32 chars) no ambiente}
+      DATABASE_URL: ${DATABASE_URL:?Defina DATABASE_URL com usuário de privilégio mínimo loqui_app}
+      REDIS_URL: redis://redis:6379/0
+      RATE_LIMIT_FAIL_CLOSED: "true"
+      COOKIE_SECURE: "true"
+      COOKIE_SAMESITE: lax
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-["api.loqui.app","loqui.app","www.loqui.app"]}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["https://loqui.app","https://www.loqui.app","tauri://localhost","https://tauri.localhost"]}
+      TURN_URLS: ${TURN_URLS:-[]}
+      TURN_SECRET: ${TURN_SECRET:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - loqui_uploads:/app/uploads
+    read_only: false
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  loqui_pgdata:
+  loqui_uploads:
