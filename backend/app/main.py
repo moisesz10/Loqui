@@ -712,7 +712,7 @@ def readiness(db: Session = Depends(get_db)):
 
 @app.get(f"{settings.API_V1_STR}/voice/ice-servers")
 def get_voice_ice_servers(current_user: UserModel = Depends(get_current_user)):
-    """Retorna servidores STUN e credenciais TURN efêmeras (HMAC-SHA1) sem expor segredos permanentes."""
+    """Retorna servidores STUN e credenciais TURN efêmeras sem expor segredos permanentes ao cliente."""
     ice_servers: list[dict] = [{"urls": url} for url in settings.STUN_URLS]
     if settings.TURN_URLS and settings.TURN_SECRET:
         creds = generate_turn_credentials(current_user.id, settings.TURN_SECRET, settings.TURN_TTL_SECONDS)
@@ -724,6 +724,32 @@ def get_voice_ice_servers(current_user: UserModel = Depends(get_current_user)):
             }
         )
         return {"iceServers": ice_servers, "turnConfigured": True, "ttl": creds["ttl"]}
+
+    if settings.METERED_TURN_DOMAIN and settings.METERED_API_KEY:
+        import urllib.parse
+        import urllib.request
+
+        clean_domain = settings.METERED_TURN_DOMAIN.strip().removeprefix("https://").removeprefix("http://").strip("/")
+        if clean_domain and "/" not in clean_domain and re.fullmatch(r"[A-Za-z0-9.-]+", clean_domain):
+            query = urllib.parse.urlencode({"apiKey": settings.METERED_API_KEY.strip()})
+            url = f"https://{clean_domain}/api/v1/turn/credentials?{query}"
+            try:
+                req = urllib.request.Request(url, headers={"Accept": "application/json"}, method="GET")
+                with urllib.request.urlopen(req, timeout=5) as resp:  # nosec B310 - HTTPS domínio validado
+                    payload = json.loads(resp.read().decode("utf-8"))
+                if isinstance(payload, list) and payload:
+                    valid_servers = [
+                        item for item in payload if isinstance(item, dict) and item.get("urls")
+                    ]
+                    if valid_servers:
+                        return {
+                            "iceServers": valid_servers,
+                            "turnConfigured": True,
+                            "ttl": settings.TURN_TTL_SECONDS,
+                        }
+            except Exception as exc:
+                logging.warning("[LOQUI VOICE] Falha ao buscar credenciais TURN no Metered: %s", type(exc).__name__)
+
     return {"iceServers": ice_servers, "turnConfigured": False, "ttl": 0}
 
 

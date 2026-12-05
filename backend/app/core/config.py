@@ -89,6 +89,9 @@ class Settings(BaseSettings):
         default=3600,
         validation_alias=AliasChoices("TURN_TTL", "TURN_TTL_SECONDS"),
     )
+    # Provedor TURN gerenciado opcional (ex: Metered.ca — buscado no servidor sem expor API key ao cliente)
+    METERED_TURN_DOMAIN: str = ""
+    METERED_API_KEY: str = ""
 
     # E-mail Transacional (Resend | SMTP | Log)
     FRONTEND_URL: str = "http://localhost:5173"
