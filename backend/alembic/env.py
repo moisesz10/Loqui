@@ -14,7 +14,7 @@ if config.config_file_name is not None:
 # Lê DATABASE_URL centralizada do Settings (sobrescrevível via -x db_url=...)
 x_args = context.get_x_argument(as_dictionary=True)
 db_url = x_args.get("db_url") or settings.DATABASE_URL
-config.set_main_option("sqlalchemy.url", db_url)
+config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
 target_metadata = Base.metadata
 
