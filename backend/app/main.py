@@ -488,7 +488,7 @@ def _serialize_server(s: ServerModel) -> dict:
                 "name": c.name,
                 "type": c.type,
                 "topic": c.topic,
-                "connectedUsers": [],
+                "connectedUsers": list(hub.voice_rooms.get(c.id, {}).values()) if c.type == "voice" else [],
             }
             for c in s.channels
         ],

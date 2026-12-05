@@ -145,6 +145,21 @@
           {/if}
         </div>
       </div>
+
+      {#each appState.getVoicePeers(appState.activeVoiceChannel?.id) as peer (peer.userId)}
+        <div class="participant-card border_component">
+          <div class="participant-avatar-container">
+            <div class="big-avatar-ring">
+              <img src={peer.avatarUrl || '/loqui-logo.svg'} alt={peer.displayName} class="stage-big-avatar" />
+            </div>
+          </div>
+
+          <div class="participant-bottom-tag">
+            <span class="user-display">{peer.displayName}</span>
+            <span class="online-pill">Conectado</span>
+          </div>
+        </div>
+      {/each}
     </div>
   </section>
 

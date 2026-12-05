@@ -156,6 +156,7 @@ class AppStateManager {
 
   // Chat de Texto no Canal de Voz ("E UM TEXTO DO LADO" - Imagem 6)
   isVoiceChatOpen = $state<boolean>(true);
+  voiceRoomPeers = $state<Record<string, Array<{ userId: string; displayName: string; avatarUrl: string }>>>({});
 
   // Modal de Calibração de Áudio & Mini Game Overlay
   isAudioCalibrationOpen = $state<boolean>(false);
@@ -238,7 +239,46 @@ class AppStateManager {
         return { ...srv, channels: [...srv.channels, channel] };
       });
       persistenceService.saveServers(this.servers);
+    } else if (type === 'voice:room-peers' && typeof event.channelId === 'string' && Array.isArray(event.peers)) {
+      const chId = event.channelId;
+      const normalized = (event.peers as Array<{ userId?: string; id?: string; displayName?: string; avatarUrl?: string }>)
+        .map((p) => ({
+          userId: String(p.userId || p.id || ''),
+          displayName: String(p.displayName || 'Usuário'),
+          avatarUrl: String(p.avatarUrl || '/loqui-logo.svg'),
+        }))
+        .filter((p) => p.userId && p.userId !== this.currentUser.id);
+      this.voiceRoomPeers = { ...this.voiceRoomPeers, [chId]: normalized };
+    } else if (type === 'voice:user-joined' && typeof event.channelId === 'string' && event.peer) {
+      const chId = event.channelId;
+      const raw = event.peer as { userId?: string; id?: string; displayName?: string; avatarUrl?: string };
+      const uid = String(raw.userId || raw.id || '');
+      if (uid && uid !== this.currentUser.id) {
+        const current = this.voiceRoomPeers[chId] || [];
+        const entry = {
+          userId: uid,
+          displayName: String(raw.displayName || 'Usuário'),
+          avatarUrl: String(raw.avatarUrl || '/loqui-logo.svg'),
+        };
+        const updated = current.some((p) => p.userId === uid)
+          ? current.map((p) => (p.userId === uid ? entry : p))
+          : [...current, entry];
+        this.voiceRoomPeers = { ...this.voiceRoomPeers, [chId]: updated };
+      }
+    } else if (type === 'voice:user-left' && typeof event.channelId === 'string' && typeof event.userId === 'string') {
+      const chId = event.channelId;
+      const uid = event.userId;
+      const current = this.voiceRoomPeers[chId] || [];
+      this.voiceRoomPeers = {
+        ...this.voiceRoomPeers,
+        [chId]: current.filter((p) => p.userId !== uid),
+      };
     }
+  }
+
+  getVoicePeers(channelId?: string | null): Array<{ userId: string; displayName: string; avatarUrl: string }> {
+    if (!channelId) return [];
+    return (this.voiceRoomPeers[channelId] || []).filter((p) => p.userId !== this.currentUser.id);
   }
 
   private async syncFromBackend(): Promise<void> {
@@ -251,6 +291,23 @@ class AppStateManager {
       if (Array.isArray(remoteServers)) {
         this.servers = remoteServers as unknown as Server[];
         persistenceService.saveServers(this.servers);
+        const hydratedPeers: Record<string, Array<{ userId: string; displayName: string; avatarUrl: string }>> = {};
+        for (const srv of this.servers) {
+          for (const ch of srv.channels || []) {
+            if (ch.type === 'voice' && Array.isArray(ch.connectedUsers) && ch.connectedUsers.length > 0) {
+              hydratedPeers[ch.id] = (
+                ch.connectedUsers as unknown as Array<{ userId?: string; id?: string; displayName?: string; avatarUrl?: string }>
+              )
+                .map((p) => ({
+                  userId: String(p.userId || p.id || ''),
+                  displayName: String(p.displayName || 'Usuário'),
+                  avatarUrl: String(p.avatarUrl || '/loqui-logo.svg'),
+                }))
+                .filter((p) => p.userId && p.userId !== this.currentUser.id);
+            }
+          }
+        }
+        this.voiceRoomPeers = { ...this.voiceRoomPeers, ...hydratedPeers };
       }
       if (Array.isArray(remoteTopics)) {
         this.communityTopics = remoteTopics as unknown as CommunityTopic[];

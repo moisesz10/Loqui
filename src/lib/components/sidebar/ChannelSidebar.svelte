@@ -355,31 +355,41 @@
               </div>
             </div>
 
-            <!-- Usuário Conectado neste Canal de Voz -->
-            {#if channel.id === appState.activeVoiceChannelId}
+            <!-- Usuários Conectados neste Canal de Voz (você + amigos em tempo real) -->
+            {#if channel.id === appState.activeVoiceChannelId || appState.getVoicePeers(channel.id).length > 0}
               <div class="connected-users-sublist">
-                <div class="connected-user-row">
-                  <div class="avatar-ring" class:speaking={appState.currentUser.isSpeaking}>
-                    <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar" />
+                {#if channel.id === appState.activeVoiceChannelId}
+                  <div class="connected-user-row">
+                    <div class="avatar-ring" class:speaking={appState.currentUser.isSpeaking}>
+                      <img src={appState.currentUser.avatarUrl} alt="Avatar" class="mini-avatar" />
+                    </div>
+                    <span class="user-name">{appState.currentUser.displayName}</span>
+                    {#if appState.currentUser.isMuted}
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#ef4444"
+                        stroke-width="2"
+                      >
+                        <line x1="2" y1="2" x2="22" y2="22" />
+                        <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
+                        <path d="M5 10v2a7 7 0 0 0 12 5" />
+                        <line x1="12" y1="19" x2="12" y2="22" />
+                        <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
+                      </svg>
+                    {/if}
                   </div>
-                  <span class="user-name">{appState.currentUser.displayName}</span>
-                  {#if appState.currentUser.isMuted}
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="#ef4444"
-                      stroke-width="2"
-                    >
-                      <line x1="2" y1="2" x2="22" y2="22" />
-                      <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2" />
-                      <path d="M5 10v2a7 7 0 0 0 12 5" />
-                      <line x1="12" y1="19" x2="12" y2="22" />
-                      <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V5a3 3 0 0 0-5.94-.6" />
-                    </svg>
-                  {/if}
-                </div>
+                {/if}
+                {#each appState.getVoicePeers(channel.id) as peer (peer.userId)}
+                  <div class="connected-user-row">
+                    <div class="avatar-ring">
+                      <img src={peer.avatarUrl || '/loqui-logo.svg'} alt={peer.displayName} class="mini-avatar" />
+                    </div>
+                    <span class="user-name">{peer.displayName}</span>
+                  </div>
+                {/each}
               </div>
             {/if}
           {/each}
