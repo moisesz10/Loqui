@@ -1,7 +1,7 @@
 /**
  * Loqui Backend API Client
- * Conecta o frontend SvelteKit/Tauri ao backend FastAPI real (Auth JWT, Servidores,
- * Convites, Mensagens, Comunidade e Upload de Mídia).
+ * Conecta o frontend SvelteKit/Tauri ao backend FastAPI real (Auth JWT + Refresh,
+ * CSRF Double-Submit, Servidores, Convites, Mensagens, Comunidade, Voz ICE/TURN e Uploads).
  */
 
 import { sanitizeMediaUrl } from '../utils/sanitize';
@@ -12,18 +12,38 @@ const DEFAULT_API_BASE =
   'http://localhost:8000';
 
 const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+const NO_REFRESH_PATHS = new Set([
+  '/api/v1/auth/login',
+  '/api/v1/auth/register',
+  '/api/v1/auth/refresh',
+  '/api/v1/auth/logout',
+]);
+
+export class ApiError extends Error {
+  public readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+export interface IceServerConfig {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}
 
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined' || !document.cookie) return null;
-  const match = document.cookie
-    .split('; ')
-    .find((row) => row.startsWith(`${name}=`));
+  const match = document.cookie.split('; ').find((row) => row.startsWith(`${name}=`));
   return match ? decodeURIComponent(match.slice(name.length + 1)) : null;
 }
 
 class LoquiApiClient {
   public readonly baseUrl: string = DEFAULT_API_BASE.replace(/\/$/, '');
   private accessToken: string | null = null;
+  private refreshPromise: Promise<boolean> | null = null;
 
   setToken(token: string | null): void {
     this.accessToken = token;
@@ -43,7 +63,7 @@ class LoquiApiClient {
     return sanitizeMediaUrl(url, this.baseUrl);
   }
 
-  private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  private async request<T>(path: string, init: RequestInit = {}, allowRefresh = true): Promise<T> {
     const headers: Record<string, string> = {
       ...(init.headers as Record<string, string>),
     };
@@ -61,11 +81,24 @@ class LoquiApiClient {
       }
     }
 
-    const res = await fetch(`${this.baseUrl}${path}`, {
-      ...init,
-      credentials: 'include',
-      headers,
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${this.baseUrl}${path}`, {
+        ...init,
+        credentials: 'include',
+        headers,
+      });
+    } catch {
+      throw new ApiError('Não foi possível conectar ao servidor Loqui. Verifique sua conexão.', 0);
+    }
+
+    // Recuperação automática de sessão expirada via refresh token rotativo (uma única tentativa)
+    if (res.status === 401 && allowRefresh && !NO_REFRESH_PATHS.has(path)) {
+      const refreshed = await this.tryRefreshSession();
+      if (refreshed) {
+        return this.request<T>(path, init, false);
+      }
+    }
 
     if (!res.ok) {
       let detail = `Erro ${res.status}`;
@@ -73,9 +106,30 @@ class LoquiApiClient {
         const err = await res.json();
         if (err?.detail) detail = String(err.detail);
       } catch {}
-      throw new Error(detail);
+      throw new ApiError(detail, res.status);
     }
     return (await res.json()) as T;
+  }
+
+  async tryRefreshSession(): Promise<boolean> {
+    if (this.refreshPromise) return this.refreshPromise;
+    this.refreshPromise = (async () => {
+      try {
+        const res = await this.request<{ accessToken: string; user: Record<string, unknown> }>(
+          '/api/v1/auth/refresh',
+          { method: 'POST' },
+          false,
+        );
+        this.setToken(res.accessToken);
+        return true;
+      } catch {
+        this.setToken(null);
+        return false;
+      } finally {
+        this.refreshPromise = null;
+      }
+    })();
+    return this.refreshPromise;
   }
 
   async checkHealth(): Promise<boolean> {
@@ -95,10 +149,12 @@ class LoquiApiClient {
     });
   }
 
-  login(identifier: string, password: string) {
+  login(identifier: string, password: string, totpCode?: string) {
+    const body: Record<string, string> = { identifier, password };
+    if (totpCode) body.totpCode = totpCode;
     return this.request<{ accessToken: string; user: Record<string, unknown> }>('/api/v1/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ identifier, password }),
+      body: JSON.stringify(body),
     });
   }
 
@@ -115,6 +171,13 @@ class LoquiApiClient {
       method: 'PATCH',
       body: JSON.stringify(updates),
     });
+  }
+
+  // Voice ICE/TURN temporary credentials
+  getVoiceIceServers() {
+    return this.request<{ iceServers: IceServerConfig[]; turnConfigured: boolean; ttl: number }>(
+      '/api/v1/voice/ice-servers',
+    );
   }
 
   // Servers & Invites

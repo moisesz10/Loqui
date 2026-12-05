@@ -490,60 +490,58 @@ class AppStateManager {
     return '';
   }
 
-  async authenticateUser(identifier: string, password: string): Promise<{ success: boolean; error?: string }> {
-    const cleanId = identifier.trim().toLowerCase().replace(/^@/, '');
+  private createNeutralUser(remote: Partial<User>): User {
+    return {
+      id: remote.id || '',
+      username: remote.username || '',
+      displayName: remote.displayName || remote.username || 'Usuário',
+      avatarUrl: remote.avatarUrl || '/loqui-logo.svg',
+      status: remote.status || 'online',
+      role: remote.role || 'user',
+      isAdmin: remote.isAdmin === true || remote.role === 'founder' || remote.role === 'admin',
+      customStatus: remote.customStatus || '',
+      bio: remote.bio || '',
+      bannerColor: remote.bannerColor || '#24113d',
+      displayNameStyle: remote.displayNameStyle || 'default',
+      orbs: remote.orbs ?? 0,
+      zip: remote.zip ?? 0,
+      isMuted: false,
+      isDeafened: false,
+      isSpeaking: false,
+      isSpeedSubscriber: Boolean(remote.isSpeedSubscriber),
+      speedTier: remote.speedTier || 'none',
+      profileLinks: remote.profileLinks || [],
+      gamesLiked: remote.gamesLiked || [],
+      badges: remote.badges || [],
+    };
+  }
 
-    // 1. Tenta autenticar no backend real (FastAPI + bcrypt + JWT)
+  async authenticateUser(
+    identifier: string,
+    password: string,
+    totpCode?: string,
+  ): Promise<{ success: boolean; error?: string }> {
+    const cleanId = identifier.trim().toLowerCase().replace(/^@/, '');
+    if (!cleanId || !password) {
+      return { success: false, error: 'Informe usuário/e-mail e senha.' };
+    }
+
+    // Autenticação obrigatoriamente confirmada pelo backend (sem fallback simulado em localStorage)
     try {
-      const res = await apiClient.login(cleanId, password);
+      const res = await apiClient.login(cleanId, password, totpCode);
       apiClient.setToken(res.accessToken);
-      const remoteUser: User = {
-        ...FOUNDER_USER,
-        ...(res.user as Partial<User>),
-        isMuted: false,
-        isDeafened: false,
-        isSpeaking: false,
-      };
+      const remoteUser = this.createNeutralUser(res.user as Partial<User>);
       this.login(remoteUser);
       realtimeService.connect();
       void this.syncFromBackend();
       return { success: true };
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      // Se o backend respondeu explicitamente com 401/429, retorna o erro real
-      if (msg.includes('incorretos') || msg.includes('401') || msg.includes('tentativas')) {
-        return { success: false, error: msg };
-      }
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Não foi possível autenticar. Verifique suas credenciais ou a conexão com o servidor.';
+      return { success: false, error: msg };
     }
-
-    // 2. Fallback offline apenas em desenvolvimento (nunca salva ou compara senha em texto puro)
-    const isProdBuild = Boolean(
-      (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD,
-    );
-    if (!isProdBuild && typeof window !== 'undefined') {
-      try {
-        const storedAccountsRaw = localStorage.getItem('loqui_registered_accounts');
-        const accounts: Array<{ user: User; email: string; passwordHash?: string }> = storedAccountsRaw
-          ? JSON.parse(storedAccountsRaw)
-          : [];
-        const hashedInput = await this.hashOfflinePassword(password);
-        const match = accounts.find(
-          (a) =>
-            (a.user.username.toLowerCase() === cleanId || a.email.toLowerCase() === cleanId) &&
-            hashedInput &&
-            a.passwordHash === hashedInput
-        );
-        if (match) {
-          this.login(match.user);
-          return { success: true };
-        }
-      } catch {}
-    }
-
-    return {
-      success: false,
-      error: 'Usuário ou senha incorretos. Crie uma conta ou verifique suas credenciais.',
-    };
   }
 
   async registerAccount(params: {
@@ -554,82 +552,37 @@ class AppStateManager {
     playStyle: string;
   }): Promise<{ success: boolean; error?: string }> {
     const cleanUsername = params.username.toLowerCase().replace(/[^a-z0-9_]/g, '');
-
-    // 1. Tenta registrar no backend real (FastAPI + bcrypt + PostgreSQL/SQLite)
-    if (params.password) {
-      try {
-        const res = await apiClient.register({
-          username: cleanUsername,
-          displayName: params.displayName || cleanUsername,
-          email: params.email,
-          password: params.password,
-        });
-        apiClient.setToken(res.accessToken);
-        const remoteUser: User = {
-          ...FOUNDER_USER,
-          ...(res.user as Partial<User>),
-          isMuted: false,
-          isDeafened: false,
-          isSpeaking: false,
-        };
-        this.login(remoteUser);
-        realtimeService.connect();
-        void this.syncFromBackend();
-        return { success: true };
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : '';
-        if (msg.includes('cadastrado') || msg.includes('inválido') || msg.includes('tentativas')) {
-          return { success: false, error: msg };
-        }
-      }
+    if (cleanUsername.length < 2) {
+      return { success: false, error: 'O nome de usuário deve ter pelo menos 2 caracteres válidos.' };
+    }
+    if (!params.password || params.password.length < 8) {
+      return { success: false, error: 'A senha deve ter pelo menos 8 caracteres (letras e números).' };
     }
 
-    // 2. Fallback offline caso o backend ainda não esteja rodando
-    const newUser: User = {
-      id: `usr_${Date.now()}`,
-      username: cleanUsername,
-      displayName: params.displayName || params.username,
-      avatarUrl: '/loqui-logo.svg',
-      status: 'online',
-      role: 'user',
-      isAdmin: false,
-      customStatus: `${params.playStyle}`,
-      bio: '',
-      bannerColor: '#0d0a21',
-      displayNameStyle: 'cyber-neon',
-      orbs: 0,
-      zip: 0,
-      isMuted: false,
-      isDeafened: false,
-      isSpeaking: false,
-      isSpeedSubscriber: false,
-      speedTier: 'none',
-      profileLinks: [],
-      gamesLiked: [],
-      badges: [],
-    };
-
-    const isProdBuild = Boolean(
-      (import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD,
-    );
-    if (!isProdBuild && typeof window !== 'undefined' && params.password) {
-      try {
-        const passwordHash = await this.hashOfflinePassword(params.password);
-        const storedAccountsRaw = localStorage.getItem('loqui_registered_accounts');
-        const accounts: Array<{ user: User; email: string; passwordHash: string }> = storedAccountsRaw
-          ? JSON.parse(storedAccountsRaw)
-          : [];
-        accounts.push({
-          user: newUser,
-          email: params.email,
-          passwordHash,
-        });
-        localStorage.setItem('loqui_registered_accounts', JSON.stringify(accounts));
-      } catch {}
+    // Cadastro remoto obrigatoriamente confirmado pelo backend (nunca simula cadastro local)
+    try {
+      const res = await apiClient.register({
+        username: cleanUsername,
+        displayName: params.displayName || cleanUsername,
+        email: params.email,
+        password: params.password,
+      });
+      apiClient.setToken(res.accessToken);
+      const remoteUser = this.createNeutralUser({
+        ...(res.user as Partial<User>),
+        customStatus: params.playStyle || (res.user as Partial<User>).customStatus || '',
+      });
+      this.login(remoteUser);
+      realtimeService.connect();
+      void this.syncFromBackend();
+      return { success: true };
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Não foi possível concluir o cadastro no servidor. Verifique sua conexão e tente novamente.';
+      return { success: false, error: msg };
     }
-
-    this.login(newUser);
-    return { success: true };
   }
 
   addZipToCurrent(amount: number): void {
@@ -774,14 +727,28 @@ class AppStateManager {
     }
   }
 
-  joinVoiceChannel(channelId: string): void {
-    if (this.activeVoiceChannelId === channelId) return;
+  async joinVoiceChannel(channelId: string): Promise<boolean> {
+    if (this.activeVoiceChannelId === channelId && webrtcVoiceService.isConnected) return true;
+    const channelName =
+      this.servers.flatMap((s) => s.channels).find((c) => c.id === channelId)?.name || 'Voz';
+
+    const ok = await webrtcVoiceService.joinChannel(
+      channelId,
+      channelName,
+      this.currentUser.id,
+      this.currentUser.displayName,
+    );
+    if (!ok) {
+      this.activeVoiceChannelId = null;
+      this.isVoiceChatOpen = false;
+      this.globalBroadcastAlert =
+        webrtcVoiceService.lastError || 'Não foi possível conectar ao canal de voz.';
+      return false;
+    }
+
     this.activeVoiceChannelId = channelId;
     soundService.playJoinVoice();
-
-    // Inicia conexão real de WebRTC com Opus 384k
-    const channelName = this.activeVoiceChannel?.name || 'Voz';
-    webrtcVoiceService.joinChannel(channelId, channelName, this.currentUser.id, this.currentUser.displayName);
+    return true;
   }
 
   leaveVoiceChannel(): void {
