@@ -1,0 +1,45 @@
+# Loqui Production Reverse Proxy (Caddy 2 — HTTPS automático via Let's Encrypt)
+# Domínios: loqui.app (SPA estática) e api.loqui.app (FastAPI + WebSocket)
+
+{
+	email ops@loqui.app
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+loqui.app, www.loqui.app {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "microphone=(self), camera=(), geolocation=()"
+		-Server
+	}
+
+	root * /srv/loqui-web
+	try_files {path} /index.html
+	file_server
+}
+
+api.loqui.app {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		-Server
+	}
+
+	reverse_proxy backend:8000 {
+		header_up Host {host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		health_uri /health
+		health_interval 15s
+		health_timeout 5s
+	}
+}

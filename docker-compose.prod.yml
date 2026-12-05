@@ -1,34 +1,70 @@
+networks:
+  loqui_internal:
+    driver: bridge
+    internal: true
+  loqui_edge:
+    driver: bridge
+
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    networks:
+      - loqui_internal
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-loqui}
       POSTGRES_USER: ${POSTGRES_USER:-loqui_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no ambiente}
     volumes:
       - loqui_pgdata:/var/lib/postgresql/data
+      - ./backend/db/init_least_privilege.sql:/docker-entrypoint-initdb.d/99_least_privilege.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-loqui_admin} -d ${POSTGRES_DB:-loqui}"]
       interval: 10s
       timeout: 5s
       retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
 
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    networks:
+      - loqui_internal
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --requirepass
+      - ${REDIS_PASSWORD:?Defina REDIS_PASSWORD no ambiente}
+    volumes:
+      - loqui_redisdata:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
       interval: 10s
       timeout: 3s
       retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
     restart: unless-stopped
+    networks:
+      - loqui_internal
+      - loqui_edge
     depends_on:
       postgres:
         condition: service_healthy
@@ -40,22 +76,107 @@ services:
       DB_AUTO_CREATE: "false"
       SECRET_KEY: ${SECRET_KEY:?Defina SECRET_KEY (>= 32 chars) no ambiente}
       DATABASE_URL: ${DATABASE_URL:?Defina DATABASE_URL com usuário de privilégio mínimo loqui_app}
-      REDIS_URL: redis://redis:6379/0
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
       RATE_LIMIT_FAIL_CLOSED: "true"
       COOKIE_SECURE: "true"
       COOKIE_SAMESITE: lax
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-["api.loqui.app","loqui.app","www.loqui.app"]}
       CORS_ORIGINS: ${CORS_ORIGINS:-["https://loqui.app","https://www.loqui.app","tauri://localhost","https://tauri.localhost"]}
-      TURN_URLS: ${TURN_URLS:-[]}
+      FRONTEND_URL: ${FRONTEND_URL:-https://loqui.app}
+      # E-mail transacional (Resend / SMTP)
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-resend}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-Loqui <no-reply@loqui.app>}
+      # Storage externo (Cloudflare R2 / S3)
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-s3}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_REGION: ${S3_REGION:-auto}
+      # WebRTC TURN (Coturn HMAC-SHA1)
+      TURN_URLS: ${TURN_URLS:-["turn:turn.loqui.app:3478","turns:turn.loqui.app:5349"]}
       TURN_SECRET: ${TURN_SECRET:-}
-    ports:
-      - "127.0.0.1:8000:8000"
+      TURN_TTL_SECONDS: ${TURN_TTL:-3600}
+      # Observabilidade
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    # Sem portas publicadas no host: acessível apenas via reverse proxy Caddy na rede loqui_edge
     volumes:
       - loqui_uploads:/app/uploads
-    read_only: false
     security_opt:
       - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  caddy:
+    image: caddy:2.9-alpine
+    restart: unless-stopped
+    networks:
+      - loqui_edge
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./build:/srv/loqui-web:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD", "caddy", "version"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  coturn:
+    image: coturn/coturn:4.6-alpine
+    restart: unless-stopped
+    # Host network recomendado para NAT/UDP relay de alta performance; usa portas 3478/5349 + 49152-49252
+    network_mode: host
+    volumes:
+      - ./deploy/coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+    command:
+      - -c
+      - /etc/coturn/turnserver.conf
+      - --static-auth-secret=${TURN_SECRET:?Defina TURN_SECRET no ambiente}
+      - --realm=${TURN_REALM:-turn.loqui.app}
+      - --external-ip=${TURN_EXTERNAL_IP:?Defina TURN_EXTERNAL_IP (IP público da VPS)}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    restart: unless-stopped
+    networks:
+      - loqui_edge
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - uptime_kuma_data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   loqui_pgdata:
+  loqui_redisdata:
   loqui_uploads:
+  caddy_data:
+  caddy_config:
+  uptime_kuma_data:

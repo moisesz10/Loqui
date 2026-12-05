@@ -114,7 +114,6 @@ if settings.SENTRY_DSN:
             dsn=settings.SENTRY_DSN,
             environment=settings.ENV,
             traces_sample_rate=0.1,
-            send_default_pii=False,
         )
     except Exception:
         logging.warning("[LOQUI OBSERVABILITY] Falha ao inicializar Sentry SDK.")

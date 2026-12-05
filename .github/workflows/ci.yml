@@ -1,0 +1,30 @@
+name: CI — Build, Tests & Docker Validation
+
+on:
+  push:
+    branches: [main, improvement/loqui-production-readiness]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  docker-and-infra-validation:
+    name: Docker & Compose Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Validate docker-compose.prod.yml syntax
+        env:
+          POSTGRES_PASSWORD: ci_dummy_pg_password
+          REDIS_PASSWORD: ci_dummy_redis_password
+          SECRET_KEY: ci_dummy_secret_key_at_least_32_characters_long
+          DATABASE_URL: postgresql+psycopg://loqui_app:dummy@postgres:5432/loqui
+          TURN_SECRET: ci_dummy_turn_secret
+          TURN_EXTERNAL_IP: 203.0.113.10
+        run: docker compose -f docker-compose.prod.yml config --quiet
+      - name: Build backend multi-stage Docker image
+        run: docker build -t loqui-backend:ci ./backend
+      - name: Validate backup/restore bash scripts syntax
+        run: bash -n deploy/backup.sh && bash -n deploy/restore.sh
