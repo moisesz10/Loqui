@@ -3,6 +3,7 @@
   import VoiceStatusBanner from '../voice/VoiceStatusBanner.svelte';
   import UserBar from './UserBar.svelte';
 
+  let isServerMenuOpen = $state(false);
 </script>
 
 <nav class="channel-sidebar" aria-label="Canais do Servidor">
@@ -78,20 +79,68 @@
       </div>
     </div>
   {:else}
-    <!-- Cabeçalho do Servidor -->
-    <header class="server-header">
-      <h2 class="server-title">{appState.activeServer?.name || 'Servidor'}</h2>
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
+    <!-- Cabeçalho do Servidor (com menu real de Convite & Canais) -->
+    <div class="server-header-wrap">
+      <button
+        type="button"
+        class="server-header"
+        onclick={() => (isServerMenuOpen = !isServerMenuOpen)}
+        aria-expanded={isServerMenuOpen}
       >
-        <polyline points="6 9 12 15 18 9" />
-      </svg>
-    </header>
+        <h2 class="server-title">{appState.activeServer?.name || 'Servidor'}</h2>
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          style="transform: rotate({isServerMenuOpen ? '180deg' : '0deg'}); transition: transform 0.15s;"
+        >
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      {#if isServerMenuOpen}
+        <div
+          class="server-menu-backdrop"
+          onclick={() => (isServerMenuOpen = false)}
+          role="presentation"
+        ></div>
+        <div class="server-header-menu" role="menu">
+          <button
+            type="button"
+            class="server-menu-item primary"
+            onclick={() => {
+              isServerMenuOpen = false;
+              appState.openInviteModal();
+            }}
+          >
+            <span>🔗 Convidar Amigos (Link)</span>
+          </button>
+          <button
+            type="button"
+            class="server-menu-item"
+            onclick={() => {
+              isServerMenuOpen = false;
+              appState.openCreateChannel('text');
+            }}
+          >
+            <span># Criar Canal de Texto</span>
+          </button>
+          <button
+            type="button"
+            class="server-menu-item"
+            onclick={() => {
+              isServerMenuOpen = false;
+              appState.openCreateChannel('voice');
+            }}
+          >
+            <span>🔊 Criar Sala de Voz</span>
+          </button>
+        </div>
+      {/if}
+    </div>
 
     <!-- Lista de Canais -->
     <div class="channels-content">
@@ -359,16 +408,76 @@
       border-color 0.2s ease;
   }
 
+  .server-header-wrap {
+    position: relative;
+  }
+
   .server-header {
+    width: 100%;
     height: 56px;
     padding: 0 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     background: var(--bg-sidebar-channels, #0d0a21);
+    border: none;
     border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.05));
     color: var(--text-primary, #f3f4f6);
     cursor: pointer;
+    text-align: left;
+  }
+
+  .server-header:hover {
+    background: rgba(172, 145, 255, 0.08);
+  }
+
+  .server-menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+  }
+
+  .server-header-menu {
+    position: absolute;
+    top: 58px;
+    left: 10px;
+    right: 10px;
+    background: #120d2b;
+    border: 1px solid rgba(172, 145, 255, 0.25);
+    border-radius: 12px;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+    z-index: 100;
+  }
+
+  .server-menu-item {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: #ededed;
+    font-size: 0.84rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .server-menu-item:hover {
+    background: rgba(172, 145, 255, 0.14);
+  }
+
+  .server-menu-item.primary {
+    color: #c4b5fd;
+    font-weight: 600;
+  }
+
+  .server-menu-item.primary:hover {
+    background: rgba(104, 51, 255, 0.3);
+    color: #ffffff;
   }
 
   .server-title {
