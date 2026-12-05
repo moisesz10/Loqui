@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -124,6 +124,7 @@ class ChannelModel(Base):
 
 class MessageModel(Base):
     __tablename__ = "messages"
+    __table_args__ = (Index("ix_messages_channel_created", "channel_id", "created_at"),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
     channel_id: Mapped[str] = mapped_column(String(80), index=True, nullable=False)  # channel_id ou dm_<pair>

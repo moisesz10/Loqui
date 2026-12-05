@@ -71,6 +71,16 @@ def hash_opaque_token(raw_token: str) -> str:
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
 
+# --- WebRTC TURN Temporary Credentials (coturn REST API / HMAC-SHA1) ---
+def generate_turn_credentials(user_id: str, secret: str, ttl_seconds: int = 3600) -> dict[str, str | int]:
+    """Gera credenciais TURN temporárias (username=exp:user_id, credential=base64(HMAC-SHA1))."""
+    expires_at = int(time.time()) + max(60, int(ttl_seconds))
+    username = f"{expires_at}:{user_id}"
+    digest = hmac.new(secret.encode("utf-8"), username.encode("utf-8"), hashlib.sha1).digest()
+    credential = base64.b64encode(digest).decode("ascii")
+    return {"username": username, "credential": credential, "ttl": max(60, int(ttl_seconds))}
+
+
 # --- MFA TOTP (RFC 6238, SHA-1, 6 dígitos, passo 30s) ---
 def generate_totp_secret() -> str:
     return base64.b32encode(secrets.token_bytes(20)).decode("ascii").rstrip("=")
@@ -109,7 +119,7 @@ def build_totp_uri(username: str, secret: str, issuer: str = "Loqui") -> str:
     return f"otpauth://totp/{label}?secret={secret}&issuer={quote(issuer)}&algorithm=SHA1&digits=6&period=30"
 
 
-# --- JWT Access & Refresh Tokens ---
+# --- JWT Access & Refresh Tokens (com iss, aud, ver, type e jti obrigatórios) ---
 def _create_token(
     user_id: str,
     username: str,
@@ -124,6 +134,8 @@ def _create_token(
         "username": username,
         "ver": int(token_version),
         "type": token_type,
+        "iss": settings.JWT_ISSUER,
+        "aud": settings.JWT_AUDIENCE,
         "iat": now,
         "exp": now + expires_delta,
         "jti": jti or uuid4().hex,
@@ -168,7 +180,9 @@ def decode_access_token(token: str, expected_type: TokenType = "access") -> dict
         token,
         settings.SECRET_KEY,
         algorithms=[settings.ALGORITHM],
-        options={"require": ["sub", "exp", "ver", "type", "jti"]},
+        issuer=settings.JWT_ISSUER,
+        audience=settings.JWT_AUDIENCE,
+        options={"require": ["sub", "exp", "ver", "type", "jti", "iss", "aud"]},
     )
     if payload.get("type") != expected_type:
         raise jwt.InvalidTokenError("Tipo de token inválido.")

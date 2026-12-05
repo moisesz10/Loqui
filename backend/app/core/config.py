@@ -1,68 +1,132 @@
-import os
 import secrets
+from typing import Literal
 
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_IS_PROD = os.getenv("ENV", "dev") == "prod"
 _EPHEMERAL_DEV_SECRET = secrets.token_urlsafe(48)
+
+_PROD_DEFAULT_CORS = [
+    "https://loqui.app",
+    "https://www.loqui.app",
+    "tauri://localhost",
+    "https://tauri.localhost",
+]
+_DEV_DEFAULT_CORS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:1420",
+    "tauri://localhost",
+    "https://tauri.localhost",
+]
+_PROD_DEFAULT_HOSTS = ["api.loqui.app", "loqui.app", "www.loqui.app"]
 
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Loqui API"
     API_V1_STR: str = "/api/v1"
-    ENV: str = os.getenv("ENV", "dev")
+    ENV: Literal["dev", "test", "prod"] = "dev"
+    DEBUG: bool | None = None
 
-    # Em dev/test gera segredo efêmero aleatório por processo; em prod exige SECRET_KEY via ambiente
-    SECRET_KEY: str = os.getenv("SECRET_KEY") or ("" if _IS_PROD else _EPHEMERAL_DEV_SECRET)
+    # Segredo JWT: efêmero em dev/test; obrigatório e forte (>= 32 chars) em prod
+    SECRET_KEY: str = ""
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60  # 1 hora (curta duração + refresh)
+    JWT_ISSUER: str = "loqui-api"
+    JWT_AUDIENCE: str = "loqui-client"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
-    COOKIE_SECURE: bool = _IS_PROD
-    COOKIE_SAMESITE: str = "lax"
+    COOKIE_SECURE: bool | None = None
+    COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
     PASSWORD_RESET_EXPIRE_MINUTES: int = 15
     MAX_FAILED_LOGIN_ATTEMPTS: int = 5
     ACCOUNT_LOCKOUT_MINUTES: int = 15
-    RATE_LIMIT_ENABLED: bool = os.getenv("ENV", "dev") != "test"
 
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./loqui.db")
-    # Em produção, rode migrações com um usuário migrador separado e mantenha o usuário da app sem DDL
-    DB_AUTO_CREATE: bool = not _IS_PROD
-    ALLOWED_HOSTS: list[str] = (
-        ["api.loqui.app", "loqui.app", "www.loqui.app"] if _IS_PROD else ["*"]
-    )
-    CORS_ORIGINS: list[str] = (
-        [
-            "https://loqui.app",
-            "https://www.loqui.app",
-            "tauri://localhost",
-            "https://tauri.localhost",
-        ]
-        if _IS_PROD
-        else [
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:1420",
-            "tauri://localhost",
-            "https://tauri.localhost",
+    # Banco de dados e Redis
+    DATABASE_URL: str = "sqlite:///./loqui.db"
+    DB_AUTO_CREATE: bool | None = None
+    REDIS_URL: str | None = None
+    RATE_LIMIT_ENABLED: bool | None = None
+    RATE_LIMIT_FAIL_CLOSED: bool = False
+
+    # Rede e segurança HTTP
+    ALLOWED_HOSTS: list[str] | None = None
+    CORS_ORIGINS: list[str] | None = None
+    TRUSTED_PROXIES: list[str] = Field(
+        default_factory=lambda: [
+            "127.0.0.1",
+            "::1",
+            "10.0.0.0/8",
+            "172.16.0.0/12",
+            "192.168.0.0/16",
+            "100.64.0.0/10",
         ]
     )
-    TRUSTED_PROXIES: list[str] = [
-        "127.0.0.1",
-        "::1",
-        "10.0.0.0/8",
-        "172.16.0.0/12",
-        "192.168.0.0/16",
-        "100.64.0.0/10",
-    ]
+
+    # Limites de API e WebSocket
     MAX_UPLOAD_BYTES: int = 10 * 1024 * 1024  # 10 MB
     AUTH_RATE_LIMIT_MAX: int = 10
     AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 60
     UPLOAD_RATE_LIMIT_MAX: int = 30
     INVITE_RATE_LIMIT_MAX: int = 20
     API_WRITE_RATE_LIMIT_MAX: int = 60
+    WS_MAX_MESSAGE_BYTES: int = 16 * 1024  # 16 KB
+    WS_RATE_LIMIT_MAX: int = 60
+    WS_SESSION_REVALIDATE_SECONDS: int = 60
+
+    # WebRTC STUN/TURN (credenciais efêmeras geradas no servidor via HMAC-SHA1)
+    STUN_URLS: list[str] = Field(
+        default_factory=lambda: [
+            "stun:stun.l.google.com:19302",
+            "stun:stun1.l.google.com:19302",
+        ]
+    )
+    TURN_URLS: list[str] = Field(default_factory=list)
+    TURN_SECRET: str = ""
+    TURN_TTL_SECONDS: int = 3600
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @model_validator(mode="after")
+    def finalize_and_validate_environment(self) -> "Settings":
+        is_prod = self.ENV == "prod"
+
+        if self.DEBUG is None:
+            self.DEBUG = not is_prod
+        if self.COOKIE_SECURE is None:
+            self.COOKIE_SECURE = is_prod
+        if self.DB_AUTO_CREATE is None:
+            self.DB_AUTO_CREATE = not is_prod
+        if self.RATE_LIMIT_ENABLED is None:
+            self.RATE_LIMIT_ENABLED = self.ENV != "test"
+        if self.ALLOWED_HOSTS is None:
+            self.ALLOWED_HOSTS = list(_PROD_DEFAULT_HOSTS) if is_prod else ["*"]
+        if self.CORS_ORIGINS is None:
+            self.CORS_ORIGINS = list(_PROD_DEFAULT_CORS) if is_prod else list(_DEV_DEFAULT_CORS)
+
+        if not self.SECRET_KEY and not is_prod:
+            self.SECRET_KEY = _EPHEMERAL_DEV_SECRET
+
+        if is_prod:
+            if (
+                not self.SECRET_KEY
+                or len(self.SECRET_KEY) < 32
+                or "troque" in self.SECRET_KEY.lower()
+                or "change-in-production" in self.SECRET_KEY.lower()
+            ):
+                raise RuntimeError(
+                    "Em produção, defina uma SECRET_KEY segura (>= 32 caracteres) via variável de ambiente."
+                )
+            if self.DEBUG:
+                raise RuntimeError("Em produção, DEBUG não pode estar habilitado.")
+            if "*" in self.ALLOWED_HOSTS:
+                raise RuntimeError("Em produção, ALLOWED_HOSTS não pode conter wildcard '*'.")
+            if any(o.startswith(("http://localhost", "http://127.0.0.1")) or o == "*" for o in self.CORS_ORIGINS):
+                raise RuntimeError("Em produção, CORS_ORIGINS não pode conter localhost ou wildcard '*'.")
+            if self.COOKIE_SAMESITE == "none" and not self.COOKIE_SECURE:
+                raise RuntimeError("Cookies com SameSite=none exigem COOKIE_SECURE=true.")
+
+        return self
 
     @property
     def is_prod(self) -> bool:
@@ -70,11 +134,3 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
-
-if settings.is_prod and (
-    not settings.SECRET_KEY
-    or len(settings.SECRET_KEY) < 32
-    or "troque" in settings.SECRET_KEY.lower()
-    or "change-in-production" in settings.SECRET_KEY.lower()
-):
-    raise RuntimeError("Em produção, defina uma SECRET_KEY segura (>= 32 caracteres) via variável de ambiente.")

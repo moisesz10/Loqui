@@ -1,14 +1,13 @@
 import asyncio
 import hmac
 import ipaddress
+import json
 import logging
 import os
 import re
 import secrets
-import threading
 import time
 import uuid
-from collections import defaultdict, deque
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -39,10 +38,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import inspect, text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine, get_db
+from app.core.rate_limit import rate_limiter
 from app.core.security import (
     build_totp_uri,
     create_access_token,
@@ -50,6 +50,7 @@ from app.core.security import (
     decode_access_token,
     dummy_verify_password,
     generate_totp_secret,
+    generate_turn_credentials,
     hash_opaque_token,
     hash_password,
     needs_rehash,
@@ -230,9 +231,8 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 bearer = HTTPBearer(auto_error=False)
 
-# Rate limiter em memória com proteção contra spoofing de proxy
-_rate_hits: dict[str, deque[float]] = defaultdict(deque)
-_rate_lock = threading.Lock()
+# Alias retrocompatível para limpeza em testes; implementação distribuída em app/core/rate_limit.py
+_rate_hits = rate_limiter._hits
 
 
 def _is_trusted_proxy(host: str) -> bool:
@@ -288,19 +288,7 @@ def get_client_ip(request: Request) -> str:
 
 
 def _check_rate_limit(key: str, max_attempts: int, window_seconds: int) -> None:
-    if not settings.RATE_LIMIT_ENABLED:
-        return
-    now = time.monotonic()
-    with _rate_lock:
-        hits = _rate_hits[key]
-        while hits and now - hits[0] > window_seconds:
-            hits.popleft()
-        if len(hits) >= max_attempts:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Muitas tentativas. Aguarde um minuto e tente novamente.",
-            )
-        hits.append(now)
+    rate_limiter.check(key, max_attempts, window_seconds)
 
 
 def _check_auth_rate_limit(request: Request, scope: str, account_key: str | None = None) -> None:
@@ -683,10 +671,48 @@ class TopicReplyRequest(SafeBaseModel):
     content: str = Field(min_length=1, max_length=4000)
 
 
-# --- Health ---
+# --- Health & Readiness ---
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "loqui-api"}
+    return {"status": "ok", "service": "loqui-api", "env": settings.ENV}
+
+
+@app.get("/ready")
+def readiness(db: Session = Depends(get_db)):
+    """Readiness probe: verifica conectividade real com o banco (e Redis, se configurado)."""
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception:
+        return JSONResponse(status_code=503, content={"status": "unavailable", "database": "error"})
+    redis_status = rate_limiter.ping_redis()
+    if redis_status is False and settings.RATE_LIMIT_FAIL_CLOSED:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "unavailable", "database": "ok", "redis": "error"},
+        )
+    return {
+        "status": "ready",
+        "database": "ok",
+        "redis": "disabled" if redis_status is None else ("ok" if redis_status else "degraded"),
+        "realtime": hub.get_stats(),
+    }
+
+
+@app.get(f"{settings.API_V1_STR}/voice/ice-servers")
+def get_voice_ice_servers(current_user: UserModel = Depends(get_current_user)):
+    """Retorna servidores STUN e credenciais TURN efêmeras (HMAC-SHA1) sem expor segredos permanentes."""
+    ice_servers: list[dict] = [{"urls": url} for url in settings.STUN_URLS]
+    if settings.TURN_URLS and settings.TURN_SECRET:
+        creds = generate_turn_credentials(current_user.id, settings.TURN_SECRET, settings.TURN_TTL_SECONDS)
+        ice_servers.append(
+            {
+                "urls": settings.TURN_URLS,
+                "username": creds["username"],
+                "credential": creds["credential"],
+            }
+        )
+        return {"iceServers": ice_servers, "turnConfigured": True, "ttl": creds["ttl"]}
+    return {"iceServers": ice_servers, "turnConfigured": False, "ttl": 0}
 
 
 # --- Auth ---
@@ -782,7 +808,7 @@ def login(req: LoginRequest, request: Request, response: Response, db: Session =
 
 
 @app.post(f"{settings.API_V1_STR}/auth/refresh")
-def refresh_session(request: Request, response: Response, db: Session = Depends(get_db)):
+async def refresh_session(request: Request, response: Response, db: Session = Depends(get_db)):
     _check_auth_rate_limit(request, "refresh")
     refresh_token = request.cookies.get(REFRESH_COOKIE_NAME)
     if not refresh_token:
@@ -813,6 +839,7 @@ def refresh_session(request: Request, response: Response, db: Session = Depends(
     if session_row.revoked:
         _revoke_all_user_sessions(db, user)
         db.commit()
+        await hub.disconnect_user(user.id, code=4401, reason="Refresh token reuse detected")
         _clear_auth_cookies(response)
         raise HTTPException(status_code=401, detail="Reutilização de token detectada. Faça login novamente.")
 
@@ -832,14 +859,15 @@ def refresh_session(request: Request, response: Response, db: Session = Depends(
 
 
 @app.post(f"{settings.API_V1_STR}/auth/logout")
-def logout(
+async def logout(
     response: Response,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Revoga todas as sessões ativas do usuário incrementando token_version, revogando refresh tokens e limpando cookies."""
+    """Revoga todas as sessões ativas (HTTP, Refresh e WebSockets abertos) e limpa cookies."""
     _revoke_all_user_sessions(db, current_user)
     db.commit()
+    await hub.disconnect_user(current_user.id, code=4401, reason="Logged out")
     _clear_auth_cookies(response)
     return {"loggedOut": True}
 
@@ -879,7 +907,7 @@ def request_password_reset(
 
 
 @app.post(f"{settings.API_V1_STR}/auth/password-reset/confirm")
-def confirm_password_reset(
+async def confirm_password_reset(
     req: PasswordResetConfirmSchema,
     request: Request,
     db: Session = Depends(get_db),
@@ -907,11 +935,12 @@ def confirm_password_reset(
     user.locked_until = None
     _revoke_all_user_sessions(db, user)
     db.commit()
+    await hub.disconnect_user(user.id, code=4401, reason="Password reset")
     return {"passwordReset": True}
 
 
 @app.post(f"{settings.API_V1_STR}/auth/password/change")
-def change_password(
+async def change_password(
     req: PasswordChangeSchema,
     request: Request,
     response: Response,
@@ -925,6 +954,7 @@ def change_password(
     current_user.password_hash = hash_password(req.newPassword)
     _revoke_all_user_sessions(db, current_user)
     token, _, _ = _set_auth_cookies(response, current_user, db)
+    await hub.disconnect_user(current_user.id, code=4401, reason="Password changed")
     return {"passwordChanged": True, "accessToken": token}
 
 
@@ -1013,9 +1043,19 @@ def update_profile(
 # --- Servers, Channels & Real Invites ---
 @app.get(f"{settings.API_V1_STR}/servers")
 def list_servers(current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
-    memberships = db.query(ServerMemberModel).filter(ServerMemberModel.user_id == current_user.id).all()
-    server_ids = [m.server_id for m in memberships]
-    servers = db.query(ServerModel).filter(ServerModel.id.in_(server_ids)).all() if server_ids else []
+    memberships = db.query(ServerMemberModel.server_id).filter(ServerMemberModel.user_id == current_user.id).all()
+    server_ids = [m[0] for m in memberships]
+    servers = (
+        db.query(ServerModel)
+        .options(
+            selectinload(ServerModel.channels),
+            selectinload(ServerModel.members).joinedload(ServerMemberModel.user),
+        )
+        .filter(ServerModel.id.in_(server_ids))
+        .all()
+        if server_ids
+        else []
+    )
     return [_serialize_server(s) for s in servers]
 
 
@@ -1241,6 +1281,7 @@ def list_messages(
     _ensure_channel_access(db, channel_id, current_user.id)
     msgs = (
         db.query(MessageModel)
+        .options(joinedload(MessageModel.author))
         .filter(MessageModel.channel_id == channel_id)
         .order_by(MessageModel.created_at.desc())
         .limit(limit)
@@ -1325,7 +1366,12 @@ async def delete_message(
 # --- Friends ---
 @app.get(f"{settings.API_V1_STR}/friends")
 def list_friends(current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
-    rows = db.query(FriendshipModel).filter(FriendshipModel.user_id == current_user.id).all()
+    rows = (
+        db.query(FriendshipModel)
+        .options(joinedload(FriendshipModel.friend))
+        .filter(FriendshipModel.user_id == current_user.id)
+        .all()
+    )
     return [
         {
             "id": r.friend.id,
@@ -1394,6 +1440,11 @@ def list_topics(
 ):
     topics = (
         db.query(CommunityTopicModel)
+        .options(
+            joinedload(CommunityTopicModel.author),
+            selectinload(CommunityTopicModel.upvotes),
+            selectinload(CommunityTopicModel.replies).joinedload(TopicReplyModel.author),
+        )
         .order_by(CommunityTopicModel.pinned.desc(), CommunityTopicModel.created_at.desc())
         .offset(skip)
         .limit(limit)
@@ -1536,12 +1587,27 @@ async def delete_topic(
     return {"deleted": True}
 
 
+def _is_ws_session_valid(user_id: str, token_version: int, token_exp: float | int) -> bool:
+    if time.time() >= float(token_exp):
+        return False
+    db = SessionLocal()
+    try:
+        user = db.query(UserModel).filter(UserModel.id == user_id).first()
+        return bool(user and (user.token_version or 0) == token_version)
+    finally:
+        db.close()
+
+
 # --- WebSocket Realtime + WebRTC Signaling (Autenticação no primeiro frame JSON, sem token na URL) ---
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):
     await ws.accept()
     try:
-        auth_msg = await asyncio.wait_for(ws.receive_json(), timeout=5.0)
+        raw_auth = await asyncio.wait_for(ws.receive_text(), timeout=5.0)
+        if len(raw_auth.encode("utf-8")) > settings.WS_MAX_MESSAGE_BYTES:
+            await ws.close(code=1009, reason="Payload too large")
+            return
+        auth_msg = json.loads(raw_auth)
     except Exception:
         await ws.close(code=4401)
         return
@@ -1552,34 +1618,60 @@ async def websocket_endpoint(ws: WebSocket):
         return
 
     try:
-        payload = decode_access_token(token)
+        payload = decode_access_token(token, expected_type="access")
         user_id = payload["sub"]
-    except jwt.PyJWTError:
+        token_ver = int(payload.get("ver", 0))
+        token_exp = float(payload["exp"])
+    except (jwt.PyJWTError, KeyError, ValueError, TypeError):
         await ws.close(code=4401)
         return
 
-    db = SessionLocal()
-    try:
-        user = db.query(UserModel).filter(UserModel.id == user_id).first()
-        if not user or payload.get("ver") != (user.token_version or 0):
-            await ws.close(code=4401)
-            return
-    finally:
-        db.close()
+    if not _is_ws_session_valid(user_id, token_ver, token_exp):
+        await ws.close(code=4401)
+        return
 
     # Registra socket autenticado no hub
     hub.user_sockets.setdefault(user_id, set()).add(ws)
     await ws.send_json({"type": "auth:ok", "userId": user_id})
     await hub.broadcast({"type": "presence:update", "userId": user_id, "status": "online"})
 
+    last_revalidated = time.monotonic()
     try:
         while True:
-            data = await ws.receive_json()
+            raw_text = await ws.receive_text()
+            if len(raw_text.encode("utf-8")) > settings.WS_MAX_MESSAGE_BYTES:
+                await ws.close(code=1009, reason="Message exceeds maximum size")
+                break
+
+            # Revalidação periódica de sessão (expiração e revogação entre réplicas)
+            now_mono = time.monotonic()
+            if now_mono - last_revalidated >= settings.WS_SESSION_REVALIDATE_SECONDS or time.time() >= token_exp:
+                if not _is_ws_session_valid(user_id, token_ver, token_exp):
+                    await ws.close(code=4401, reason="Session expired or revoked")
+                    break
+                last_revalidated = now_mono
+
+            try:
+                rate_limiter.check(
+                    f"ws:{user_id}", settings.WS_RATE_LIMIT_MAX, settings.AUTH_RATE_LIMIT_WINDOW_SECONDS
+                )
+            except HTTPException:
+                await ws.send_json({"type": "error", "detail": "Limite de mensagens WebSocket excedido."})
+                continue
+
+            try:
+                data = json.loads(raw_text)
+            except ValueError:
+                continue
             if not isinstance(data, dict):
                 continue
-            msg_type = str(data.get("type", ""))
-            channel_id = data.get("channelId")
 
+            msg_type = str(data.get("type", ""))
+            if msg_type == "ping":
+                await ws.send_json({"type": "pong"})
+                continue
+
+            channel_id = data.get("channelId")
             if msg_type.startswith("voice:") and isinstance(channel_id, str):
                 db_check = SessionLocal()
                 try:
@@ -1604,9 +1696,11 @@ async def websocket_endpoint(ws: WebSocket):
                         "type": "typing",
                         "channelId": channel_id,
                         "userId": user_id,
-                        "displayName": data.get("displayName", ""),
+                        "displayName": str(data.get("displayName", ""))[:100],
                     },
                     exclude_user=user_id,
                 )
     except WebSocketDisconnect:
+        pass
+    finally:
         await hub.disconnect(user_id, ws)
