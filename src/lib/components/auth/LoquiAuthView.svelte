@@ -193,17 +193,20 @@
 </script>
 
 <div class="loqui-auth-screen">
-  <!-- Ambient Background Orbs (Orchid Indigo & Lavender) -->
-  <div class="ambient-orchid-orb orb-1"></div>
-  <div class="ambient-orchid-orb orb-2"></div>
+  <!-- Ambient Background Orbs isolados em camada fixa (elimina overflow horizontal/vertical) -->
+  <div class="auth-ambient-backdrop" aria-hidden="true">
+    <div class="ambient-orchid-orb orb-1"></div>
+    <div class="ambient-orchid-orb orb-2"></div>
+    <div class="ambient-orchid-orb orb-3"></div>
+  </div>
 
   <div class="auth-studio-shell border_component">
-    <!-- COLUNA ESQUERDA: ORCHID IDENTITY SHOWCASE (CLEAN) -->
+    <!-- COLUNA ESQUERDA: ORCHID IDENTITY SHOWCASE -->
     <aside class="auth-brand-showcase">
       <div class="showcase-top">
         <div class="brand-badge-row">
           <div class="logo-squircle border_component">
-            <LoquiLogo size={48} color="#ffffff" glow={true} />
+            <LoquiLogo size={46} color="#ffffff" glow={true} />
           </div>
           <span class="brand-title">LOQUI</span>
         </div>
@@ -211,61 +214,95 @@
         <h2 class="showcase-headline">
           Comunicação <span class="text-color-lime">instantânea</span>, leve e sem distrações.
         </h2>
+
+        <p class="showcase-subcopy">
+          Voz de baixa latência, servidores organizados e privacidade em primeiro lugar no desktop e na web.
+        </p>
+
+        <ul class="showcase-highlights" aria-label="Destaques do Loqui">
+          <li><span class="highlight-dot" aria-hidden="true"></span>Áudio Opus 48 kHz em tempo real</li>
+          <li><span class="highlight-dot" aria-hidden="true"></span>Proteção de conta com 2FA (TOTP)</li>
+          <li><span class="highlight-dot" aria-hidden="true"></span>Ultra-leve para sessões de jogo</li>
+        </ul>
       </div>
     </aside>
 
-    <!-- COLUNA DIREITA: FORMULÁRIO DE LOGIN & CRIAÇÃO DE CONTA (.hbspt-form style) -->
+    <!-- COLUNA DIREITA: FORMULÁRIO DE AUTENTICAÇÃO -->
     <main class="auth-form-panel">
+      <!-- Marca compacta exibida exclusivamente no mobile/tablet -->
+      <div class="mobile-brand-header">
+        <div class="logo-squircle-sm border_component">
+          <LoquiLogo size={26} color="#ffffff" glow={true} />
+        </div>
+        <span class="mobile-brand-title">LOQUI</span>
+      </div>
+
       <div class="form-panel-header">
         <h1 class="panel-main-title">
-          {mode === 'login' ? 'Entrar na sua conta' : 'Criar nova conta'}
+          {#if mode === 'login'}
+            Entrar na sua conta
+          {:else if mode === 'register'}
+            Criar nova conta
+          {:else if mode === 'forgot'}
+            Recuperar acesso
+          {:else}
+            Definir nova senha
+          {/if}
         </h1>
         <p class="panel-subtitle">
-          {mode === 'login'
-            ? 'Acesse o Loqui com seu usuário ou e-mail.'
-            : 'Configure sua conta no Loqui em segundos.'}
+          {#if mode === 'login'}
+            Acesse o Loqui com seu usuário ou e-mail.
+          {:else if mode === 'register'}
+            Configure sua conta no Loqui em segundos.
+          {:else if mode === 'forgot'}
+            Enviaremos instruções de recuperação para o seu e-mail cadastrado.
+          {:else}
+            Informe o token recebido e escolha uma senha forte.
+          {/if}
         </p>
       </div>
 
-      <!-- Abas Entrar / Criar Conta -->
-      <div class="auth-mode-switcher border_component" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'login'}
-          class="switcher-btn"
-          class:active={mode === 'login'}
-          onclick={() => {
-            mode = 'login';
-            resetAllFields();
-          }}
-        >
-          Fazer Login
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'register'}
-          class="switcher-btn"
-          class:active={mode === 'register'}
-          onclick={() => {
-            mode = 'register';
-            resetAllFields();
-          }}
-        >
-          Criar Conta
-        </button>
-      </div>
+      {#if mode === 'login' || mode === 'register'}
+        <!-- Abas Entrar / Criar Conta -->
+        <div class="auth-mode-switcher border_component" role="tablist" aria-label="Modo de autenticação">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'login'}
+            class="switcher-btn"
+            class:active={mode === 'login'}
+            onclick={() => {
+              mode = 'login';
+              resetAllFields();
+            }}
+          >
+            Fazer Login
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'register'}
+            class="switcher-btn"
+            class:active={mode === 'register'}
+            onclick={() => {
+              mode = 'register';
+              resetAllFields();
+            }}
+          >
+            Criar Conta
+          </button>
+        </div>
+      {/if}
 
       {#if errorMessage}
-        <div class="auth-alert error">
-          <span>⚠️ {errorMessage}</span>
+        <div class="auth-alert error" role="alert" aria-live="assertive">
+          <span>{errorMessage}</span>
         </div>
       {/if}
 
       {#if successMessage}
-        <div class="auth-alert success">
-          <span>✓ {successMessage}</span>
+        <div class="auth-alert success" role="status" aria-live="polite">
+          <span>{successMessage}</span>
         </div>
       {/if}
 
@@ -516,9 +553,14 @@
             </div>
           </div>
 
-          <button type="submit" class="orchid-submit-btn border_component">
-            <span>Criar Minha Conta</span>
-            <span class="btn-icon">→</span>
+          <button type="submit" class="orchid-submit-btn border_component" disabled={isSubmitting}>
+            {#if isSubmitting}
+              <span class="loqui-spinner" aria-hidden="true"></span>
+              <span>Criando conta...</span>
+            {:else}
+              <span>Criar Minha Conta</span>
+              <span class="btn-icon" aria-hidden="true">→</span>
+            {/if}
           </button>
         </form>
       {/if}
@@ -530,41 +572,62 @@
   .loqui-auth-screen {
     position: fixed;
     inset: 0;
-    background-color: #080023;
-    color: #ededed;
+    background-color: var(--loqui-bg-void, #080023);
+    background-image:
+      radial-gradient(60% 50% at 15% 15%, rgba(108, 70, 232, 0.2) 0%, rgba(8, 0, 35, 0) 100%),
+      radial-gradient(50% 45% at 88% 85%, rgba(172, 145, 255, 0.14) 0%, rgba(8, 0, 35, 0) 100%);
+    color: var(--loqui-text-primary, #f1f0f7);
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 24px;
     z-index: 9999;
+    overflow-x: clip;
     overflow-y: auto;
   }
 
-  /* Ambient Orbs inspirados nos gradientes do Orchid Security */
+  /* Camada fixa isolada para iluminação ambiente — impede overflow horizontal/vertical */
+  .auth-ambient-backdrop {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+
   .ambient-orchid-orb {
     position: absolute;
     border-radius: 50%;
-    filter: blur(120px);
+    filter: blur(110px);
     pointer-events: none;
   }
 
   .orb-1 {
-    width: 560px;
-    height: 560px;
-    background: radial-gradient(circle, rgba(94, 48, 255, 0.28) 0%, rgba(8, 0, 35, 0) 70%);
-    top: -140px;
-    left: -100px;
+    width: 520px;
+    height: 520px;
+    background: radial-gradient(circle, rgba(108, 70, 232, 0.26) 0%, rgba(8, 0, 35, 0) 70%);
+    top: -160px;
+    left: -120px;
   }
 
   .orb-2 {
-    width: 500px;
-    height: 500px;
-    background: radial-gradient(circle, rgba(172, 145, 255, 0.2) 0%, rgba(8, 0, 35, 0) 70%);
-    bottom: -140px;
-    right: -100px;
+    width: 480px;
+    height: 480px;
+    background: radial-gradient(circle, rgba(172, 145, 255, 0.18) 0%, rgba(8, 0, 35, 0) 70%);
+    bottom: -160px;
+    right: -120px;
   }
 
-  /* Assinatura .border_component do Orchid Security (Hollow Gradient Mask Border) */
+  .orb-3 {
+    width: 340px;
+    height: 340px;
+    background: radial-gradient(circle, rgba(139, 40, 224, 0.12) 0%, rgba(8, 0, 35, 0) 70%);
+    top: 42%;
+    left: 48%;
+    transform: translate(-50%, -50%);
+  }
+
+  /* Borda gradiente refinada (Orchid Signature) */
   .border_component {
     position: relative;
   }
@@ -574,12 +637,13 @@
     position: absolute;
     pointer-events: none;
     inset: 0;
-    padding: 1.5px;
+    padding: 1px;
     border-radius: inherit;
     background: linear-gradient(
-      to bottom,
-      rgba(172, 145, 255, 0.14) 0%,
-      rgba(172, 145, 255, 0.28) 100%
+      160deg,
+      rgba(172, 145, 255, 0.26) 0%,
+      rgba(172, 145, 255, 0.08) 50%,
+      rgba(172, 145, 255, 0.22) 100%
     );
     -webkit-mask:
       linear-gradient(#fff 0 0) content-box,
@@ -595,24 +659,26 @@
     position: relative;
     z-index: 2;
     width: 100%;
-    max-width: 900px;
-    min-height: 500px;
-    background-color: #080023;
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.01) 0%, rgba(255, 255, 255, 0.04) 100%);
-    border-radius: 1.5rem;
+    max-width: 960px;
+    min-height: 540px;
+    background-color: rgba(11, 5, 41, 0.94);
+    background-image: var(--loqui-grad-card);
+    backdrop-filter: blur(16px);
+    border-radius: var(--loqui-radius-xl, 24px);
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1.02fr 1fr;
     overflow: hidden;
-    box-shadow:
-      0 32px 90px rgba(0, 0, 0, 0.85),
-      0 0 60px rgba(94, 48, 255, 0.14);
+    box-shadow: var(--loqui-shadow-card);
+    animation: loquiFadeUp 280ms var(--loqui-ease, ease-out);
   }
 
-  /* COLUNA ESQUERDA: ORCHID SHOWCASE (CLEAN) */
+  /* COLUNA ESQUERDA: ORCHID SHOWCASE */
   .auth-brand-showcase {
-    background: linear-gradient(165deg, rgba(36, 17, 61, 0.55) 0%, rgba(8, 0, 35, 0.92) 100%);
-    border-right: 1px solid rgba(172, 145, 255, 0.14);
-    padding: 48px 42px;
+    background:
+      radial-gradient(90% 80% at 15% 15%, rgba(108, 70, 232, 0.24) 0%, rgba(11, 5, 41, 0) 72%),
+      linear-gradient(165deg, rgba(36, 17, 68, 0.62) 0%, rgba(8, 0, 35, 0.95) 100%);
+    border-right: 1px solid var(--loqui-border-subtle, rgba(172, 145, 255, 0.14));
+    padding: 48px 44px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -621,49 +687,111 @@
   .brand-badge-row {
     display: flex;
     align-items: center;
-    gap: 18px;
-    margin-bottom: 32px;
+    gap: 16px;
+    margin-bottom: 28px;
   }
 
   .logo-squircle {
-    width: 68px;
-    height: 68px;
-    border-radius: 18px;
-    background: linear-gradient(135deg, #683de8 0%, #8b28e0 48%, #4752e8 100%);
+    width: 64px;
+    height: 64px;
+    border-radius: 17px;
+    background: var(--loqui-grad-brand, linear-gradient(135deg, #6b3ef0 0%, #8f2be6 52%, #4a54ef 100%));
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 0 28px rgba(139, 40, 224, 0.45);
+    box-shadow: 0 10px 28px rgba(124, 58, 237, 0.42);
+    flex-shrink: 0;
   }
 
   .brand-title {
-    font-size: 2.05rem;
+    font-size: 1.95rem;
     font-weight: 900;
     letter-spacing: 0.16em;
-    color: #ededed;
+    color: var(--loqui-text-primary, #f1f0f7);
   }
 
   .showcase-headline {
-    font-size: 2rem;
+    font-size: 1.95rem;
     font-weight: 800;
-    line-height: 1.24;
-    color: #ededed;
-    margin: 0;
+    line-height: 1.22;
+    color: var(--loqui-text-primary, #f1f0f7);
+    margin: 0 0 16px;
     letter-spacing: -0.025em;
   }
 
-  .text-color-lime {
-    color: #ddff6f;
+  .showcase-subcopy {
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--loqui-text-secondary, #babcd8);
+    margin: 0 0 28px;
+    max-width: 36ch;
   }
 
-  /* COLUNA DIREITA: FORMULÁRIO (.hbspt-form style) */
+  .showcase-highlights {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .showcase-highlights li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #d6d3eb;
+  }
+
+  .highlight-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--loqui-lavender, #ac91ff);
+    box-shadow: 0 0 10px rgba(172, 145, 255, 0.7);
+    flex-shrink: 0;
+  }
+
+  .text-color-lime {
+    color: var(--loqui-lime, #ddff6f);
+  }
+
+  /* Marca mobile (oculta em desktop) */
+  .mobile-brand-header {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .logo-squircle-sm {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: var(--loqui-grad-brand);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(124, 58, 237, 0.38);
+  }
+
+  .mobile-brand-title {
+    font-size: 1.25rem;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: var(--loqui-text-primary);
+  }
+
+  /* COLUNA DIREITA: FORMULÁRIO */
   .auth-form-panel {
-    padding: 38px 40px;
+    padding: 40px 44px;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 20px;
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.04) 100%);
+    gap: 18px;
+    min-width: 0;
   }
 
   .form-panel-header {
@@ -675,22 +803,23 @@
   .panel-main-title {
     font-size: 1.5rem;
     font-weight: 800;
-    color: #ededed;
+    color: var(--loqui-text-primary, #f1f0f7);
     margin: 0;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
   }
 
   .panel-subtitle {
-    font-size: 0.82rem;
-    color: #9999a7;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--loqui-text-muted, #9391ad);
     margin: 0;
   }
 
   .auth-mode-switcher {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    background: rgba(13, 10, 33, 0.9);
-    border-radius: 31.25rem;
+    background: rgba(15, 10, 43, 0.92);
+    border-radius: var(--loqui-radius-pill, 9999px);
     padding: 4px;
     gap: 4px;
   }
@@ -698,48 +827,50 @@
   .switcher-btn {
     background: transparent;
     border: none;
-    color: #9999a7;
+    color: var(--loqui-text-muted, #9391ad);
     font-size: 0.82rem;
     font-weight: 700;
-    padding: 9px 14px;
-    border-radius: 31.25rem;
+    min-height: 38px;
+    padding: 8px 14px;
+    border-radius: var(--loqui-radius-pill, 9999px);
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
   }
 
   .switcher-btn:hover {
-    color: #ededed;
+    color: var(--loqui-text-primary);
   }
 
   .switcher-btn.active {
-    background-image: linear-gradient(#7655dd, #582cdf);
-    color: #ededed;
-    box-shadow: 0 4px 16px rgba(94, 48, 255, 0.35);
+    background-image: var(--loqui-grad-cta);
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(91, 46, 226, 0.36);
   }
 
   .auth-alert {
-    padding: 10px 14px;
-    border-radius: 0.65rem;
-    font-size: 0.78rem;
+    padding: 11px 14px;
+    border-radius: var(--loqui-radius-md, 12px);
+    font-size: 0.8rem;
     font-weight: 600;
+    line-height: 1.4;
   }
 
   .auth-alert.error {
-    background: rgba(255, 107, 111, 0.14);
-    border: 1px solid rgba(255, 107, 111, 0.4);
-    color: #ff6b6f;
+    background: var(--loqui-danger-bg);
+    border: 1px solid var(--loqui-danger-border);
+    color: var(--loqui-danger);
   }
 
   .auth-alert.success {
-    background: rgba(221, 255, 111, 0.12);
-    border: 1px solid rgba(221, 255, 111, 0.35);
-    color: #ddff6f;
+    background: var(--loqui-success-bg);
+    border: 1px solid var(--loqui-success-border);
+    color: var(--loqui-success);
   }
 
   .loqui-form {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 15px;
   }
 
   .field-grid-2 {
@@ -752,100 +883,125 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+    min-width: 0;
   }
 
   .field-label-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
   }
 
   .field-label {
     font-size: 0.7rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    color: #babcd8;
+    letter-spacing: 0.07em;
+    color: var(--loqui-text-secondary, #babcd8);
   }
 
   .toggle-pass-btn {
     background: transparent;
     border: none;
-    color: #ac91ff;
-    font-size: 0.72rem;
+    color: var(--loqui-lavender, #ac91ff);
+    font-size: 0.76rem;
     font-weight: 700;
     cursor: pointer;
-    padding: 0;
+    padding: 4px 2px;
+    white-space: nowrap;
+    transition: color 150ms ease;
   }
 
-  /* Assinatura .hs-input do Orchid Security */
+  .toggle-pass-btn:hover {
+    color: #d2c2ff;
+  }
+
   .field-input-box {
     display: flex;
     align-items: center;
-    background-color: rgba(237, 237, 237, 0.08);
-    border: 2px solid rgba(172, 145, 255, 0.14);
-    border-radius: 0.6rem;
-    padding: 0 12px;
-    transition: all 0.2s ease;
+    height: 46px;
+    background-color: var(--loqui-bg-input);
+    border: 1.5px solid var(--loqui-border-subtle);
+    border-radius: var(--loqui-radius-md, 12px);
+    padding: 0 13px;
+    transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .field-input-box:hover {
+    background-color: var(--loqui-bg-input-hover);
+    border-color: var(--loqui-border-medium);
   }
 
   .field-input-box:focus-within {
-    border-color: #ac91ff;
-    box-shadow: 0 0 0 3px rgba(172, 145, 255, 0.18);
+    border-color: var(--loqui-border-focus);
+    background-color: rgba(237, 237, 237, 0.085);
+    box-shadow: var(--loqui-shadow-focus);
   }
 
   .field-prefix {
-    color: #ac91ff;
-    font-size: 0.86rem;
+    color: var(--loqui-lavender, #ac91ff);
+    font-size: 0.88rem;
     font-weight: 700;
     margin-right: 6px;
+    user-select: none;
   }
 
   .field-input {
     width: 100%;
+    min-width: 0;
+    height: 100%;
     background: transparent;
     border: none;
-    color: #ededed;
+    color: var(--loqui-text-primary, #f1f0f7);
     font-size: 0.88rem;
-    padding: 11px 0;
     outline: none;
+  }
+
+  .field-input::placeholder {
+    color: rgba(186, 188, 216, 0.45);
   }
 
   .field-input:-webkit-autofill,
   .field-input:-webkit-autofill:hover,
   .field-input:-webkit-autofill:focus {
     -webkit-box-shadow: 0 0 0 1000px #120b2e inset !important;
-    -webkit-text-fill-color: #ededed !important;
-    caret-color: #ededed;
+    -webkit-text-fill-color: #f1f0f7 !important;
+    caret-color: #f1f0f7;
   }
 
   .login-meta-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin-top: 2px;
   }
 
   .checkbox-label {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.78rem;
-    color: #babcd8;
+    font-size: 0.8rem;
+    color: var(--loqui-text-secondary, #babcd8);
     cursor: pointer;
+    white-space: nowrap;
   }
 
   .orchid-checkbox {
-    accent-color: #643cde;
+    accent-color: var(--loqui-primary, #6c46e8);
     width: 16px;
     height: 16px;
+    cursor: pointer;
   }
 
-  /* Assinatura .hs-button / .new-button.purple do Orchid Security */
   .orchid-submit-btn {
-    background-image: linear-gradient(#7655dd, #582cdf);
-    color: #ededed;
+    background-image: var(--loqui-grad-cta);
+    color: #ffffff;
     border: none;
-    border-radius: 31.25rem;
-    padding: 14px 22px;
+    border-radius: var(--loqui-radius-pill, 9999px);
+    min-height: 48px;
+    padding: 12px 22px;
     font-size: 0.92rem;
     font-weight: 700;
     cursor: pointer;
@@ -853,24 +1009,72 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    margin-top: 6px;
-    transition: all 0.25s ease;
-    box-shadow: 0 8px 24px rgba(88, 44, 223, 0.4);
+    margin-top: 4px;
+    transition: transform 180ms var(--loqui-ease), box-shadow 180ms ease, filter 180ms ease;
+    box-shadow: var(--loqui-shadow-cta);
   }
 
-  .orchid-submit-btn:hover {
-    background-image: linear-gradient(#805fe6, #6136e7);
-    transform: translateY(-2px);
-    box-shadow: 0 12px 30px rgba(128, 95, 230, 0.55);
+  .orchid-submit-btn:hover:not(:disabled) {
+    background-image: var(--loqui-grad-cta-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--loqui-shadow-cta-hover);
   }
 
-  @media (max-width: 820px) {
+  .orchid-submit-btn:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  .orchid-submit-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 860px) {
     .auth-studio-shell {
       grid-template-columns: 1fr;
+      max-width: 480px;
+      min-height: auto;
     }
 
     .auth-brand-showcase {
       display: none;
+    }
+
+    .mobile-brand-header {
+      display: flex;
+    }
+
+    .auth-form-panel {
+      padding: 32px 28px;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .loqui-auth-screen {
+      padding: 14px;
+      align-items: flex-start;
+    }
+
+    .auth-studio-shell {
+      border-radius: 20px;
+      margin: auto 0;
+    }
+
+    .auth-form-panel {
+      padding: 24px 20px;
+      gap: 16px;
+    }
+
+    .panel-main-title {
+      font-size: 1.32rem;
+    }
+
+    .field-grid-2 {
+      grid-template-columns: 1fr;
+    }
+
+    .switcher-btn {
+      min-height: 42px;
     }
   }
 </style>

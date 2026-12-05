@@ -530,21 +530,21 @@
                 </div>
               {/if}
 
-              <div class="clean-form-stack">
+              <div class="clean-form-stack danger-zone-card">
                 <div class="field-group">
-                  <label class="field-label" for="lgpd-del-pwd">EXCLUSÃO DEFINITIVA DE CONTA (LGPD)</label>
+                  <label class="field-label danger-label" for="lgpd-del-pwd">ZONA DE PERIGO — EXCLUSÃO DEFINITIVA DE CONTA (LGPD)</label>
                   <div class="input-box">
                     <input
                       id="lgpd-del-pwd"
                       type="password"
-                      placeholder="Digite sua senha para confirmar exclusão"
+                      placeholder="Digite sua senha atual para confirmar exclusão"
                       class="clean-input"
                       bind:value={deleteAccountPassword}
                     />
                   </div>
                 </div>
                 <div class="row-actions-end">
-                  <button type="button" class="btn-primary-orchid" onclick={handleDeleteAccount} disabled={isSecurityBusy}>
+                  <button type="button" class="btn-danger-orchid" onclick={handleDeleteAccount} disabled={isSecurityBusy}>
                     Excluir Minha Conta
                   </button>
                 </div>
@@ -1669,5 +1669,39 @@
   .btn-primary-orchid:hover {
     transform: translateY(-1px);
     filter: brightness(1.06);
+  }
+  .danger-zone-card {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: var(--loqui-radius-md, 12px);
+    background: var(--loqui-danger-bg, rgba(255, 107, 114, 0.1));
+    border: 1px solid var(--loqui-danger-border, rgba(255, 107, 114, 0.34));
+  }
+
+  .danger-label {
+    color: var(--loqui-danger, #ff6b72);
+  }
+
+  .btn-danger-orchid {
+    background: rgba(255, 107, 114, 0.18);
+    color: #ff8b91;
+    border: 1px solid rgba(255, 107, 114, 0.45);
+    border-radius: var(--loqui-radius-pill, 9999px);
+    padding: 10px 18px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+
+  .btn-danger-orchid:hover:not(:disabled) {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #ffffff;
+  }
+
+  .btn-danger-orchid:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 </style>

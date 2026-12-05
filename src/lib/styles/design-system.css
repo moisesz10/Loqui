@@ -1,0 +1,132 @@
+/* ==========================================================================
+   LOQUI DESIGN SYSTEM — Centralized Tokens, Accessibility & Micro-interactions
+   Preserves Loqui's Orchid Indigo identity (#080023 void, #6c46e8 primary,
+   #ac91ff lavender, #ddff6f lime accent) across all web & desktop screens.
+   ========================================================================== */
+
+:root {
+  /* Core Palette */
+  --loqui-bg-void: #080023;
+  --loqui-bg-deep: #0b0529;
+  --loqui-bg-surface: #0f0a2b;
+  --loqui-bg-elevated: #16103a;
+  --loqui-bg-input: rgba(237, 237, 237, 0.065);
+  --loqui-bg-input-hover: rgba(237, 237, 237, 0.095);
+
+  /* Brand & Accents */
+  --loqui-primary: #6c46e8;
+  --loqui-primary-hover: #7c58f5;
+  --loqui-primary-active: #542cd4;
+  --loqui-lavender: #ac91ff;
+  --loqui-lavender-soft: rgba(172, 145, 255, 0.16);
+  --loqui-lime: #ddff6f;
+
+  /* Semantic States */
+  --loqui-danger: #ff6b72;
+  --loqui-danger-bg: rgba(255, 107, 114, 0.12);
+  --loqui-danger-border: rgba(255, 107, 114, 0.36);
+  --loqui-success: #ddff6f;
+  --loqui-success-bg: rgba(221, 255, 111, 0.1);
+  --loqui-success-border: rgba(221, 255, 111, 0.32);
+
+  /* Text */
+  --loqui-text-primary: #f1f0f7;
+  --loqui-text-secondary: #babcd8;
+  --loqui-text-muted: #9391ad;
+
+  /* Borders */
+  --loqui-border-subtle: rgba(172, 145, 255, 0.14);
+  --loqui-border-medium: rgba(172, 145, 255, 0.24);
+  --loqui-border-focus: #ac91ff;
+
+  /* Gradients */
+  --loqui-grad-brand: linear-gradient(135deg, #6b3ef0 0%, #8f2be6 52%, #4a54ef 100%);
+  --loqui-grad-cta: linear-gradient(180deg, #7a58e6 0%, #5b2ee2 100%);
+  --loqui-grad-cta-hover: linear-gradient(180deg, #8766f2 0%, #6739ec 100%);
+  --loqui-grad-card: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0.008) 100%);
+
+  /* Typography */
+  --loqui-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --loqui-font-mono: 'JetBrains Mono', 'Inconsolata', ui-monospace, monospace;
+  --loqui-text-xs: 0.72rem;
+  --loqui-text-sm: 0.82rem;
+  --loqui-text-base: 0.9rem;
+  --loqui-text-lg: 1.125rem;
+  --loqui-text-xl: 1.5rem;
+  --loqui-text-2xl: 2rem;
+
+  /* Spacing Scale */
+  --loqui-space-1: 4px;
+  --loqui-space-2: 8px;
+  --loqui-space-3: 12px;
+  --loqui-space-4: 16px;
+  --loqui-space-5: 20px;
+  --loqui-space-6: 24px;
+  --loqui-space-8: 32px;
+  --loqui-space-10: 40px;
+  --loqui-space-12: 48px;
+
+  /* Radii */
+  --loqui-radius-sm: 8px;
+  --loqui-radius-md: 12px;
+  --loqui-radius-lg: 18px;
+  --loqui-radius-xl: 24px;
+  --loqui-radius-pill: 9999px;
+
+  /* Shadows */
+  --loqui-shadow-card: 0 28px 80px rgba(3, 0, 18, 0.78), 0 0 0 1px rgba(172, 145, 255, 0.14), 0 0 64px rgba(108, 70, 232, 0.14);
+  --loqui-shadow-cta: 0 8px 24px rgba(91, 46, 226, 0.38);
+  --loqui-shadow-cta-hover: 0 12px 30px rgba(124, 88, 245, 0.48);
+  --loqui-shadow-focus: 0 0 0 3px rgba(172, 145, 255, 0.24);
+
+  /* Motion */
+  --loqui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --loqui-duration-fast: 150ms;
+  --loqui-duration-base: 220ms;
+}
+
+/* Global Keyboard Accessibility Focus Ring */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--loqui-border-focus);
+  outline-offset: 2px;
+}
+
+/* Subtle Commercial Micro-interaction Keyframes */
+@keyframes loquiFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes loquiSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loqui-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  display: inline-block;
+  animation: loquiSpin 0.7s linear infinite;
+}
+
+/* Respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

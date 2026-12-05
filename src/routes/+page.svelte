@@ -1,4 +1,5 @@
 <script lang="ts">
+  import '../lib/styles/design-system.css';
   import { onMount, onDestroy } from 'svelte';
   import ChannelSidebar from '../lib/components/sidebar/ChannelSidebar.svelte';
   import ChatArea from '../lib/components/chat/ChatArea.svelte';
@@ -185,10 +186,10 @@
 
   :global(body),
   :global(html) {
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100dvh;
     overflow: hidden;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--loqui-font-sans, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
     background-color: var(--bg-chat, #080023);
     color: var(--text-primary, #ededed);
     -webkit-font-smoothing: antialiased;
@@ -204,8 +205,8 @@
   .loqui-app-layout {
     display: flex;
     flex-direction: column;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100dvh;
     overflow: hidden;
     background-color: var(--bg-chat, #080023);
   }
