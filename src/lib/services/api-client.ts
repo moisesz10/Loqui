@@ -283,6 +283,13 @@ class LoquiApiClient {
     });
   }
 
+  createChannel(serverId: string, name: string, type: 'text' | 'voice', topic = '') {
+    return this.request<Record<string, unknown>>(`/api/v1/servers/${serverId}/channels`, {
+      method: 'POST',
+      body: JSON.stringify({ name, type, topic }),
+    });
+  }
+
   createInvite(serverId: string) {
     return this.request<{ code: string; serverId: string }>(`/api/v1/servers/${serverId}/invites`, {
       method: 'POST',

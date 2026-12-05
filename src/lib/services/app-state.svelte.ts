@@ -229,6 +229,15 @@ class AppStateManager {
       this.communityTopics = this.communityTopics.map((t) => (t.id === topic.id ? topic : t));
     } else if (type === 'community:topic-deleted' && typeof event.topicId === 'string') {
       this.communityTopics = this.communityTopics.filter((t) => t.id !== event.topicId);
+    } else if (type === 'channel:created' && typeof event.serverId === 'string' && event.channel) {
+      const serverId = event.serverId;
+      const channel = event.channel as Channel;
+      this.servers = this.servers.map((srv) => {
+        if (srv.id !== serverId) return srv;
+        if (srv.channels.some((c) => c.id === channel.id)) return srv;
+        return { ...srv, channels: [...srv.channels, channel] };
+      });
+      persistenceService.saveServers(this.servers);
     }
   }
 
@@ -1190,9 +1199,14 @@ class AppStateManager {
     this.isCreateChannelOpen = false;
   }
 
-  createChannel(name: string, type: 'text' | 'voice', topic?: string): void {
+  async createChannel(name: string, type: 'text' | 'voice', topic?: string): Promise<Channel> {
     const trimmed = name.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      throw new Error('Informe o nome do canal.');
+    }
+    if (!this.activeServerId || this.activeServerId === 'home') {
+      throw new Error('Selecione um servidor antes de criar um canal.');
+    }
 
     const formattedName =
       type === 'text'
@@ -1200,34 +1214,36 @@ class AppStateManager {
             .toLowerCase()
             .replace(/\s+/g, '-')
             .replace(/[^a-z0-9_-]/g, '')
-        : `🔊 ${trimmed.replace(/^🔊\s*/, '')}`;
+        : trimmed.replace(/^🔊\s*/, '').trim();
 
-    if (!formattedName) return;
+    if (!formattedName) {
+      throw new Error('Nome de canal inválido.');
+    }
 
-    const newChannel: Channel = {
-      id: `ch_${Date.now()}`,
-      name: formattedName,
+    const cleanTopic = topic?.trim() || (type === 'text' ? 'Novo canal de texto' : 'Canal de voz');
+    const created = (await apiClient.createChannel(
+      this.activeServerId,
+      formattedName,
       type,
-      topic: topic?.trim() || (type === 'text' ? 'Novo canal de texto' : 'Canal de voz'),
-      connectedUsers: [],
-    };
+      cleanTopic,
+    )) as unknown as Channel;
 
     this.servers = this.servers.map((server) => {
-      if (server.id === this.activeServerId) {
-        return {
-          ...server,
-          channels: [...server.channels, newChannel],
-        };
-      }
-      return server;
+      if (server.id !== this.activeServerId) return server;
+      if (server.channels.some((c) => c.id === created.id)) return server;
+      return {
+        ...server,
+        channels: [...server.channels, created],
+      };
     });
 
     persistenceService.saveServers(this.servers);
 
     if (type === 'text') {
-      this.activeChannelId = newChannel.id;
+      this.activeChannelId = created.id;
     }
     this.closeCreateChannel();
+    return created;
   }
 
   openCreateServer(): void {

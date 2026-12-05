@@ -1220,7 +1220,7 @@ def create_server(
 
 
 @app.post(f"{settings.API_V1_STR}/servers/{{server_id}}/channels", status_code=201)
-def create_channel(
+async def create_channel(
     server_id: SafeId,
     req: ChannelCreateRequest,
     request: Request,
@@ -1247,7 +1247,18 @@ def create_channel(
     db.add(ch)
     db.commit()
     db.refresh(ch)
-    return {"id": ch.id, "name": ch.name, "type": ch.type, "topic": ch.topic, "connectedUsers": []}
+    payload = {"id": ch.id, "name": ch.name, "type": ch.type, "topic": ch.topic, "connectedUsers": []}
+    member_ids = {
+        m[0]
+        for m in db.query(ServerMemberModel.user_id)
+        .filter(ServerMemberModel.server_id == server_id)
+        .all()
+    }
+    await hub.send_to_users(
+        member_ids,
+        {"type": "channel:created", "serverId": server_id, "channel": payload},
+    )
+    return payload
 
 
 @app.post(f"{settings.API_V1_STR}/servers/{{server_id}}/invites", status_code=201)

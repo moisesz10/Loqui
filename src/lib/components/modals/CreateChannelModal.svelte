@@ -4,19 +4,31 @@
   let channelName = $state('');
   let channelTopic = $state('');
   let selectedType = $state<'text' | 'voice'>('text');
+  let isSubmitting = $state(false);
+  let errorMessage = $state('');
 
   $effect(() => {
     if (appState.isCreateChannelOpen) {
       selectedType = appState.createChannelType;
       channelName = '';
       channelTopic = '';
+      errorMessage = '';
+      isSubmitting = false;
     }
   });
 
-  function handleSubmit(event: Event) {
+  async function handleSubmit(event: Event) {
     event.preventDefault();
-    if (!channelName.trim()) return;
-    appState.createChannel(channelName, selectedType, channelTopic);
+    if (!channelName.trim() || isSubmitting) return;
+    isSubmitting = true;
+    errorMessage = '';
+    try {
+      await appState.createChannel(channelName, selectedType, channelTopic);
+    } catch (err) {
+      errorMessage = err instanceof Error ? err.message : 'Não foi possível criar o canal.';
+    } finally {
+      isSubmitting = false;
+    }
   }
 </script>
 
@@ -102,12 +114,16 @@
           </div>
         {/if}
 
+        {#if errorMessage}
+          <div style="color:#fca5a5;font-size:0.84rem;margin-bottom:8px;" role="alert">{errorMessage}</div>
+        {/if}
+
         <footer class="footer-actions">
           <button type="button" class="btn-ghost" onclick={() => appState.closeCreateChannel()}>
             Cancelar
           </button>
-          <button type="submit" class="btn-primary-orchid" disabled={!channelName.trim()}>
-            Criar Canal
+          <button type="submit" class="btn-primary-orchid" disabled={!channelName.trim() || isSubmitting}>
+            {isSubmitting ? 'Criando...' : 'Criar Canal'}
           </button>
         </footer>
       </form>
