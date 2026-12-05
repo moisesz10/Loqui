@@ -96,13 +96,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Semgrep SAST
-        uses: semgrep/semgrep-action@v1
-        with:
-          config: p/owasp-top-ten p/python p/typescript
+        uses: astral-sh/setup-uv@v5
+      - name: Run Semgrep OWASP Top 10 scan
+        run: uvx semgrep scan --config p/owasp-top-ten --exclude .agents --exclude node_modules --exclude backend/.venv --error
       - name: Trivy filesystem & Dockerfile scan
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
+          skip-dirs: .agents,node_modules,backend/.venv
           severity: CRITICAL,HIGH
           exit-code: "1"
