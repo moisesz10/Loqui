@@ -108,7 +108,8 @@ _CSRF_EXEMPT_PATHS = {
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 try:
-    os.chmod(UPLOAD_DIR, 0o700)
+    # Diretório exige bit de busca (+x) apenas para o dono (0o700); arquivos salvos usam 0o600
+    os.chmod(UPLOAD_DIR, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
 except OSError:
     pass
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
