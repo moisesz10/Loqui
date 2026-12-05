@@ -53,6 +53,7 @@ export class WebRTCVoiceService {
   private peers: Map<string, { pc: RTCPeerConnection; audioEl?: HTMLAudioElement }> = new Map();
   private iceServers: IceServerConfig[] = DEFAULT_ICE_SERVERS;
   private isDeafenedState = false;
+  private currentDisplayName = 'Usuário';
 
   // Estado observável real
   public connectedChannelId: string | null = null;
@@ -134,6 +135,7 @@ export class WebRTCVoiceService {
 
       this.connectedChannelId = channelId;
       this.connectedChannelName = channelName;
+      this.currentDisplayName = displayName || 'Usuário';
       this.isConnected = true;
       this.connectionState = 'connected';
       this.startLevelMonitoring();
@@ -315,6 +317,14 @@ export class WebRTCVoiceService {
 
   private async handleRealtimeVoiceEvent(event: Record<string, unknown>): Promise<void> {
     const type = String(event.type || '');
+    if ((type === 'realtime:reconnected' || type === 'auth:ok') && this.connectedChannelId && this.isConnected) {
+      realtimeService.send({
+        type: 'voice:join',
+        channelId: this.connectedChannelId,
+        displayName: this.currentDisplayName,
+      });
+      return;
+    }
     if (!type.startsWith('voice:') || !this.connectedChannelId) return;
     if (event.channelId && event.channelId !== this.connectedChannelId) return;
 

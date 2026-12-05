@@ -22,6 +22,7 @@ export class RealtimeService {
   private reconnectDelayMs = 1500;
   private shouldReconnect = false;
   private hasConnectedOnce = false;
+  private pendingMessages: Record<string, unknown>[] = [];
 
   public isConnected = false;
   public connectionState: RealtimeConnectionState = 'disconnected';
@@ -106,6 +107,7 @@ export class RealtimeService {
             this.connectionState = 'connected';
             this.reconnectDelayMs = 1500;
             this.startPing();
+            this.flushPendingMessages();
             if (wasReconnect) {
               this.emit({ type: 'realtime:reconnected' });
             }
@@ -165,10 +167,29 @@ export class RealtimeService {
     }, this.reconnectDelayMs);
   }
 
+  private flushPendingMessages(): void {
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN || !this.isConnected) return;
+    const queued = this.pendingMessages.splice(0, this.pendingMessages.length);
+    for (const msg of queued) {
+      try {
+        this.ws.send(JSON.stringify(msg));
+      } catch {}
+    }
+  }
+
   send(payload: Record<string, unknown>): boolean {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN && this.isConnected) {
       this.ws.send(JSON.stringify(payload));
       return true;
+    }
+    if (payload.type !== 'ping') {
+      if (this.pendingMessages.length >= 50) {
+        this.pendingMessages.shift();
+      }
+      this.pendingMessages.push(payload);
+      if (!this.ws || this.ws.readyState === WebSocket.CLOSED) {
+        this.connect();
+      }
     }
     return false;
   }
@@ -188,6 +209,7 @@ export class RealtimeService {
     this.isConnected = false;
     this.connectionState = 'disconnected';
     this.seenEventIds.clear();
+    this.pendingMessages = [];
   }
 }
 
