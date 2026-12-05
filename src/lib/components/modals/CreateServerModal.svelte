@@ -2,17 +2,29 @@
   import { appState } from '../../services/app-state.svelte';
 
   let serverName = $state('');
+  let isSubmitting = $state(false);
+  let errorMessage = $state('');
 
   $effect(() => {
     if (appState.isCreateServerOpen) {
       serverName = '';
+      errorMessage = '';
+      isSubmitting = false;
     }
   });
 
-  function handleSubmit(event: Event) {
+  async function handleSubmit(event: Event) {
     event.preventDefault();
-    if (!serverName.trim()) return;
-    appState.createServer(serverName);
+    if (!serverName.trim() || isSubmitting) return;
+    isSubmitting = true;
+    errorMessage = '';
+    try {
+      await appState.createServer(serverName);
+    } catch (err) {
+      errorMessage = err instanceof Error ? err.message : 'Não foi possível criar o servidor.';
+    } finally {
+      isSubmitting = false;
+    }
   }
 </script>
 
@@ -60,12 +72,16 @@
           </div>
         </div>
 
+        {#if errorMessage}
+          <div style="color:#fca5a5;font-size:0.84rem;margin-bottom:8px;" role="alert">{errorMessage}</div>
+        {/if}
+
         <footer class="footer-actions">
           <button type="button" class="btn-ghost" onclick={() => appState.closeCreateServer()}>
             Cancelar
           </button>
-          <button type="submit" class="btn-primary-orchid" disabled={!serverName.trim()}>
-            Criar Servidor
+          <button type="submit" class="btn-primary-orchid" disabled={!serverName.trim() || isSubmitting}>
+            {isSubmitting ? 'Criando...' : 'Criar Servidor'}
           </button>
         </footer>
       </form>

@@ -88,7 +88,7 @@
         accEmail = appState.currentUser.email || '';
         accountFeedback = '';
         securityFeedback = '';
-        if (apiClient.getToken()) {
+        if (appState.isAuthenticated) {
           void apiClient
             .me()
             .then((meData) => {

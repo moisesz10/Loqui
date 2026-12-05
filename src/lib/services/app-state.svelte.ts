@@ -165,6 +165,22 @@ class AppStateManager {
     this.captureInviteFromUrl();
     this.loadPersistedData();
     realtimeService.subscribe((event) => this.handleRealtimeEvent(event));
+    void this.restoreRemoteSession();
+  }
+
+  private async restoreRemoteSession(): Promise<void> {
+    if (typeof window === 'undefined') return;
+    try {
+      const refreshed = await apiClient.tryRefreshSession();
+      if (!refreshed) return;
+      const me = await apiClient.me();
+      const remoteUser = this.createNeutralUser(me as Partial<User>);
+      this.login(remoteUser);
+      realtimeService.connect();
+      await this.syncFromBackend();
+    } catch {
+      // Sem sessão remota ativa (usuário fará login normalmente)
+    }
   }
 
   private captureInviteFromUrl(): void {
@@ -217,14 +233,15 @@ class AppStateManager {
   }
 
   private async syncFromBackend(): Promise<void> {
-    if (!apiClient.getToken()) return;
+    if (!this.isAuthenticated) return;
     try {
       const [remoteServers, remoteTopics] = await Promise.all([
         apiClient.listServers(),
         apiClient.listTopics(),
       ]);
-      if (Array.isArray(remoteServers) && remoteServers.length > 0) {
+      if (Array.isArray(remoteServers)) {
         this.servers = remoteServers as unknown as Server[];
+        persistenceService.saveServers(this.servers);
       }
       if (Array.isArray(remoteTopics)) {
         this.communityTopics = remoteTopics as unknown as CommunityTopic[];
@@ -496,11 +513,15 @@ class AppStateManager {
   }
 
   logout(): void {
-    if (apiClient.getToken()) {
+    if (apiClient.getToken() || this.isAuthenticated) {
       void apiClient.logout().catch(() => {});
     }
     this.isAuthenticated = false;
     this.isAdminPanelOpen = false;
+    this.servers = [];
+    this.activeServerId = 'home';
+    this.activeChannelId = '';
+    persistenceService.saveServers([]);
     realtimeService.disconnect();
     apiClient.setToken(null);
     if (typeof window !== 'undefined') {
@@ -523,6 +544,7 @@ class AppStateManager {
       id: remote.id || '',
       username: remote.username || '',
       displayName: remote.displayName || remote.username || 'Usuário',
+      email: remote.email || '',
       avatarUrl: remote.avatarUrl || '/loqui-logo.svg',
       status: remote.status || 'online',
       role: remote.role || 'user',
@@ -1249,54 +1271,19 @@ class AppStateManager {
     return joined;
   }
 
-  createServer(name: string): void {
+  async createServer(name: string): Promise<Server> {
     const trimmed = name.trim();
-    if (!trimmed) return;
-
-    if (apiClient.getToken()) {
-      void apiClient
-        .createServer(trimmed)
-        .then((remote) => {
-          const created = remote as unknown as Server;
-          this.upsertServer(created);
-          this.selectServer(created.id);
-          this.closeCreateServer();
-          achievementService.trackServerJoined();
-        })
-        .catch(() => {
-          this.createLocalServerFallback(trimmed);
-        });
-      return;
+    if (!trimmed) {
+      throw new Error('Informe o nome do servidor.');
     }
 
-    this.createLocalServerFallback(trimmed);
-  }
-
-  private createLocalServerFallback(trimmed: string): void {
-    const initials =
-      trimmed
-        .split(' ')
-        .map((w) => w[0])
-        .slice(0, 2)
-        .join('')
-        .toUpperCase() || trimmed.substring(0, 2).toUpperCase();
-
-    const timestamp = Date.now();
-    const newServer: Server = {
-      id: `srv_${timestamp}`,
-      name: trimmed,
-      iconInitials: initials,
-      channels: [
-        { id: `ch_${timestamp}_1`, name: 'geral', type: 'text', topic: 'Canal principal' },
-        { id: `ch_${timestamp}_2`, name: 'Sala de Voz', type: 'voice', connectedUsers: [] },
-      ],
-      members: [this.currentUser],
-    };
-
-    this.upsertServer(newServer);
-    this.selectServer(newServer.id);
+    const remote = await apiClient.createServer(trimmed);
+    const created = remote as unknown as Server;
+    this.upsertServer(created);
+    this.selectServer(created.id);
     this.closeCreateServer();
     achievementService.trackServerJoined();
+    return created;
   }
 
   updateAudioSettings(settings: Partial<AudioSettings>): void {
