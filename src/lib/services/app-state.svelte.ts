@@ -162,8 +162,24 @@ class AppStateManager {
   isGameOverlayPinned = $state<boolean>(false);
 
   constructor() {
+    this.captureInviteFromUrl();
     this.loadPersistedData();
     realtimeService.subscribe((event) => this.handleRealtimeEvent(event));
+  }
+
+  private captureInviteFromUrl(): void {
+    if (typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      const code = (url.searchParams.get('invite') || '').trim();
+      if (code && /^[A-Za-z0-9_-]{4,32}$/.test(code)) {
+        sessionStorage.setItem('loqui_pending_invite', code);
+        url.searchParams.delete('invite');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // Ignora ambientes sem URL/sessionStorage
+    }
   }
 
   private handleRealtimeEvent(event: Record<string, unknown>): void {
@@ -212,6 +228,17 @@ class AppStateManager {
       }
       if (Array.isArray(remoteTopics)) {
         this.communityTopics = remoteTopics as unknown as CommunityTopic[];
+      }
+      if (typeof window !== 'undefined') {
+        const pendingInvite = sessionStorage.getItem('loqui_pending_invite');
+        if (pendingInvite) {
+          sessionStorage.removeItem('loqui_pending_invite');
+          try {
+            await this.joinServerByInvite(pendingInvite);
+          } catch {
+            // Convite expirado ou inválido: mantém sessão normal
+          }
+        }
       }
     } catch {
       // Mantém estado local se o backend estiver indisponível

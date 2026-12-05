@@ -172,6 +172,18 @@
             {/each}
 
             <div class="menu-divider"></div>
+            {#if appState.activeServerId !== 'home' && appState.activeServer}
+              <button
+                type="button"
+                class="menu-add-server-btn"
+                onclick={() => {
+                  isServerDropdownOpen = false;
+                  appState.openInviteModal();
+                }}
+              >
+                <span>🔗 Convidar Amigos (Link)</span>
+              </button>
+            {/if}
             <button
               type="button"
               class="menu-add-server-btn"

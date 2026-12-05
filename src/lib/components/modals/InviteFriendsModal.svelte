@@ -1,18 +1,57 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { appState } from '../../services/app-state.svelte';
+  import { apiClient } from '../../services/api-client';
 
   let copied = $state(false);
+  let inviteCode = $state('');
+  let isGenerating = $state(false);
+  let errorMessage = $state('');
+  let wasOpen = false;
 
   let targetChannel = $derived(
     appState.activeServer?.channels.find((c) => c.id === appState.inviteTargetChannelId) ||
       appState.activeChannel,
   );
 
-  let inviteUrl = $derived(
-    `${typeof window !== 'undefined' ? window.location.origin : 'https://loquichat.com.br'}/${(appState.activeServer?.name || 'servidor').toLowerCase().replace(/[^a-z0-9]/g, '')}/${targetChannel?.name || 'geral'}`,
-  );
+  let inviteUrl = $derived.by(() => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://loquichat.com.br';
+    return inviteCode ? `${origin}/?invite=${encodeURIComponent(inviteCode)}` : '';
+  });
+
+  async function generateInvite() {
+    const serverId = appState.activeServer?.id;
+    if (!serverId) return;
+    isGenerating = true;
+    errorMessage = '';
+    copied = false;
+    try {
+      const res = await apiClient.createInvite(serverId);
+      inviteCode = res.code;
+    } catch (err) {
+      inviteCode = '';
+      errorMessage =
+        err instanceof Error ? err.message : 'Não foi possível gerar o link de convite.';
+    } finally {
+      isGenerating = false;
+    }
+  }
+
+  $effect(() => {
+    const isOpen = appState.isInviteModalOpen;
+    if (isOpen && !wasOpen) {
+      untrack(() => {
+        inviteCode = '';
+        errorMessage = '';
+        copied = false;
+        void generateInvite();
+      });
+    }
+    wasOpen = isOpen;
+  });
 
   function handleCopyLink() {
+    if (!inviteUrl) return;
     navigator.clipboard?.writeText(inviteUrl);
     copied = true;
     setTimeout(() => {
@@ -38,8 +77,10 @@
         <div>
           <h2 class="pane-title">Convidar para {appState.activeServer?.name || 'o Servidor'}</h2>
           <p class="pane-subtitle">
-            Canal de destino: {targetChannel?.type === 'voice' ? '🔊' : '#'}{targetChannel?.name ||
-              'geral'}
+            Envie este link para seus amigos entrarem direto no servidor
+            {#if targetChannel}
+              ({targetChannel.type === 'voice' ? '🔊' : '#'}{targetChannel.name})
+            {/if}.
           </p>
         </div>
         <button
@@ -52,17 +93,39 @@
         </button>
       </header>
 
-      <div class="field-group">
-        <span class="field-label">LINK DE CONVITE DIRETO</span>
-        <div class="link-copy-row">
-          <div class="input-box">
-            <input type="text" readonly value={inviteUrl} class="clean-input" />
+      {#if errorMessage}
+        <div class="error-banner" role="alert">{errorMessage}</div>
+      {:else}
+        <div class="field-group">
+          <span class="field-label">LINK DE CONVITE DIRETO</span>
+          <div class="link-copy-row">
+            <div class="input-box">
+              <input
+                type="text"
+                readonly
+                value={isGenerating ? 'Gerando link de convite...' : inviteUrl}
+                class="clean-input"
+              />
+            </div>
+            <button
+              type="button"
+              class="btn-primary-orchid"
+              disabled={isGenerating || !inviteUrl}
+              onclick={handleCopyLink}
+            >
+              {copied ? 'Copiado!' : 'Copiar Link'}
+            </button>
           </div>
-          <button type="button" class="btn-primary-orchid" onclick={handleCopyLink}>
-            {copied ? 'Copiado!' : 'Copiar Link'}
-          </button>
+          {#if inviteCode}
+            <div class="invite-footer-meta">
+              <span>Código: <strong>{inviteCode}</strong></span>
+              <button type="button" class="link-regen-btn" disabled={isGenerating} onclick={generateInvite}>
+                Gerar novo link
+              </button>
+            </div>
+          {/if}
         </div>
-      </div>
+      {/if}
     </div>
   </div>
 {/if}
@@ -112,9 +175,7 @@
     background: #0d0a21;
     border-radius: 20px;
     padding: 30px 32px;
-    box-shadow:
-      0 32px 80px rgba(0, 0, 0, 0.8),
-      0 0 60px rgba(94, 48, 255, 0.14);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
     display: flex;
     flex-direction: column;
     gap: 22px;
@@ -128,31 +189,43 @@
   }
 
   .pane-title {
-    font-size: 1.35rem;
-    font-weight: 600;
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
     color: #ededed;
-    letter-spacing: -0.025em;
-    margin: 0 0 4px;
+    letter-spacing: -0.02em;
   }
 
   .pane-subtitle {
-    font-size: 0.85rem;
+    margin: 4px 0 0;
+    font-size: 0.84rem;
     color: #9999a7;
-    margin: 0;
   }
 
   .close-btn {
     width: 32px;
     height: 32px;
-    border-radius: 8px;
-    border: 1px solid rgba(172, 145, 255, 0.18);
-    background: rgba(237, 237, 237, 0.04);
+    border-radius: 10px;
+    border: 1px solid rgba(172, 145, 255, 0.16);
+    background: rgba(255, 255, 255, 0.04);
     color: #babcd8;
-    font-size: 0.9rem;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.16s ease;
+  }
+
+  .close-btn:hover {
+    background: rgba(172, 145, 255, 0.15);
+    color: #ffffff;
+  }
+
+  .error-banner {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(248, 113, 113, 0.12);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    color: #fca5a5;
+    font-size: 0.86rem;
   }
 
   .field-group {
@@ -162,51 +235,82 @@
   }
 
   .field-label {
-    font-family: 'Inconsolata', monospace;
-    font-size: 0.74rem;
+    font-size: 0.7rem;
     font-weight: 700;
-    color: #babcd8;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
+    color: #9999a7;
   }
 
   .link-copy-row {
     display: flex;
-    align-items: center;
     gap: 10px;
+    align-items: center;
   }
 
   .input-box {
     flex: 1;
-    display: flex;
-    align-items: center;
-    background: rgba(237, 237, 237, 0.06);
-    border: 1px solid rgba(172, 145, 255, 0.18);
-    border-radius: 10px;
-    padding: 0 14px;
-    height: 44px;
+    min-width: 0;
   }
 
   .clean-input {
     width: 100%;
-    background: transparent;
-    border: none;
-    outline: none;
+    background: #080023;
+    border: 1px solid rgba(172, 145, 255, 0.24);
+    border-radius: 10px;
+    padding: 11px 14px;
     color: #ededed;
-    font-family: 'Inconsolata', monospace;
-    font-size: 0.86rem;
+    font-size: 0.88rem;
+    font-family: 'JetBrains Mono', monospace;
+    outline: none;
   }
 
   .btn-primary-orchid {
-    height: 44px;
-    padding: 0 22px;
-    border-radius: 999px;
-    border: 1px solid rgba(172, 145, 255, 0.45);
-    background-image: linear-gradient(180deg, #7655dd 0%, #582cdf 100%);
-    color: #ededed;
-    font-size: 0.86rem;
+    background: #6833ff;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 18px;
     font-weight: 600;
+    font-size: 0.86rem;
     cursor: pointer;
     white-space: nowrap;
-    box-shadow: 0 8px 24px rgba(94, 48, 255, 0.35);
+    transition: background 0.16s ease;
+  }
+
+  .btn-primary-orchid:hover:not(:disabled) {
+    background: #7b4dff;
+  }
+
+  .btn-primary-orchid:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .invite-footer-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: #9999a7;
+    margin-top: 2px;
+  }
+
+  .invite-footer-meta strong {
+    color: #ac91ff;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .link-regen-btn {
+    background: none;
+    border: none;
+    color: #ac91ff;
+    font-size: 0.8rem;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .link-regen-btn:hover:not(:disabled) {
+    text-decoration: underline;
+    color: #ffffff;
   }
 </style>
