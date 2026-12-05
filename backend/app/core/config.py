@@ -85,6 +85,27 @@ class Settings(BaseSettings):
     TURN_SECRET: str = ""
     TURN_TTL_SECONDS: int = 3600
 
+    # E-mail Transacional (Resend | SMTP | Log)
+    FRONTEND_URL: str = "http://localhost:5173"
+    EMAIL_PROVIDER: Literal["resend", "smtp", "log"] = "log"
+    RESEND_API_KEY: str = ""
+    EMAIL_FROM: str = "Loqui <no-reply@loqui.app>"
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+
+    # Storage Externo (local em dev/test | s3 para Cloudflare R2 / AWS S3 em produção)
+    STORAGE_PROVIDER: Literal["local", "s3"] = "local"
+    S3_ENDPOINT_URL: str = ""
+    S3_BUCKET: str = ""
+    S3_ACCESS_KEY_ID: str = ""
+    S3_SECRET_ACCESS_KEY: str = ""
+    S3_REGION: str = "auto"
+
+    # Observabilidade (Sentry opcional)
+    SENTRY_DSN: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @model_validator(mode="after")

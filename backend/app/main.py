@@ -3,7 +3,6 @@ import hmac
 import ipaddress
 import json
 import logging
-import os
 import re
 import secrets
 import time
@@ -42,6 +41,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine, get_db
+from app.core.email import email_service, mask_email_for_log
 from app.core.rate_limit import rate_limiter
 from app.core.security import (
     build_totp_uri,
@@ -57,6 +57,7 @@ from app.core.security import (
     verify_password,
     verify_totp_code,
 )
+from app.core.storage import build_storage_backend, validate_stored_filename
 from app.models import (
     ChannelModel,
     CommunityTopicModel,
@@ -105,13 +106,21 @@ _CSRF_EXEMPT_PATHS = {
     f"{settings.API_V1_STR}/auth/password-reset/confirm",
 }
 
+if settings.SENTRY_DSN:
+    try:
+        import sentry_sdk
+
+        sentry_sdk.init(
+            dsn=settings.SENTRY_DSN,
+            environment=settings.ENV,
+            traces_sample_rate=0.1,
+            send_default_pii=False,
+        )
+    except Exception:
+        logging.warning("[LOQUI OBSERVABILITY] Falha ao inicializar Sentry SDK.")
+
 UPLOAD_DIR = Path("uploads")
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-try:
-    # Diretório exige bit de busca (+x) apenas para o dono (0o700); arquivos salvos usam 0o600
-    os.chmod(UPLOAD_DIR, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
-except OSError:
-    pass
+storage_backend = build_storage_backend(UPLOAD_DIR)
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
 ALLOWED_IMAGE_MIMES = {
     ".png": {"image/png"},
@@ -119,6 +128,13 @@ ALLOWED_IMAGE_MIMES = {
     ".jpeg": {"image/jpeg", "image/jpg"},
     ".webp": {"image/webp"},
     ".gif": {"image/gif"},
+}
+_EXT_TO_CONTENT_TYPE = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
 }
 _FORBIDDEN_EXECUTABLE_SIGNATURES = (
     b"\x7fELF",  # Linux ELF binary
@@ -319,15 +335,11 @@ def _as_utc(dt: datetime | None) -> datetime | None:
 
 def _mask_email(email: str) -> str:
     """Mascara e-mails em logs para evitar exposição de PII."""
-    parts = email.split("@", 1)
-    if len(parts) != 2 or not parts[0]:
-        return "***"
-    return f"{parts[0][0]}***@{parts[1]}"
+    return mask_email_for_log(email)
 
 
-def _default_reset_dispatcher(email: str, _raw_token: str) -> None:
-    # Em produção, conecte ao provedor transacional de e-mail (SMTP/SES/Resend). Nunca logue o token puro.
-    logging.info("[LOQUI AUTH] Solicitação de recuperação de senha registrada para %s", _mask_email(email))
+def _default_reset_dispatcher(email: str, raw_token: str) -> None:
+    email_service.send_password_reset(email, raw_token)
 
 
 password_reset_dispatcher: Callable[[str, str], None] = _default_reset_dispatcher
@@ -1013,6 +1025,36 @@ def mfa_disable(
     return {"mfaEnabled": False, "accessToken": token}
 
 
+class AccountDeleteSchema(SafeBaseModel):
+    password: str = Field(min_length=1, max_length=128)
+
+
+@app.delete(f"{settings.API_V1_STR}/auth/account")
+async def delete_account(
+    req: AccountDeleteSchema,
+    request: Request,
+    response: Response,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Exclusão definitiva de conta e dados pessoais (LGPD), exigindo confirmação de senha."""
+    _check_auth_rate_limit(request, "account_delete", account_key=current_user.id)
+    if not verify_password(req.password, current_user.password_hash):
+        raise HTTPException(status_code=401, detail="Senha incorreta.")
+
+    user_id = current_user.id
+    # Remove arquivos enviados pelo usuário do storage (local ou S3/R2)
+    uploads = db.query(UploadModel.filename).filter(UploadModel.owner_id == user_id).all()
+    for (fname,) in uploads:
+        storage_backend.delete(fname)
+
+    await hub.disconnect_user(user_id, code=4401, reason="Account deleted")
+    db.delete(current_user)
+    db.commit()
+    _clear_auth_cookies(response)
+    return {"deleted": True}
+
+
 @app.get(f"{settings.API_V1_STR}/auth/me")
 def me(current_user: UserModel = Depends(get_current_user)):
     return _serialize_user(current_user, include_private=True)
@@ -1216,13 +1258,8 @@ async def upload_image(
         raise HTTPException(status_code=400, detail="Conteúdo da imagem não corresponde à extensão.")
 
     filename = f"{uuid.uuid4().hex}{ext}"
-    dest = UPLOAD_DIR / filename
-    dest.write_bytes(data)
-    try:
-        # Remove qualquer bit de execução e restringe acesso ao dono do processo (0600)
-        os.chmod(dest, 0o600)
-    except OSError:
-        pass
+    mime_out = _EXT_TO_CONTENT_TYPE.get(ext, "application/octet-stream")
+    storage_backend.save(filename, data, mime_out)
     db.add(UploadModel(filename=filename, owner_id=current_user.id))
     db.commit()
     return {"url": f"{settings.API_V1_STR}/uploads/{filename}"}
@@ -1258,17 +1295,33 @@ def get_uploaded_image(
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    safe_name = Path(filename).name
-    if safe_name != filename or ".." in filename:
+    try:
+        safe_name = validate_stored_filename(filename)
+    except ValueError:
         raise HTTPException(status_code=400, detail="Nome de arquivo inválido.")
-    target = (UPLOAD_DIR / safe_name).resolve()
-    if not target.is_file() or not target.is_relative_to(UPLOAD_DIR.resolve()):
-        raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
     if not _can_access_upload(db, safe_name, current_user):
         raise HTTPException(status_code=403, detail="Sem permissão para acessar este arquivo.")
-    return FileResponse(
-        path=str(target),
-        headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'"},
+
+    # Suporta tanto LocalStorage quanto S3/Cloudflare R2 com controle de acesso no servidor
+    target = (UPLOAD_DIR / safe_name).resolve()
+    if settings.STORAGE_PROVIDER == "local" and target.is_file() and target.is_relative_to(UPLOAD_DIR.resolve()):
+        return FileResponse(
+            path=str(target),
+            headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'"},
+        )
+
+    payload = storage_backend.read(safe_name)
+    if payload is None:
+        raise HTTPException(status_code=404, detail="Arquivo não encontrado.")
+    ext = Path(safe_name).suffix.lower()
+    return Response(
+        content=payload,
+        media_type=_EXT_TO_CONTENT_TYPE.get(ext, "application/octet-stream"),
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'",
+            "Cache-Control": "private, max-age=300",
+        },
     )
 
 
