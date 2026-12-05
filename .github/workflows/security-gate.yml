@@ -2,21 +2,22 @@ name: Security Gate — Pré-Publicação
 
 on:
   push:
-    branches: [main]
+    branches: [main, improvement/loqui-production-readiness]
   pull_request:
     branches: [main]
 
 permissions:
   contents: read
+  pull-requests: read
   security-events: write
 
 jobs:
-  frontend-security:
-    name: Frontend (npm audit + svelte-check + build)
+  frontend-quality-and-security:
+    name: Frontend (npm audit + svelte-check + Vitest + build)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "24"
           cache: npm
@@ -25,52 +26,85 @@ jobs:
         run: npm audit --audit-level=high
       - name: Type & Svelte check
         run: npm run check
+      - name: Frontend unit tests (Vitest)
+        run: npm test
       - name: Production build check
         run: npm run build
 
-  backend-security:
-    name: Backend (pip-audit + Bandit + Ruff + AppSec Pytest)
+  backend-quality-and-security:
+    name: Backend (Ruff + Bandit + pip-audit + Alembic + Pytest)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
       - name: Install backend deps
         working-directory: backend
         run: uv sync --frozen
       - name: Ruff lint
         working-directory: backend
-        run: uvx ruff check app tests
+        run: uvx ruff check app tests alembic scripts
       - name: Bandit SAST
         working-directory: backend
         run: uvx bandit -r app -ll
       - name: pip-audit
         working-directory: backend
         run: uvx pip-audit --local -r <(uv export --no-hashes --no-dev)
-      - name: AppSec automated test suite
+      - name: Alembic migration check (upgrade -> downgrade -> upgrade)
+        working-directory: backend
+        run: |
+          TMP_DB=$(mktemp /tmp/loqui_ci_XXXXXX.db)
+          uv run alembic -x db_url="sqlite:///$TMP_DB" upgrade head
+          uv run alembic -x db_url="sqlite:///$TMP_DB" downgrade base
+          uv run alembic -x db_url="sqlite:///$TMP_DB" upgrade head
+          rm -f "$TMP_DB"
+      - name: AppSec & integration test suite
         working-directory: backend
         env:
           ENV: test
         run: uv run pytest -v
 
+  rust-tauri-check:
+    name: Desktop Tauri/Rust (fmt + clippy + test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: rustfmt, clippy
+      - name: Install Linux WebKitGTK dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - name: Cargo fmt check
+        working-directory: src-tauri
+        run: cargo fmt --check
+      - name: Cargo clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Cargo unit tests
+        working-directory: src-tauri
+        run: cargo test --lib
+
   secrets-sast-container:
     name: Secrets (Gitleaks) + SAST (Semgrep) + Container (Trivy)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Gitleaks full history scan
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Semgrep SAST
-        uses: semgrep/semgrep-action@v1
-        with:
-          config: p/owasp-top-ten p/python p/typescript
+      - name: Setup uv for Semgrep
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - name: Run Semgrep OWASP Top 10 scan
+        run: uvx semgrep scan --config p/owasp-top-ten --exclude .agents --exclude node_modules --exclude backend/.venv --error
       - name: Trivy filesystem & Dockerfile scan
-        uses: aquasecurity/trivy-action@0.30.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
           scan-ref: .
+          skip-dirs: .agents,node_modules,backend/.venv
           severity: CRITICAL,HIGH
           exit-code: "1"

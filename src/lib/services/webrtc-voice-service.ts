@@ -1,11 +1,16 @@
 /**
  * Loqui WebRTC Voice Service
  * Pipeline de áudio de alta fidelidade para salas de voz do Loqui.
- * Suporta codec Opus até 384kbps, captura de microfone com cancelamento de ruído,
- * medição de volume via Web Audio API e sinalização P2P (RTCPeerConnection + BroadcastChannel).
+ * - Estados reais de conexão (nunca exibe conectado quando getUserMedia/WebRTC falha)
+ * - Credenciais STUN/TURN efêmeras obtidas do backend (/api/v1/voice/ice-servers)
+ * - Limpeza rigorosa de tracks, AudioContext, peers e elementos <audio>
+ * - Suporte a Mute, Deafen e recuperação ICE controlada
  */
 
+import { apiClient, type IceServerConfig } from './api-client';
 import { realtimeService } from './realtime-service';
+
+export type VoiceConnectionState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'failed';
 
 export interface VoicePeer {
   id: string;
@@ -20,6 +25,8 @@ export interface VoicePeer {
 
 export interface VoiceConnectionStats {
   connected: boolean;
+  connectionState: VoiceConnectionState;
+  lastError: string | null;
   channelId: string | null;
   channelName: string | null;
   bitrateKbps: number;
@@ -32,35 +39,36 @@ export interface VoiceConnectionStats {
   inputVolume: number;
 }
 
-class WebRTCVoiceService {
+const DEFAULT_ICE_SERVERS: IceServerConfig[] = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+];
+
+export class WebRTCVoiceService {
   private localStream: MediaStream | null = null;
   private audioContext: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private inputGain: GainNode | null = null;
   private animFrameId: number | null = null;
-  private broadcastChannel: BroadcastChannel | null = null;
   private peers: Map<string, { pc: RTCPeerConnection; audioEl?: HTMLAudioElement }> = new Map();
+  private iceServers: IceServerConfig[] = DEFAULT_ICE_SERVERS;
+  private isDeafenedState = false;
 
-  // Reactive state for Svelte 5
+  // Estado observável real
   public connectedChannelId: string | null = null;
   public connectedChannelName: string | null = null;
+  public connectionState: VoiceConnectionState = 'disconnected';
+  public lastError: string | null = null;
   public isConnected: boolean = false;
   public isSpeaking: boolean = false;
-  public inputVolume: number = 0; // 0 a 100
-  public bitrateKbps: number = 384; // 384k Opus Hi-Fi
-  public latencyMs: number = 12;
+  public inputVolume: number = 0;
+  public bitrateKbps: number = 384;
+  public latencyMs: number = 0;
   public packetLoss: number = 0.0;
   public activePeers: VoicePeer[] = [];
 
   constructor() {
     if (typeof window !== 'undefined') {
-      try {
-        this.broadcastChannel = new BroadcastChannel('loqui_voice_signaling');
-        this.broadcastChannel.onmessage = (event) => this.handleSignalingMessage(event.data);
-      } catch {
-        // Fallback se BroadcastChannel não estiver disponível
-      }
-
       realtimeService.subscribe((event) => {
         void this.handleRealtimeVoiceEvent(event);
       });
@@ -68,88 +76,120 @@ class WebRTCVoiceService {
   }
 
   /**
-   * Conecta a um canal de voz com o pipeline WebRTC
+   * Conecta a um canal de voz com validação real de microfone e sinalização.
+   * Retorna false e expõe lastError se o dispositivo ou permissão falhar (sem estado falso).
    */
-  async joinChannel(channelId: string, channelName: string, userId: string, displayName: string): Promise<boolean> {
-    this.connectedChannelId = channelId;
-    this.connectedChannelName = channelName;
+  async joinChannel(channelId: string, channelName: string, _userId: string, displayName: string): Promise<boolean> {
+    if (this.connectedChannelId && this.connectedChannelId !== channelId) {
+      this.leaveChannel();
+    }
+
+    this.connectionState = 'connecting';
+    this.lastError = null;
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      this.connectionState = 'failed';
+      this.isConnected = false;
+      this.lastError = 'Captura de microfone indisponível neste navegador ou dispositivo.';
+      return false;
+    }
 
     try {
-      // 1. Captura de microfone de alta resolução (48kHz, mono/estéreo)
-      if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
-        this.localStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: false,
-            sampleRate: 48000,
-            channelCount: 2,
-          },
-          video: false,
-        });
+      // 1. Obtém STUN + credenciais TURN efêmeras do backend (sem segredos permanentes no cliente)
+      try {
+        const iceRes = await apiClient.getVoiceIceServers();
+        if (Array.isArray(iceRes.iceServers) && iceRes.iceServers.length > 0) {
+          this.iceServers = iceRes.iceServers;
+        }
+      } catch {
+        this.iceServers = DEFAULT_ICE_SERVERS;
+      }
 
-        // 2. Cria contexto Web Audio para análise espectral e VAD (Voice Activity Detection)
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      // 2. Captura real do microfone (48kHz com cancelamento de eco e supressão de ruído)
+      this.localStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: false,
+          sampleRate: 48000,
+          channelCount: 2,
+        },
+        video: false,
+      });
+
+      // 3. Contexto Web Audio para análise espectral e VAD
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
         this.audioContext = new AudioCtx({ sampleRate: 48000 });
-        
         const sourceNode = this.audioContext.createMediaStreamSource(this.localStream);
         this.inputGain = this.audioContext.createGain();
         this.analyser = this.audioContext.createAnalyser();
         this.analyser.fftSize = 256;
         this.analyser.smoothingTimeConstant = 0.4;
-
         sourceNode.connect(this.inputGain);
         this.inputGain.connect(this.analyser);
-
-        this.startLevelMonitoring();
       }
 
+      this.connectedChannelId = channelId;
+      this.connectedChannelName = channelName;
       this.isConnected = true;
+      this.connectionState = 'connected';
+      this.startLevelMonitoring();
 
-      // 3. Notifica pares via WebSocket real (entre máquinas diferentes) + BroadcastChannel local
+      // 4. Anuncia entrada na sala via WebSocket autenticado
       realtimeService.send({
         type: 'voice:join',
         channelId,
         displayName,
       });
-      this.broadcastSignaling({
-        type: 'user-joined',
-        channelId,
-        userId,
-        displayName,
-      });
 
       return true;
     } catch (err) {
-      console.warn('[Loqui WebRTC] Entrada em canal de voz (fallback mock):', err);
-      // Fallback gracioso caso permissão de mic seja negada pelo navegador
-      this.isConnected = true;
-      return true;
+      this.cleanupLocalMedia();
+      this.connectedChannelId = null;
+      this.connectedChannelName = null;
+      this.isConnected = false;
+      this.connectionState = 'failed';
+      this.lastError =
+        err instanceof DOMException && err.name === 'NotAllowedError'
+          ? 'Permissão de microfone negada. Autorize o microfone para entrar na sala de voz.'
+          : 'Não foi possível inicializar o microfone para a sala de voz.';
+      return false;
     }
   }
 
-  /**
-   * Desconecta e libera todos os recursos de áudio
-   */
-  leaveChannel(): void {
+  private cleanupLocalMedia(): void {
     if (this.animFrameId) {
       cancelAnimationFrame(this.animFrameId);
       this.animFrameId = null;
     }
-
     if (this.localStream) {
       this.localStream.getTracks().forEach((track) => track.stop());
       this.localStream = null;
     }
-
     if (this.audioContext && this.audioContext.state !== 'closed') {
       this.audioContext.close().catch(() => {});
       this.audioContext = null;
     }
+    this.analyser = null;
+    this.inputGain = null;
+  }
+
+  leaveChannel(): void {
+    this.cleanupLocalMedia();
 
     this.peers.forEach(({ pc, audioEl }) => {
+      pc.onicecandidate = null;
+      pc.ontrack = null;
+      pc.onconnectionstatechange = null;
+      pc.oniceconnectionstatechange = null;
       pc.close();
-      if (audioEl) audioEl.remove();
+      if (audioEl) {
+        audioEl.srcObject = null;
+        audioEl.remove();
+      }
     });
     this.peers.clear();
 
@@ -158,30 +198,21 @@ class WebRTCVoiceService {
         type: 'voice:leave',
         channelId: this.connectedChannelId,
       });
-      this.broadcastSignaling({
-        type: 'user-left',
-        channelId: this.connectedChannelId,
-      });
     }
 
     this.connectedChannelId = null;
     this.connectedChannelName = null;
     this.isConnected = false;
+    this.connectionState = 'disconnected';
     this.isSpeaking = false;
     this.inputVolume = 0;
     this.activePeers = [];
   }
 
-  /**
-   * Modifica a taxa de bits do Opus dinamicamente (64k até 384k)
-   */
   setBitrate(bitrate: 64 | 96 | 128 | 256 | 384): void {
     this.bitrateKbps = bitrate;
   }
 
-  /**
-   * Muta ou desmuta a faixa de áudio local
-   */
   setMute(isMuted: boolean): void {
     if (this.localStream) {
       this.localStream.getAudioTracks().forEach((track) => {
@@ -193,40 +224,36 @@ class WebRTCVoiceService {
     }
   }
 
-  /**
-   * Monitora volume de entrada em tempo real
-   */
+  setDeafen(isDeafened: boolean): void {
+    this.isDeafenedState = isDeafened;
+    for (const { audioEl } of this.peers.values()) {
+      if (audioEl) {
+        audioEl.muted = isDeafened;
+      }
+    }
+    if (isDeafened) {
+      this.setMute(true);
+    }
+  }
+
   private startLevelMonitoring(): void {
     if (!this.analyser) return;
-
     const dataArray = new Uint8Array(this.analyser.frequencyBinCount);
 
     const checkLevel = () => {
       if (!this.analyser || !this.isConnected) return;
-
       this.analyser.getByteFrequencyData(dataArray);
       let sum = 0;
       for (let i = 0; i < dataArray.length; i++) {
         sum += dataArray[i];
       }
-
       const avg = sum / dataArray.length;
       this.inputVolume = Math.min(100, Math.round((avg / 128) * 100));
-
-      // Threshold de detecção de fala (VAD ultrarrápido)
-      const speakingThreshold = 14;
-      this.isSpeaking = this.inputVolume > speakingThreshold;
-
+      this.isSpeaking = this.inputVolume > 14;
       this.animFrameId = requestAnimationFrame(checkLevel);
     };
 
     checkLevel();
-  }
-
-  private broadcastSignaling(msg: unknown): void {
-    try {
-      this.broadcastChannel?.postMessage(msg);
-    } catch {}
   }
 
   private getOrCreatePeerConnection(peerId: string): RTCPeerConnection {
@@ -234,10 +261,7 @@ class WebRTCVoiceService {
     if (existing) return existing.pc;
 
     const pc = new RTCPeerConnection({
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-      ],
+      iceServers: this.iceServers as RTCIceServer[],
     });
 
     if (this.localStream) {
@@ -257,6 +281,19 @@ class WebRTCVoiceService {
       }
     };
 
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'connected') {
+        this.connectionState = 'connected';
+      } else if (pc.connectionState === 'disconnected') {
+        this.connectionState = 'reconnecting';
+      } else if (pc.connectionState === 'failed') {
+        this.connectionState = 'reconnecting';
+        if (typeof pc.restartIce === 'function') {
+          pc.restartIce();
+        }
+      }
+    };
+
     pc.ontrack = (e) => {
       const [remoteStream] = e.streams;
       if (!remoteStream || typeof document === 'undefined') return;
@@ -265,6 +302,7 @@ class WebRTCVoiceService {
       if (!audioEl) {
         audioEl = document.createElement('audio');
         audioEl.autoplay = true;
+        audioEl.muted = this.isDeafenedState;
         document.body.appendChild(audioEl);
         this.peers.set(peerId, { pc, audioEl });
       }
@@ -280,54 +318,61 @@ class WebRTCVoiceService {
     if (!type.startsWith('voice:') || !this.connectedChannelId) return;
     if (event.channelId && event.channelId !== this.connectedChannelId) return;
 
-    if (type === 'voice:room-peers' && Array.isArray(event.peers)) {
-      for (const raw of event.peers as Array<{ userId: string; displayName?: string; avatarUrl?: string }>) {
-        if (!raw.userId) continue;
-        this.upsertActivePeer(raw.userId, raw.displayName || 'Usuário', raw.avatarUrl || '/loqui-logo.svg');
-        const pc = this.getOrCreatePeerConnection(raw.userId);
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
+    try {
+      if (type === 'voice:room-peers' && Array.isArray(event.peers)) {
+        for (const raw of event.peers as Array<{ userId: string; displayName?: string; avatarUrl?: string }>) {
+          if (!raw.userId) continue;
+          this.upsertActivePeer(raw.userId, raw.displayName || 'Usuário', raw.avatarUrl || '/loqui-logo.svg');
+          const pc = this.getOrCreatePeerConnection(raw.userId);
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          realtimeService.send({
+            type: 'voice:offer',
+            channelId: this.connectedChannelId,
+            targetUserId: raw.userId,
+            payload: offer,
+          });
+        }
+      } else if (type === 'voice:user-joined' && event.peer) {
+        const peer = event.peer as { userId: string; displayName?: string; avatarUrl?: string };
+        if (peer.userId) {
+          this.upsertActivePeer(peer.userId, peer.displayName || 'Usuário', peer.avatarUrl || '/loqui-logo.svg');
+        }
+      } else if (type === 'voice:user-left' && typeof event.userId === 'string') {
+        const entry = this.peers.get(event.userId);
+        if (entry) {
+          entry.pc.close();
+          if (entry.audioEl) {
+            entry.audioEl.srcObject = null;
+            entry.audioEl.remove();
+          }
+          this.peers.delete(event.userId);
+        }
+        this.activePeers = this.activePeers.filter((p) => p.id !== event.userId);
+      } else if (type === 'voice:offer' && typeof event.fromUserId === 'string' && event.payload) {
+        const pc = this.getOrCreatePeerConnection(event.fromUserId);
+        await pc.setRemoteDescription(new RTCSessionDescription(event.payload as RTCSessionDescriptionInit));
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
         realtimeService.send({
-          type: 'voice:offer',
+          type: 'voice:answer',
           channelId: this.connectedChannelId,
-          targetUserId: raw.userId,
-          payload: offer,
+          targetUserId: event.fromUserId,
+          payload: answer,
         });
+      } else if (type === 'voice:answer' && typeof event.fromUserId === 'string' && event.payload) {
+        const entry = this.peers.get(event.fromUserId);
+        if (entry) {
+          await entry.pc.setRemoteDescription(new RTCSessionDescription(event.payload as RTCSessionDescriptionInit));
+        }
+      } else if (type === 'voice:ice' && typeof event.fromUserId === 'string' && event.payload) {
+        const entry = this.peers.get(event.fromUserId);
+        if (entry) {
+          await entry.pc.addIceCandidate(new RTCIceCandidate(event.payload as RTCIceCandidateInit));
+        }
       }
-    } else if (type === 'voice:user-joined' && event.peer) {
-      const peer = event.peer as { userId: string; displayName?: string; avatarUrl?: string };
-      if (peer.userId) {
-        this.upsertActivePeer(peer.userId, peer.displayName || 'Usuário', peer.avatarUrl || '/loqui-logo.svg');
-      }
-    } else if (type === 'voice:user-left' && typeof event.userId === 'string') {
-      const entry = this.peers.get(event.userId);
-      if (entry) {
-        entry.pc.close();
-        entry.audioEl?.remove();
-        this.peers.delete(event.userId);
-      }
-      this.activePeers = this.activePeers.filter((p) => p.id !== event.userId);
-    } else if (type === 'voice:offer' && typeof event.fromUserId === 'string' && event.payload) {
-      const pc = this.getOrCreatePeerConnection(event.fromUserId);
-      await pc.setRemoteDescription(new RTCSessionDescription(event.payload as RTCSessionDescriptionInit));
-      const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
-      realtimeService.send({
-        type: 'voice:answer',
-        channelId: this.connectedChannelId,
-        targetUserId: event.fromUserId,
-        payload: answer,
-      });
-    } else if (type === 'voice:answer' && typeof event.fromUserId === 'string' && event.payload) {
-      const entry = this.peers.get(event.fromUserId);
-      if (entry) {
-        await entry.pc.setRemoteDescription(new RTCSessionDescription(event.payload as RTCSessionDescriptionInit));
-      }
-    } else if (type === 'voice:ice' && typeof event.fromUserId === 'string' && event.payload) {
-      const entry = this.peers.get(event.fromUserId);
-      if (entry) {
-        await entry.pc.addIceCandidate(new RTCIceCandidate(event.payload as RTCIceCandidateInit));
-      }
+    } catch {
+      this.lastError = 'Falha na negociação WebRTC com um participante da sala.';
     }
   }
 
@@ -348,22 +393,11 @@ class WebRTCVoiceService {
     }
   }
 
-  private handleSignalingMessage(data: { type: string; channelId?: string; userId?: string; displayName?: string }): void {
-    if (!data || !this.connectedChannelId || data.channelId !== this.connectedChannelId) return;
-
-    if (data.type === 'user-joined' && data.userId) {
-      this.upsertActivePeer(data.userId, data.displayName || 'Usuário', '/loqui-logo.svg');
-    } else if (data.type === 'user-left' && data.userId) {
-      this.activePeers = this.activePeers.filter((p) => p.id !== data.userId);
-    }
-  }
-
-  /**
-   * Retorna telemetria atual da conexão de voz
-   */
   getStats(): VoiceConnectionStats {
     return {
       connected: this.isConnected,
+      connectionState: this.connectionState,
+      lastError: this.lastError,
       channelId: this.connectedChannelId,
       channelName: this.connectedChannelName,
       bitrateKbps: this.bitrateKbps,
