@@ -126,11 +126,16 @@ class RealtimeHub:
                 {"type": "voice:user-joined", "channelId": channel_id, "peer": peer_info},
                 exclude_user=user_id,
             )
+            await self.send_to_users(
+                recipients,
+                {"type": "voice:room-state", "channelId": channel_id, "peers": list(room.values())},
+            )
 
         elif msg_type == "voice:leave" and channel_id:
             room = self.voice_rooms.get(channel_id)
             if room and user_id in room:
                 room.pop(user_id, None)
+                remaining = list(room.values())
                 if not room:
                     self.voice_rooms.pop(channel_id, None)
                 recipients = allowed_users if allowed_users is not None else set(room.keys())
@@ -138,6 +143,10 @@ class RealtimeHub:
                     recipients,
                     {"type": "voice:user-left", "channelId": channel_id, "userId": user_id},
                     exclude_user=user_id,
+                )
+                await self.send_to_users(
+                    recipients,
+                    {"type": "voice:room-state", "channelId": channel_id, "peers": remaining},
                 )
 
         elif msg_type in ("voice:offer", "voice:answer", "voice:ice"):
