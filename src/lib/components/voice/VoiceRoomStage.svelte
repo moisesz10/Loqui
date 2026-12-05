@@ -5,8 +5,15 @@
   let isScreenSharing = $state(false);
   let isCameraOn = $state(false);
 
+  let viewedVoiceChannel = $derived(
+    appState.activeChannel?.type === 'voice' ? appState.activeChannel : appState.activeVoiceChannel,
+  );
+  let isConnectedToThisRoom = $derived(
+    Boolean(viewedVoiceChannel && appState.activeVoiceChannelId === viewedVoiceChannel.id),
+  );
+
   let voiceChannelMessages = $derived(
-    appState.messages[appState.activeVoiceChannel?.id || 'ch_voice_1'] || [],
+    appState.messages[viewedVoiceChannel?.id || 'ch_voice_1'] || [],
   );
 
   function handleSendVoiceMessage() {
@@ -57,7 +64,7 @@
             <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
           </svg>
-          <h1 class="v-title">{appState.activeVoiceChannel?.name || 'Sala de Voz'}</h1>
+          <h1 class="v-title">{viewedVoiceChannel?.name || 'Sala de Voz'}</h1>
           <span class="v-badge">OPUS 384K • {appState.pingMs}ms</span>
         </div>
       </div>
@@ -120,33 +127,56 @@
       </div>
     </header>
 
+    {#if !isConnectedToThisRoom}
+      <div
+        style="margin: 16px 24px 0; padding: 14px 18px; border-radius: 12px; background: rgba(248, 113, 113, 0.14); border: 1px solid rgba(248, 113, 113, 0.4); color: #fecaca; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;"
+        role="alert"
+      >
+        <span style="font-size: 0.88rem;">
+          {appState.globalBroadcastAlert || 'Você ainda não está conectado ao áudio desta sala. Autorize o microfone e clique em Conectar.'}
+        </span>
+        {#if viewedVoiceChannel}
+          <button
+            type="button"
+            class="stage-ctrl-btn"
+            style="background: #6833ff; color: #fff; border: none;"
+            onclick={() => appState.joinVoiceChannel(viewedVoiceChannel.id)}
+          >
+            Conectar à Sala
+          </button>
+        {/if}
+      </div>
+    {/if}
+
     <!-- Grid Limpo de Participantes Conectados -->
     <div class="participants-grid">
-      <div
-        class="participant-card border_component"
-        class:speaking-card={appState.currentUser.isSpeaking}
-      >
-        <div class="participant-avatar-container">
-          <div class="big-avatar-ring" class:speaking={appState.currentUser.isSpeaking}>
-            <img
-              src={appState.currentUser.avatarUrl}
-              alt={appState.currentUser.displayName}
-              class="stage-big-avatar"
-            />
+      {#if isConnectedToThisRoom}
+        <div
+          class="participant-card border_component"
+          class:speaking-card={appState.currentUser.isSpeaking}
+        >
+          <div class="participant-avatar-container">
+            <div class="big-avatar-ring" class:speaking={appState.currentUser.isSpeaking}>
+              <img
+                src={appState.currentUser.avatarUrl}
+                alt={appState.currentUser.displayName}
+                class="stage-big-avatar"
+              />
+            </div>
+          </div>
+
+          <div class="participant-bottom-tag">
+            <span class="user-display">{appState.currentUser.displayName}</span>
+            {#if appState.currentUser.isMuted}
+              <span class="muted-pill">Mutado</span>
+            {:else}
+              <span class="online-pill">Conectado</span>
+            {/if}
           </div>
         </div>
+      {/if}
 
-        <div class="participant-bottom-tag">
-          <span class="user-display">{appState.currentUser.displayName}</span>
-          {#if appState.currentUser.isMuted}
-            <span class="muted-pill">Mutado</span>
-          {:else}
-            <span class="online-pill">Conectado</span>
-          {/if}
-        </div>
-      </div>
-
-      {#each appState.getVoicePeers(appState.activeVoiceChannel?.id) as peer (peer.userId)}
+      {#each appState.getVoicePeers(viewedVoiceChannel?.id) as peer (peer.userId)}
         <div class="participant-card border_component">
           <div class="participant-avatar-container">
             <div class="big-avatar-ring">

@@ -106,31 +106,47 @@ export class WebRTCVoiceService {
         this.iceServers = DEFAULT_ICE_SERVERS;
       }
 
-      // 2. Captura real do microfone (48kHz com cancelamento de eco e supressão de ruído)
-      this.localStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: false,
-          sampleRate: 48000,
-          channelCount: 2,
-        },
-        video: false,
-      });
+      // 2. Captura real do microfone (constraints compatíveis com headsets mono/estéreo/Bluetooth)
+      try {
+        this.localStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+          video: false,
+        });
+      } catch (constraintErr) {
+        if (
+          constraintErr instanceof DOMException &&
+          (constraintErr.name === 'NotAllowedError' || constraintErr.name === 'PermissionDeniedError')
+        ) {
+          throw constraintErr;
+        }
+        // Fallback universal caso o dispositivo rejeite qualquer constraint específica
+        this.localStream = await navigator.mediaDevices.getUserMedia({
+          audio: true,
+          video: false,
+        });
+      }
 
-      // 3. Contexto Web Audio para análise espectral e VAD
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtx) {
-        this.audioContext = new AudioCtx({ sampleRate: 48000 });
-        const sourceNode = this.audioContext.createMediaStreamSource(this.localStream);
-        this.inputGain = this.audioContext.createGain();
-        this.analyser = this.audioContext.createAnalyser();
-        this.analyser.fftSize = 256;
-        this.analyser.smoothingTimeConstant = 0.4;
-        sourceNode.connect(this.inputGain);
-        this.inputGain.connect(this.analyser);
+      // 3. Contexto Web Audio para análise espectral e VAD (sem forçar sampleRate para evitar falhas em headsets 16k/44.1k)
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          this.audioContext = new AudioCtx();
+          const sourceNode = this.audioContext.createMediaStreamSource(this.localStream);
+          this.inputGain = this.audioContext.createGain();
+          this.analyser = this.audioContext.createAnalyser();
+          this.analyser.fftSize = 256;
+          this.analyser.smoothingTimeConstant = 0.4;
+          sourceNode.connect(this.inputGain);
+          this.inputGain.connect(this.analyser);
+        }
+      } catch {
+        // Análise visual de nível é opcional e nunca deve impedir a entrada na sala de voz
       }
 
       this.connectedChannelId = channelId;
