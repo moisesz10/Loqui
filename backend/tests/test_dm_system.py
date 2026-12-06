@@ -441,3 +441,22 @@ def test_dm_two_independent_accounts_idempotency_persistence_and_relogin():
         assert db_msgs[1].sender_id == bob["user"]["id"]
     finally:
         db.close()
+
+
+def test_dm_cors_preflight_allows_idempotency_key():
+    """Garante que o preflight CORS aceita o header Idempotency-Key usado pelo frontend."""
+    from app.core.config import settings
+
+    origin = settings.CORS_ORIGINS[0]
+    test_client = TestClient(app)
+    res = test_client.options(
+        "/api/v1/dm/conversations/test-conv/messages",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type,idempotency-key",
+        },
+    )
+    assert res.status_code == 200
+    allowed = (res.headers.get("access-control-allow-headers") or "").lower()
+    assert "idempotency-key" in allowed
