@@ -208,10 +208,22 @@ class AppStateManager {
       const chId = raw.channelId;
       const existing = this.messages[chId] || [];
       if (!existing.some((m) => m.id === raw.id)) {
-        this.messages[chId] = [
-          ...existing,
-          { ...raw, createdAt: new Date(raw.createdAt) },
-        ];
+        const incomingMsg: ChatMessage = { ...raw, createdAt: new Date(raw.createdAt) };
+        // Se já existe uma mensagem otimista local (msg_*) do mesmo autor/conteúdo, substitui no lugar para evitar duplicata
+        const optimisticIdx =
+          raw.author?.id === this.currentUser.id
+            ? existing.findIndex(
+                (m) =>
+                  m.id.startsWith('msg_') &&
+                  m.author?.id === this.currentUser.id &&
+                  m.content === raw.content,
+              )
+            : -1;
+        if (optimisticIdx >= 0) {
+          this.messages[chId] = existing.map((m, idx) => (idx === optimisticIdx ? incomingMsg : m));
+        } else {
+          this.messages[chId] = [...existing, incomingMsg];
+        }
       }
       // Se chegou uma DM de outro usuário, garante que a conversa apareça automaticamente na barra de DMs
       if (chId.startsWith('dm_') && raw.author && raw.author.id && raw.author.id !== this.currentUser.id) {
@@ -1060,10 +1072,9 @@ class AppStateManager {
 
   appendMessage(msg: ChatMessage): void {
     const chId = msg.channelId || this.activeChannelId;
-    if (!this.messages[chId]) {
-      this.messages[chId] = [];
-    }
-    this.messages[chId] = [...this.messages[chId], msg];
+    const current = this.messages[chId] || [];
+    if (current.some((m) => m.id === msg.id)) return;
+    this.messages[chId] = [...current, msg];
     persistenceService.saveMessages(this.messages);
   }
 
@@ -1105,9 +1116,11 @@ class AppStateManager {
         .then((remote) => {
           const remoteId = String(remote.id || '');
           if (remoteId && remoteId !== newMessage.id) {
-            this.messages[targetChannelId] = (this.messages[targetChannelId] || []).map((m) =>
-              m.id === newMessage.id ? { ...m, id: remoteId } : m,
-            );
+            const list = this.messages[targetChannelId] || [];
+            const alreadyHasRemote = list.some((m) => m.id === remoteId);
+            this.messages[targetChannelId] = alreadyHasRemote
+              ? list.filter((m) => m.id !== newMessage.id)
+              : list.map((m) => (m.id === newMessage.id ? { ...m, id: remoteId } : m));
           }
         })
         .catch(() => {});
