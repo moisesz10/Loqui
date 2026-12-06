@@ -19,6 +19,7 @@ export class RealtimeService {
   private seenEventIds: Set<string> = new Set();
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
+  private pongTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectDelayMs = 1500;
   private shouldReconnect = false;
   private hasConnectedOnce = false;
@@ -36,7 +37,11 @@ export class RealtimeService {
 
   private emit(event: Record<string, unknown>): void {
     for (const listener of this.listeners) {
-      listener(event);
+      try {
+        listener(event);
+      } catch (err) {
+        console.error('[LOQUI REALTIME] Erro em listener de evento:', event.type, err);
+      }
     }
   }
 
@@ -64,7 +69,16 @@ export class RealtimeService {
   private startPing(): void {
     this.stopPing();
     this.pingTimer = setInterval(() => {
-      this.send({ type: 'ping' });
+      if (this.ws && this.ws.readyState === WebSocket.OPEN && this.isConnected) {
+        this.send({ type: 'ping' });
+        if (this.pongTimeoutTimer) clearTimeout(this.pongTimeoutTimer);
+        this.pongTimeoutTimer = setTimeout(() => {
+          // Conexão zumbi (sem pong em 10s): força reconexão limpa
+          if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+            this.ws.close();
+          }
+        }, 10000);
+      }
     }, PING_INTERVAL_MS);
   }
 
@@ -72,6 +86,10 @@ export class RealtimeService {
     if (this.pingTimer) {
       clearInterval(this.pingTimer);
       this.pingTimer = null;
+    }
+    if (this.pongTimeoutTimer) {
+      clearTimeout(this.pongTimeoutTimer);
+      this.pongTimeoutTimer = null;
     }
   }
 
@@ -98,7 +116,13 @@ export class RealtimeService {
       socket.onmessage = (msgEvent) => {
         try {
           const data = JSON.parse(msgEvent.data) as Record<string, unknown>;
-          if (data.type === 'pong') return;
+          if (data.type === 'pong') {
+            if (this.pongTimeoutTimer) {
+              clearTimeout(this.pongTimeoutTimer);
+              this.pongTimeoutTimer = null;
+            }
+            return;
+          }
 
           if (data.type === 'auth:ok') {
             const wasReconnect = this.hasConnectedOnce;

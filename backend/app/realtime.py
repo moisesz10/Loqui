@@ -33,28 +33,32 @@ class RealtimeHub:
         self.user_sockets: dict[str, set[WebSocket]] = {}
         # voice_channel_id -> { user_id: { userId, displayName, avatarUrl } }
         self.voice_rooms: dict[str, dict[str, dict]] = {}
-        self._redis_client = None
+        self._redis_url: str | None = None
+        self._redis_pub = None
+        self._redis_sub = None
         self._pubsub_task: asyncio.Task | None = None
 
     async def start_redis_bridge(self, redis_url: str | None) -> None:
-        """Ativa distribuição multi-instância via Redis Pub/Sub com fallback seguro em memória."""
+        """Ativa distribuição multi-instância via Redis Pub/Sub com clientes separados (pub/sub) e reconexão."""
         if not redis_url or self._pubsub_task is not None:
             return
+        self._redis_url = redis_url
         try:
             import redis.asyncio as aioredis
 
-            self._redis_client = aioredis.from_url(
+            self._redis_pub = aioredis.from_url(
                 redis_url,
                 decode_responses=True,
                 socket_connect_timeout=2,
-                socket_timeout=5,
+                socket_timeout=3,
+                health_check_interval=30,
             )
-            await self._redis_client.ping()
+            await self._redis_pub.ping()
             self._pubsub_task = asyncio.create_task(self._listen_redis_loop())
             logger.info("[LOQUI REALTIME] Redis Pub/Sub ativo (instance=%s)", self.instance_id[:8])
         except Exception as exc:
             logger.warning("[LOQUI REALTIME] Redis Pub/Sub indisponível (%s); mantendo entrega local.", type(exc).__name__)
-            self._redis_client = None
+            self._redis_pub = None
 
     async def stop_redis_bridge(self) -> None:
         if self._pubsub_task:
@@ -64,12 +68,14 @@ class RealtimeHub:
             except asyncio.CancelledError:
                 pass
             self._pubsub_task = None
-        if self._redis_client:
-            try:
-                await self._redis_client.aclose()
-            except Exception:
-                pass
-            self._redis_client = None
+        for client_attr in ("_redis_sub", "_redis_pub"):
+            client = getattr(self, client_attr, None)
+            if client:
+                try:
+                    await client.aclose()
+                except Exception:
+                    pass
+                setattr(self, client_attr, None)
 
     async def _publish_cluster(
         self,
@@ -79,7 +85,7 @@ class RealtimeHub:
         target_user_ids: set[str] | None = None,
         exclude_user: str | None = None,
     ) -> None:
-        if not self._redis_client:
+        if not self._redis_pub:
             return
         envelope = {
             "origin": self.instance_id,
@@ -89,45 +95,68 @@ class RealtimeHub:
             "event": event,
         }
         try:
-            await self._redis_client.publish(REDIS_REALTIME_CHANNEL, json.dumps(envelope))
+            await self._redis_pub.publish(REDIS_REALTIME_CHANNEL, json.dumps(envelope))
         except Exception as exc:
             logger.warning("[LOQUI REALTIME] Falha ao publicar no Redis Pub/Sub (%s).", type(exc).__name__)
 
     async def _listen_redis_loop(self) -> None:
-        if not self._redis_client:
+        if not self._redis_url:
             return
-        pubsub = self._redis_client.pubsub()
-        try:
-            await pubsub.subscribe(REDIS_REALTIME_CHANNEL)
-            async for message in pubsub.listen():
-                if message.get("type") != "message":
-                    continue
-                try:
-                    envelope = json.loads(message["data"])
-                except Exception:
-                    continue
-                if not isinstance(envelope, dict) or envelope.get("origin") == self.instance_id:
-                    continue
-                event = envelope.get("event")
-                if not isinstance(event, dict):
-                    continue
-                scope = envelope.get("scope")
-                exclude_user = envelope.get("excludeUser")
-                if scope == "broadcast":
-                    await self._deliver_local_broadcast(event, exclude_user=exclude_user)
-                elif scope == "users":
-                    targets = set(envelope.get("targetUserIds") or [])
-                    await self._deliver_local_users(targets, event, exclude_user=exclude_user)
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            logger.warning("[LOQUI REALTIME] Loop Redis Pub/Sub interrompido (%s).", type(exc).__name__)
-        finally:
+        import redis.asyncio as aioredis
+
+        while True:
+            pubsub = None
             try:
-                await pubsub.unsubscribe(REDIS_REALTIME_CHANNEL)
-                await pubsub.aclose()
-            except Exception:
-                pass
+                # Cliente dedicado para Pub/Sub SEM socket_timeout (listen fica bloqueado aguardando eventos)
+                self._redis_sub = aioredis.from_url(
+                    self._redis_url,
+                    decode_responses=True,
+                    socket_connect_timeout=3,
+                    socket_timeout=None,
+                    health_check_interval=30,
+                )
+                pubsub = self._redis_sub.pubsub()
+                await pubsub.subscribe(REDIS_REALTIME_CHANNEL)
+                async for message in pubsub.listen():
+                    if message.get("type") != "message":
+                        continue
+                    try:
+                        envelope = json.loads(message["data"])
+                    except Exception:
+                        continue
+                    if not isinstance(envelope, dict) or envelope.get("origin") == self.instance_id:
+                        continue
+                    event = envelope.get("event")
+                    if not isinstance(event, dict):
+                        continue
+                    scope = envelope.get("scope")
+                    exclude_user = envelope.get("excludeUser")
+                    if scope == "broadcast":
+                        await self._deliver_local_broadcast(event, exclude_user=exclude_user)
+                    elif scope == "users":
+                        targets = set(envelope.get("targetUserIds") or [])
+                        await self._deliver_local_users(targets, event, exclude_user=exclude_user)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.warning(
+                    "[LOQUI REALTIME] Loop Redis Pub/Sub interrompido (%s); reconectando em 2s.",
+                    type(exc).__name__,
+                )
+                await asyncio.sleep(2)
+            finally:
+                if pubsub is not None:
+                    try:
+                        await pubsub.unsubscribe(REDIS_REALTIME_CHANNEL)
+                        await pubsub.aclose()
+                    except Exception:
+                        pass
+                if self._redis_sub is not None:
+                    try:
+                        await self._redis_sub.aclose()
+                    except Exception:
+                        pass
+                    self._redis_sub = None
 
     async def connect(self, user_id: str, ws: WebSocket) -> None:
         await ws.accept()

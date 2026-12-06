@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { appState } from '../../services/app-state.svelte';
+  import { realtimeService } from '../../services/realtime-service';
   import {
     dmService,
     type DmAttachment,
@@ -52,7 +53,22 @@
   onMount(() => {
     dmService.setCurrentUser(appState.currentUser.id, appState.currentUser.displayName);
     dmService.requestNotificationPermission();
+    if (!realtimeService.isConnected) {
+      realtimeService.connect();
+    }
     void dmService.loadConversations('', false);
+
+    // Fallback seguro: só sincroniza via HTTP se o WebSocket estiver desconectado
+    const fallbackTimer = setInterval(() => {
+      if (!realtimeService.isConnected && document.visibilityState === 'visible') {
+        realtimeService.connect();
+        void dmService.syncActiveState();
+      }
+    }, 4000);
+
+    return () => {
+      clearInterval(fallbackTimer);
+    };
   });
 
   // Auto-scroll para a última mensagem ao receber/enviar na conversa ativa

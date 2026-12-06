@@ -131,6 +131,47 @@ class DmService {
   constructor() {
     if (typeof window !== 'undefined') {
       realtimeService.subscribe((event) => this.handleRealtimeEvent(event));
+      const onResume = () => {
+        if (document.visibilityState === 'visible' && this.currentUserId) {
+          if (!realtimeService.isConnected && apiClient.getToken()) {
+            realtimeService.connect();
+          }
+          void this.syncActiveState();
+        }
+      };
+      window.addEventListener('focus', onResume);
+      document.addEventListener('visibilitychange', onResume);
+    }
+  }
+
+  /** Sincroniza silenciosamente conversas e mensagens da conversa ativa sem piscar a UI. */
+  async syncActiveState(): Promise<void> {
+    if (!this.currentUserId) return;
+    try {
+      const list = await this.apiRequest<DmConversation[]>('/api/v1/dm/conversations?archived=false');
+      this.conversations = list;
+      this.initialized = true;
+      if (this.activeConversationId) {
+        const convId = this.activeConversationId;
+        const data = await this.apiRequest<{
+          messages: DmMessage[];
+          hasMore: boolean;
+          nextCursor: string | null;
+        }>(`/api/v1/dm/conversations/${encodeURIComponent(convId)}/messages?limit=30`);
+        const current = this.messagesByConversation[convId] || [];
+        // Preserva eventuais mensagens locais em estado 'sending' ou 'failed'
+        const pendingLocal = current.filter(
+          (m) => m.id.startsWith('temp_') && (m.receiptStatus === 'sending' || m.receiptStatus === 'failed'),
+        );
+        this.messagesByConversation = {
+          ...this.messagesByConversation,
+          [convId]: this.dedupeMessages([...data.messages, ...pendingLocal]),
+        };
+        this.hasMoreByConversation = { ...this.hasMoreByConversation, [convId]: data.hasMore };
+        this.nextCursorByConversation = { ...this.nextCursorByConversation, [convId]: data.nextCursor };
+      }
+    } catch {
+      // Silencioso no sync em segundo plano
     }
   }
 
@@ -692,11 +733,8 @@ class DmService {
   private handleRealtimeEvent(event: Record<string, unknown>): void {
     const type = String(event.type || '');
 
-    if (type === 'realtime:reconnected' && this.initialized) {
-      void this.loadConversations('', false);
-      if (this.activeConversationId) {
-        void this.loadMessages(this.activeConversationId);
-      }
+    if ((type === 'realtime:reconnected' || type === 'auth:ok') && this.currentUserId) {
+      void this.syncActiveState();
       return;
     }
 
