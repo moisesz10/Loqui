@@ -12,7 +12,9 @@ from typing import Protocol
 
 from app.core.config import settings
 
-_SAFE_STORED_FILENAME_RE = re.compile(r"^[a-f0-9]{32}\.(png|jpg|jpeg|webp|gif)$")
+_SAFE_STORED_FILENAME_RE = re.compile(
+    r"^[a-f0-9]{32}\.(png|jpg|jpeg|webp|gif|mp4|webm|pdf|txt|zip|csv|json|docx)$"
+)
 
 
 def validate_stored_filename(filename: str) -> str:

@@ -3,6 +3,7 @@
   import QRCode from 'qrcode';
   import { appState } from '../../services/app-state.svelte';
   import { apiClient } from '../../services/api-client';
+  import { dmService } from '../../services/dm-service.svelte';
   import type { InputMode } from '../../domain/models/audio-settings';
   import LoquiLogo from '../common/LoquiLogo.svelte';
   import { APP_ICONS } from '../../domain/models/app-icons';
@@ -89,6 +90,8 @@
         accountFeedback = '';
         securityFeedback = '';
         if (appState.isAuthenticated) {
+          void dmService.loadPrivacy();
+          void dmService.loadBlocks();
           void apiClient
             .me()
             .then((meData) => {
@@ -589,38 +592,78 @@
             </div>
 
           {:else if currentTab === 'privacy'}
-            <!-- ABA 3: PRIVACIDADE & DADOS -->
+            <!-- ABA 3: PRIVACIDADE & DADOS (Integrada ao backend /api/v1/dm/privacy e /blocks) -->
             <div class="field-group">
-              <span class="field-label">QUEM PODE ME ENVIAR PEDIDOS DE AMIZADE</span>
+              <span class="field-label">QUEM PODE ME ENVIAR MENSAGENS DIRETAS (DM)</span>
               <div class="theme-cards-grid">
                 <button
                   type="button"
                   class="mode-choice-btn"
-                  class:active={friendRequestPolicy === 'all'}
-                  onclick={() => (friendRequestPolicy = 'all')}
+                  class:active={dmService.privacy.allowDmsFrom === 'everyone'}
+                  onclick={() => void dmService.updatePrivacy({ allowDmsFrom: 'everyone' })}
                 >
                   Todos
                 </button>
                 <button
                   type="button"
                   class="mode-choice-btn"
-                  class:active={friendRequestPolicy === 'friends-of-friends'}
-                  onclick={() => (friendRequestPolicy = 'friends-of-friends')}
+                  class:active={dmService.privacy.allowDmsFrom === 'friends_only'}
+                  onclick={() => void dmService.updatePrivacy({ allowDmsFrom: 'friends_only' })}
                 >
-                  Amigos em Comum
+                  Apenas Amigos
                 </button>
                 <button
                   type="button"
                   class="mode-choice-btn"
-                  class:active={friendRequestPolicy === 'server-members'}
-                  onclick={() => (friendRequestPolicy = 'server-members')}
+                  class:active={dmService.privacy.allowDmsFrom === 'none'}
+                  onclick={() => void dmService.updatePrivacy({ allowDmsFrom: 'none' })}
                 >
-                  Membros do Servidor
+                  Ninguém
                 </button>
               </div>
             </div>
 
             <div class="toggles-stack">
+              <div class="toggle-row">
+                <div>
+                  <span class="toggle-title">Confirmação de Leitura (Recibos ✓✓)</span>
+                  <span class="toggle-desc">Permite que seus contatos vejam quando você visualizou uma mensagem direta.</span>
+                </div>
+                <button
+                  type="button"
+                  class="orchid-switch"
+                  class:active={dmService.privacy.readReceiptsEnabled}
+                  onclick={() =>
+                    void dmService.updatePrivacy({ readReceiptsEnabled: !dmService.privacy.readReceiptsEnabled })}
+                  role="switch"
+                  aria-checked={dmService.privacy.readReceiptsEnabled}
+                  aria-label="Confirmação de Leitura"
+                >
+                  <span class="switch-dot"></span>
+                </button>
+              </div>
+
+              {#if dmService.blockedUsers.length > 0}
+                <div class="field-group" style="margin-top: 8px;">
+                  <span class="field-label">USUÁRIOS BLOQUEADOS ({dmService.blockedUsers.length})</span>
+                  {#each dmService.blockedUsers as blocked (blocked.id)}
+                    <div class="toggle-row" style="padding: 8px 12px;">
+                      <div>
+                        <span class="toggle-title">{blocked.displayName}</span>
+                        <span class="toggle-desc">@{blocked.username}</span>
+                      </div>
+                      <button
+                        type="button"
+                        class="mode-choice-btn"
+                        onclick={() => void dmService.unblockUser(blocked.id)}
+                      >
+                        Desbloquear
+                      </button>
+                    </div>
+                  {/each}
+                </div>
+              {/if}
+
               <div class="toggle-row">
                 <div>
                   <span class="toggle-title">Mensagens Diretas de Servidores</span>

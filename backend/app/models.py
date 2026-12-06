@@ -195,3 +195,182 @@ class TopicReplyModel(Base):
 
     topic: Mapped["CommunityTopicModel"] = relationship(back_populates="replies")
     author: Mapped["UserModel"] = relationship()
+
+
+# =============================================================================
+# DIRECT MESSAGES (DM) — MODELO NORMALIZADO COMPLETO
+# =============================================================================
+class ConversationModel(Base):
+    """Conversa privada 1:1 (pair_key único evita duplicidade entre o mesmo par de usuários)."""
+
+    __tablename__ = "conversations"
+    __table_args__ = (Index("ix_conversations_last_message_at", "last_message_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    pair_key: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
+    last_message_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+    last_message_preview: Mapped[str] = mapped_column(String(240), default="", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+    participants: Mapped[list["ConversationParticipantModel"]] = relationship(
+        back_populates="conversation", cascade="all, delete-orphan"
+    )
+    messages: Mapped[list["DirectMessageModel"]] = relationship(
+        back_populates="conversation", cascade="all, delete-orphan"
+    )
+
+
+class ConversationParticipantModel(Base):
+    """Estado por participante: arquivamento, silenciamento, exclusão local (hidden_at) e leitura."""
+
+    __tablename__ = "conversation_participants"
+    __table_args__ = (
+        UniqueConstraint("conversation_id", "user_id", name="uq_conversation_participant"),
+        Index("ix_conv_participants_user_state", "user_id", "archived", "hidden_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    conversation_id: Mapped[str] = mapped_column(
+        ForeignKey("conversations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    muted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_read_message_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    last_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+    conversation: Mapped["ConversationModel"] = relationship(back_populates="participants")
+    user: Mapped["UserModel"] = relationship()
+
+
+class DirectMessageModel(Base):
+    """Mensagem privada com suporte a reply, edição, soft-delete, anexos, reações e recibos."""
+
+    __tablename__ = "dm_messages"
+    __table_args__ = (Index("ix_dm_messages_conv_created", "conversation_id", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    conversation_id: Mapped[str] = mapped_column(
+        ForeignKey("conversations.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    sender_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    content: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    reply_to_id: Mapped[str | None] = mapped_column(
+        ForeignKey("dm_messages.id", ondelete="SET NULL"), nullable=True
+    )
+    edited: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deleted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+    conversation: Mapped["ConversationModel"] = relationship(back_populates="messages")
+    sender: Mapped["UserModel"] = relationship()
+    reply_to: Mapped["DirectMessageModel | None"] = relationship(remote_side="DirectMessageModel.id")
+    attachments: Mapped[list["MessageAttachmentModel"]] = relationship(
+        back_populates="message", cascade="all, delete-orphan"
+    )
+    reactions: Mapped[list["MessageReactionModel"]] = relationship(
+        back_populates="message", cascade="all, delete-orphan"
+    )
+    receipts: Mapped[list["MessageReceiptModel"]] = relationship(
+        back_populates="message", cascade="all, delete-orphan"
+    )
+
+
+class MessageAttachmentModel(Base):
+    """Metadados de anexo multimídia (binário fica no storage local/S3, nunca no banco)."""
+
+    __tablename__ = "message_attachments"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    message_id: Mapped[str | None] = mapped_column(
+        ForeignKey("dm_messages.id", ondelete="CASCADE"), index=True, nullable=True
+    )
+    uploader_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    filename: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
+    original_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    mime_type: Mapped[str] = mapped_column(String(120), nullable=False)
+    file_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # image | video | document
+    url: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+    message: Mapped["DirectMessageModel | None"] = relationship(back_populates="attachments")
+
+
+class MessageReactionModel(Base):
+    __tablename__ = "message_reactions"
+    __table_args__ = (UniqueConstraint("message_id", "user_id", "emoji", name="uq_dm_message_reaction"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    message_id: Mapped[str] = mapped_column(
+        ForeignKey("dm_messages.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    emoji: Mapped[str] = mapped_column(String(16), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+    message: Mapped["DirectMessageModel"] = relationship(back_populates="reactions")
+
+
+class MessageReceiptModel(Base):
+    """Recibos de entrega e leitura por mensagem/destinatário."""
+
+    __tablename__ = "message_receipts"
+    __table_args__ = (UniqueConstraint("message_id", "user_id", name="uq_dm_message_receipt"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    message_id: Mapped[str] = mapped_column(
+        ForeignKey("dm_messages.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="delivered", nullable=False)  # delivered | read
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+    message: Mapped["DirectMessageModel"] = relationship(back_populates="receipts")
+
+
+class UserPresenceModel(Base):
+    __tablename__ = "user_presence"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    status: Mapped[str] = mapped_column(String(16), default="offline", nullable=False)  # online | idle | offline
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+
+class UserBlockModel(Base):
+    __tablename__ = "user_blocks"
+    __table_args__ = (UniqueConstraint("blocker_id", "blocked_id", name="uq_user_block_pair"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    blocker_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    blocked_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+
+class UserReportModel(Base):
+    __tablename__ = "user_reports"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    reporter_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    reported_user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    conversation_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
+
+
+class ConversationSettingsModel(Base):
+    """Configurações globais de privacidade de DMs do usuário."""
+
+    __tablename__ = "conversation_settings"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    allow_dms_from: Mapped[str] = mapped_column(
+        String(20), default="everyone", nullable=False
+    )  # everyone | friends_only | none
+    read_receipts_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)

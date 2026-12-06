@@ -67,6 +67,7 @@ class Settings(BaseSettings):
 
     # Limites de API e WebSocket
     MAX_UPLOAD_BYTES: int = 10 * 1024 * 1024  # 10 MB
+    MAX_DM_ATTACHMENT_BYTES: int = 25 * 1024 * 1024  # 25 MB para anexos/vídeos de DM
     AUTH_RATE_LIMIT_MAX: int = 10
     AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 60
     UPLOAD_RATE_LIMIT_MAX: int = 30

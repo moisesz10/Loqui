@@ -1,5 +1,6 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
+  import { dmService } from '../../services/dm-service.svelte';
   import LoquiLogo from '../common/LoquiLogo.svelte';
   import { APP_ICONS } from '../../domain/models/app-icons';
 
@@ -121,6 +122,13 @@
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
         <span>Mensagens Diretas</span>
+        {#if dmService.totalUnreadCount > 0}
+          <span
+            style="background:#6833ff;color:#fff;font-size:0.7rem;font-weight:700;padding:1px 6px;border-radius:999px;margin-left:4px;"
+          >
+            {dmService.totalUnreadCount > 99 ? '99+' : dmService.totalUnreadCount}
+          </span>
+        {/if}
       </button>
 
       <!-- 💬 Comunidade (Aba Independente de Canais) -->

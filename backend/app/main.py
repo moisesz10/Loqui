@@ -61,6 +61,7 @@ from app.core.storage import build_storage_backend, validate_stored_filename
 from app.models import (
     ChannelModel,
     CommunityTopicModel,
+    ConversationParticipantModel,
     FriendshipModel,
     InviteModel,
     MessageModel,
@@ -71,9 +72,12 @@ from app.models import (
     TopicReplyModel,
     TopicUpvoteModel,
     UploadModel,
+    UserBlockModel,
     UserModel,
+    UserPresenceModel,
 )
 from app.realtime import hub
+from app.routers.dm import create_dm_router
 
 if settings.DB_AUTO_CREATE:
     Base.metadata.create_all(bind=engine)
@@ -1980,7 +1984,69 @@ async def websocket_endpoint(ws: WebSocket):
                     },
                     exclude_user=user_id,
                 )
+            elif msg_type == "dm:typing" and isinstance(data.get("conversationId"), str):
+                conv_id = str(data.get("conversationId", ""))[:64]
+                db_check = SessionLocal()
+                try:
+                    parts = (
+                        db_check.query(ConversationParticipantModel.user_id)
+                        .filter(ConversationParticipantModel.conversation_id == conv_id)
+                        .all()
+                    )
+                    part_ids = {p[0] for p in parts}
+                    if user_id not in part_ids:
+                        continue
+                    other_ids = [uid for uid in part_ids if uid != user_id]
+                    if other_ids:
+                        blocked = (
+                            db_check.query(UserBlockModel.id)
+                            .filter(
+                                (
+                                    (UserBlockModel.blocker_id == user_id)
+                                    & (UserBlockModel.blocked_id == other_ids[0])
+                                )
+                                | (
+                                    (UserBlockModel.blocker_id == other_ids[0])
+                                    & (UserBlockModel.blocked_id == user_id)
+                                )
+                            )
+                            .first()
+                        )
+                        if blocked:
+                            continue
+                finally:
+                    db_check.close()
+                await hub.send_to_users(
+                    part_ids,
+                    {
+                        "type": "dm:typing",
+                        "conversationId": conv_id,
+                        "userId": user_id,
+                        "displayName": str(data.get("displayName", ""))[:100],
+                        "isTyping": bool(data.get("isTyping", True)),
+                    },
+                    exclude_user=user_id,
+                )
     except WebSocketDisconnect:
         pass
     finally:
         await hub.disconnect(user_id, ws)
+        if user_id not in hub.user_sockets:
+            db_pres = SessionLocal()
+            try:
+                pres = db_pres.query(UserPresenceModel).filter(UserPresenceModel.user_id == user_id).first()
+                now_utc = datetime.now(UTC)
+                if pres:
+                    pres.status = "offline"
+                    pres.last_seen_at = now_utc
+                else:
+                    db_pres.add(UserPresenceModel(user_id=user_id, status="offline", last_seen_at=now_utc))
+                db_pres.commit()
+            except Exception:
+                pass
+            finally:
+                db_pres.close()
+
+
+# Monta router modular de Mensagens Diretas (DM) completo
+app.include_router(create_dm_router(get_current_user, get_client_ip, storage_backend))

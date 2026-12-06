@@ -19,11 +19,13 @@
   import AchievementsPanel from '../lib/components/achievements/AchievementsPanel.svelte';
   import TopHeaderBar from '../lib/components/navigation/TopHeaderBar.svelte';
   import FriendsView from '../lib/components/friends/FriendsView.svelte';
+  import DirectMessagesView from '../lib/components/dm/DirectMessagesView.svelte';
   import CommunityForumArea from '../lib/components/community/CommunityForumArea.svelte';
   import AudioCalibrationModal from '../lib/components/modals/AudioCalibrationModal.svelte';
   import LoquiAuthView from '../lib/components/auth/LoquiAuthView.svelte';
   import { audioManager } from '../lib/services/audio-manager';
   import { appState } from '../lib/services/app-state.svelte';
+  import { dmService } from '../lib/services/dm-service.svelte';
 
   onMount(() => {
     appState.applyTheme();
@@ -42,9 +44,13 @@
     <TopHeaderBar />
 
     <div class="loqui-main-workspace">
-      <ChannelSidebar />
+      {#if !(appState.activeServerId === 'home' && appState.homeTab === 'dms')}
+        <ChannelSidebar />
+      {/if}
       {#if appState.activeServerId === 'home' && appState.homeTab === 'friends'}
         <FriendsView />
+      {:else if appState.activeServerId === 'home' && appState.homeTab === 'dms'}
+        <DirectMessagesView />
       {:else if appState.activeServerId === 'home' && appState.homeTab === 'community'}
         <CommunityForumArea />
       {:else if appState.activeServerId === 'home' && appState.homeTab === 'quests'}
@@ -58,6 +64,44 @@
         {/if}
       {/if}
     </div>
+
+    {#if dmService.inAppNotification}
+      {@const notif = dmService.inAppNotification}
+      <div
+        role="status"
+        style="position:fixed;bottom:20px;right:20px;z-index:1800;background:#130d33;border:1px solid rgba(172,145,255,0.35);border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;max-width:340px;box-shadow:0 16px 40px rgba(0,0,0,0.65);"
+      >
+        <button
+          type="button"
+          style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;border:none;background:transparent;color:inherit;text-align:left;cursor:pointer;padding:0;"
+          onclick={() => {
+            appState.selectHome('dms');
+            void dmService.selectConversation(notif.conversationId);
+            dmService.dismissInAppNotification();
+          }}
+        >
+          <img
+            src={notif.senderAvatar || '/loqui-logo.svg'}
+            alt={notif.senderName}
+            style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;"
+          />
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:700;font-size:0.86rem;color:#fff;">{notif.senderName}</div>
+            <div style="font-size:0.8rem;color:#babcd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              {notif.preview}
+            </div>
+          </div>
+        </button>
+        <button
+          type="button"
+          aria-label="Fechar notificação"
+          style="border:none;background:transparent;color:#9999a7;cursor:pointer;"
+          onclick={() => dmService.dismissInAppNotification()}
+        >
+          ✕
+        </button>
+      </div>
+    {/if}
 
     <SettingsModal />
     <CreateChannelModal />

@@ -10,6 +10,7 @@ import { persistenceService } from './persistence-service';
 import { webrtcVoiceService } from './webrtc-voice-service';
 import { apiClient } from './api-client';
 import { realtimeService } from './realtime-service';
+import { dmService } from './dm-service.svelte';
 
 const FOUNDER_USER: User = {
   id: 'usr_founder',
@@ -635,7 +636,10 @@ class AppStateManager {
     this.activeServerId = 'home';
     this.homeTab = 'dms';
     this.activeDmUserId = friend.id;
-    void this.loadChannelHistory(this.getDmChannelId(friend.id));
+    dmService.setCurrentUser(this.currentUser.id, this.currentUser.displayName);
+    void dmService
+      .openConversationWithUser({ targetUserId: friend.id, username: friend.username })
+      .catch(() => {});
   }
 
   closeDirectMessage(friendId: string): void {
@@ -704,10 +708,12 @@ class AppStateManager {
   login(user: User): void {
     this.currentUser = user;
     this.isAuthenticated = true;
+    dmService.setCurrentUser(user.id, user.displayName);
     persistenceService.saveUserProfile(user);
     if (typeof window !== 'undefined') {
       localStorage.setItem('loqui_auth_session', JSON.stringify(user));
     }
+    void dmService.ensureLoaded();
   }
 
   loginAsFounder(): void {
@@ -731,6 +737,7 @@ class AppStateManager {
     this.activeChannelId = '';
     persistenceService.saveServers([]);
     realtimeService.disconnect();
+    dmService.reset();
     apiClient.setToken(null);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('loqui_auth_session');
