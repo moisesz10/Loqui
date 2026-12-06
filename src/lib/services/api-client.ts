@@ -313,6 +313,41 @@ class LoquiApiClient {
     return this.resolveMediaUrl(res.url) || res.url;
   }
 
+  // Friends & Direct Messages
+  listFriends() {
+    return this.request<Array<Record<string, unknown>>>('/api/v1/friends');
+  }
+
+  listFriendRequests() {
+    return this.request<{
+      incoming: Array<Record<string, unknown>>;
+      outgoing: Array<Record<string, unknown>>;
+    }>('/api/v1/friends/requests');
+  }
+
+  addFriend(username: string) {
+    return this.request<Record<string, unknown>>('/api/v1/friends', {
+      method: 'POST',
+      body: JSON.stringify({ username }),
+    });
+  }
+
+  acceptFriend(friendId: string) {
+    return this.request<Record<string, unknown>>(`/api/v1/friends/${encodeURIComponent(friendId)}/accept`, {
+      method: 'POST',
+    });
+  }
+
+  removeFriend(friendId: string) {
+    return this.request<{ removed: boolean }>(`/api/v1/friends/${encodeURIComponent(friendId)}`, {
+      method: 'DELETE',
+    });
+  }
+
+  listDmConversations() {
+    return this.request<Array<Record<string, unknown>>>('/api/v1/dms');
+  }
+
   // Messages
   listMessages(channelId: string) {
     return this.request<Array<Record<string, unknown>>>(`/api/v1/channels/${encodeURIComponent(channelId)}/messages`);

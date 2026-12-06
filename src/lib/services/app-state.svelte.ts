@@ -109,6 +109,8 @@ class AppStateManager {
   messages = $state<Record<string, ChatMessage[]>>({});
   communityTopics = $state<CommunityTopic[]>(INITIAL_COMMUNITY_TOPICS);
   friends = $state<FriendContact[]>([]);
+  incomingFriendRequests = $state<FriendContact[]>([]);
+  outgoingFriendRequests = $state<FriendContact[]>([]);
   dmConversations = $state<FriendContact[]>([]);
   activeDmUserId = $state<string | null>(null);
 
@@ -211,6 +213,39 @@ class AppStateManager {
           { ...raw, createdAt: new Date(raw.createdAt) },
         ];
       }
+      // Se chegou uma DM de outro usuário, garante que a conversa apareça automaticamente na barra de DMs
+      if (chId.startsWith('dm_') && raw.author && raw.author.id && raw.author.id !== this.currentUser.id) {
+        const sender: FriendContact = {
+          id: raw.author.id,
+          name: raw.author.displayName || raw.author.username,
+          username: raw.author.username,
+          avatar: raw.author.avatarUrl || '/loqui-logo.svg',
+          status: raw.author.status === 'offline' ? 'offline' : raw.author.status === 'idle' ? 'idle' : 'online',
+          activity: raw.author.customStatus || 'No Loqui',
+        };
+        if (!this.dmConversations.some((d) => d.id === sender.id)) {
+          this.dmConversations = [sender, ...this.dmConversations];
+        }
+      }
+    } else if (type === 'friend:request' && event.friend) {
+      const reqUser = event.friend as FriendContact;
+      if (reqUser.id && !this.incomingFriendRequests.some((r) => r.id === reqUser.id)) {
+        this.incomingFriendRequests = [reqUser, ...this.incomingFriendRequests];
+      }
+    } else if (type === 'friend:accepted' && event.friend) {
+      const accepted = event.friend as FriendContact;
+      if (accepted.id) {
+        this.incomingFriendRequests = this.incomingFriendRequests.filter((r) => r.id !== accepted.id);
+        this.outgoingFriendRequests = this.outgoingFriendRequests.filter((r) => r.id !== accepted.id);
+        if (!this.friends.some((f) => f.id === accepted.id)) {
+          this.friends = [accepted, ...this.friends];
+        }
+      }
+    } else if (type === 'friend:removed' && typeof event.friendId === 'string') {
+      const fid = event.friendId;
+      this.friends = this.friends.filter((f) => f.id !== fid);
+      this.incomingFriendRequests = this.incomingFriendRequests.filter((r) => r.id !== fid);
+      this.outgoingFriendRequests = this.outgoingFriendRequests.filter((r) => r.id !== fid);
     } else if (type === 'message:updated' && event.message) {
       const raw = event.message as ChatMessage & { createdAt: string };
       const chId = raw.channelId;
@@ -288,9 +323,12 @@ class AppStateManager {
   private async syncFromBackend(): Promise<void> {
     if (!this.isAuthenticated) return;
     try {
-      const [remoteServers, remoteTopics] = await Promise.all([
+      const [remoteServers, remoteTopics, remoteFriends, remoteRequests, remoteDms] = await Promise.all([
         apiClient.listServers(),
         apiClient.listTopics(),
+        apiClient.listFriends().catch(() => []),
+        apiClient.listFriendRequests().catch(() => ({ incoming: [], outgoing: [] })),
+        apiClient.listDmConversations().catch(() => []),
       ]);
       if (Array.isArray(remoteServers)) {
         this.servers = remoteServers as unknown as Server[];
@@ -315,6 +353,33 @@ class AppStateManager {
       }
       if (Array.isArray(remoteTopics)) {
         this.communityTopics = remoteTopics as unknown as CommunityTopic[];
+      }
+      if (Array.isArray(remoteFriends)) {
+        this.friends = remoteFriends as unknown as FriendContact[];
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem('loqui_friends_list', JSON.stringify(this.friends));
+          } catch {}
+        }
+      }
+      if (remoteRequests && Array.isArray(remoteRequests.incoming) && Array.isArray(remoteRequests.outgoing)) {
+        this.incomingFriendRequests = remoteRequests.incoming as unknown as FriendContact[];
+        this.outgoingFriendRequests = remoteRequests.outgoing as unknown as FriendContact[];
+      }
+      if (Array.isArray(remoteDms)) {
+        const realDms = remoteDms as unknown as FriendContact[];
+        const merged = [...realDms];
+        for (const existing of this.dmConversations) {
+          if (!existing.id.startsWith('fr_') && !merged.some((d) => d.id === existing.id)) {
+            merged.push(existing);
+          }
+        }
+        this.dmConversations = merged;
+        if (typeof window !== 'undefined') {
+          try {
+            localStorage.setItem('loqui_dm_conversations', JSON.stringify(this.dmConversations));
+          } catch {}
+        }
       }
       if (typeof window !== 'undefined') {
         const pendingInvite = sessionStorage.getItem('loqui_pending_invite');
@@ -463,37 +528,75 @@ class AppStateManager {
     return this.messages[targetId] || [];
   }
 
-  addFriend(rawInput: string): FriendContact | null {
-    const clean = rawInput.trim().replace(/^@/, '');
-    if (!clean) return null;
-    const username = clean.toLowerCase().replace(/[^a-z0-9_]/g, '') || `user_${Date.now()}`;
-    const existing = this.friends.find((f) => f.username.toLowerCase() === username);
-    if (existing) return existing;
-
-    const created: FriendContact = {
-      id: `fr_${Date.now()}`,
-      name: clean,
-      username,
-      avatar: '/loqui-logo.svg',
-      status: 'online',
-      activity: 'Online no Loqui',
-    };
-    this.friends = [...this.friends, created];
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem('loqui_friends_list', JSON.stringify(this.friends));
-      } catch {}
+  async addFriend(rawInput: string): Promise<{ contact: FriendContact; status: 'accepted' | 'pending' }> {
+    const clean = rawInput.trim().replace(/^@/, '').toLowerCase();
+    if (!clean) {
+      throw new Error('Informe o nome de usuário do amigo.');
     }
-    achievementService.trackFriendAdded();
-    return created;
+    const res = await apiClient.addFriend(clean);
+    const contact: FriendContact = {
+      id: String(res.id || ''),
+      name: String(res.name || clean),
+      username: String(res.username || clean),
+      avatar: String(res.avatar || '/loqui-logo.svg'),
+      status: (res.status as FriendContact['status']) || 'offline',
+      activity: String(res.activity || 'No Loqui'),
+    };
+    const status = res.friendshipStatus === 'accepted' ? 'accepted' : 'pending';
+    if (status === 'accepted') {
+      this.incomingFriendRequests = this.incomingFriendRequests.filter((r) => r.id !== contact.id);
+      this.outgoingFriendRequests = this.outgoingFriendRequests.filter((r) => r.id !== contact.id);
+      if (!this.friends.some((f) => f.id === contact.id)) {
+        this.friends = [contact, ...this.friends];
+      }
+      achievementService.trackFriendAdded();
+    } else if (!this.outgoingFriendRequests.some((r) => r.id === contact.id)) {
+      this.outgoingFriendRequests = [contact, ...this.outgoingFriendRequests];
+    }
+    return { contact, status };
   }
 
-  removeFriend(friendId: string): void {
+  async acceptFriendRequest(friendId: string): Promise<FriendContact> {
+    const res = await apiClient.acceptFriend(friendId);
+    const accepted: FriendContact = {
+      id: String(res.id || friendId),
+      name: String(res.name || 'Usuário'),
+      username: String(res.username || ''),
+      avatar: String(res.avatar || '/loqui-logo.svg'),
+      status: (res.status as FriendContact['status']) || 'online',
+      activity: String(res.activity || 'No Loqui'),
+    };
+    this.incomingFriendRequests = this.incomingFriendRequests.filter((r) => r.id !== accepted.id);
+    this.outgoingFriendRequests = this.outgoingFriendRequests.filter((r) => r.id !== accepted.id);
+    if (!this.friends.some((f) => f.id === accepted.id)) {
+      this.friends = [accepted, ...this.friends];
+    }
+    achievementService.trackFriendAdded();
+    return accepted;
+  }
+
+  async removeFriend(friendId: string): Promise<void> {
     this.friends = this.friends.filter((f) => f.id !== friendId);
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem('loqui_friends_list', JSON.stringify(this.friends));
-      } catch {}
+    this.incomingFriendRequests = this.incomingFriendRequests.filter((r) => r.id !== friendId);
+    this.outgoingFriendRequests = this.outgoingFriendRequests.filter((r) => r.id !== friendId);
+    try {
+      await apiClient.removeFriend(friendId);
+    } catch {}
+  }
+
+  async loadChannelHistory(channelId: string): Promise<void> {
+    if (!this.isAuthenticated || !channelId) return;
+    try {
+      const remote = await apiClient.listMessages(channelId);
+      if (Array.isArray(remote)) {
+        const mapped = (remote as unknown as Array<ChatMessage & { createdAt: string }>).map((m) => ({
+          ...m,
+          createdAt: new Date(m.createdAt),
+        }));
+        this.messages = { ...this.messages, [channelId]: mapped };
+      }
+    } catch {
+      // Mantém histórico atual caso offline
     }
   }
 
@@ -509,6 +612,7 @@ class AppStateManager {
     this.activeServerId = 'home';
     this.homeTab = 'dms';
     this.activeDmUserId = friend.id;
+    void this.loadChannelHistory(this.getDmChannelId(friend.id));
   }
 
   closeDirectMessage(friendId: string): void {
@@ -589,6 +693,12 @@ class AppStateManager {
     this.isAuthenticated = false;
     this.isAdminPanelOpen = false;
     this.servers = [];
+    this.friends = [];
+    this.incomingFriendRequests = [];
+    this.outgoingFriendRequests = [];
+    this.dmConversations = [];
+    this.activeDmUserId = null;
+    this.messages = {};
     this.activeServerId = 'home';
     this.activeChannelId = '';
     persistenceService.saveServers([]);
@@ -596,6 +706,8 @@ class AppStateManager {
     apiClient.setToken(null);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('loqui_auth_session');
+      localStorage.removeItem('loqui_friends_list');
+      localStorage.removeItem('loqui_dm_conversations');
     }
   }
 
@@ -844,6 +956,8 @@ class AppStateManager {
     if (channel.type === 'voice') {
       this.joinVoiceChannel(channel.id);
       this.isVoiceChatOpen = true;
+    } else {
+      void this.loadChannelHistory(channel.id);
     }
   }
 
@@ -969,7 +1083,7 @@ class AppStateManager {
     soundService.playMessage();
     achievementService.trackMessageSent();
 
-    if (apiClient.getToken()) {
+    if (this.isAuthenticated) {
       void apiClient
         .sendMessage(targetChannelId, trimmed, imageUrl)
         .then((remote) => {

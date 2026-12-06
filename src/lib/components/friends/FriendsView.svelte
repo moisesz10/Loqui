@@ -5,6 +5,12 @@
   let friendSearchQuery = $state('');
   let addFriendInput = $state('');
   let addFriendFeedback = $state('');
+  let addFriendError = $state('');
+  let isAddingFriend = $state(false);
+
+  let pendingCount = $derived(
+    appState.incomingFriendRequests.length + appState.outgoingFriendRequests.length,
+  );
 
   let filteredFriends = $derived(
     appState.friends
@@ -15,16 +21,27 @@
       .filter((f) => f.name.toLowerCase().includes(friendSearchQuery.toLowerCase())),
   );
 
-  function handleAddFriend(e: Event) {
+  async function handleAddFriend(e: Event) {
     e.preventDefault();
-    const created = appState.addFriend(addFriendInput);
-    if (!created) return;
-
-    addFriendInput = '';
-    addFriendFeedback = `${created.name} (@${created.username}) foi adicionado à sua lista de amigos!`;
-    setTimeout(() => {
-      addFriendFeedback = '';
-    }, 3000);
+    if (!addFriendInput.trim() || isAddingFriend) return;
+    isAddingFriend = true;
+    addFriendFeedback = '';
+    addFriendError = '';
+    try {
+      const { contact, status } = await appState.addFriend(addFriendInput);
+      addFriendInput = '';
+      addFriendFeedback =
+        status === 'accepted'
+          ? `${contact.name} (@${contact.username}) agora está na sua lista de amigos!`
+          : `Solicitação de amizade enviada para ${contact.name} (@${contact.username})!`;
+      setTimeout(() => {
+        addFriendFeedback = '';
+      }, 4000);
+    } catch (err) {
+      addFriendError = err instanceof Error ? err.message : 'Não foi possível enviar solicitação.';
+    } finally {
+      isAddingFriend = false;
+    }
   }
 </script>
 
@@ -55,7 +72,7 @@
         class:active={activeSubTab === 'pending'}
         onclick={() => (activeSubTab = 'pending')}
       >
-        Pendentes (0)
+        Pendentes ({pendingCount})
       </button>
 
       <button
@@ -90,12 +107,93 @@
               class="add-friend-input"
               bind:value={addFriendInput}
             />
-            <button type="submit" class="add-friend-submit">Adicionar</button>
+            <button type="submit" class="add-friend-submit" disabled={!addFriendInput.trim() || isAddingFriend}>
+              {isAddingFriend ? 'Enviando...' : 'Enviar Solicitação'}
+            </button>
           </form>
           {#if addFriendFeedback}
             <p class="add-feedback">{addFriendFeedback}</p>
           {/if}
+          {#if addFriendError}
+            <p class="add-feedback" style="color: #fca5a5;">{addFriendError}</p>
+          {/if}
         </div>
+      {:else if activeSubTab === 'pending'}
+        {#if pendingCount === 0}
+          <div class="empty-friends-state">
+            <span class="empty-icon">📩</span>
+            <h4>Nenhuma solicitação pendente</h4>
+            <p>Quando alguém enviar um pedido de amizade para você, ele aparecerá aqui na hora.</p>
+          </div>
+        {:else}
+          {#if appState.incomingFriendRequests.length > 0}
+            <div class="list-section-header">
+              // SOLICITAÇÕES RECEBIDAS — {appState.incomingFriendRequests.length}
+            </div>
+            <div class="friends-rows">
+              {#each appState.incomingFriendRequests as req (req.id)}
+                <div class="friend-card-row">
+                  <div class="friend-avatar-wrap">
+                    <img src={req.avatar || '/loqui-logo.svg'} alt={req.name} class="friend-avatar-img" />
+                  </div>
+                  <div class="friend-info-meta">
+                    <span class="friend-name-text">{req.name}</span>
+                    <span class="friend-sub-text">@{req.username} • Quer ser seu amigo</span>
+                  </div>
+                  <div class="friend-actions-group">
+                    <button
+                      type="button"
+                      class="add-friend-submit"
+                      style="padding: 7px 14px; font-size: 0.82rem;"
+                      onclick={() => void appState.acceptFriendRequest(req.id)}
+                    >
+                      Aceitar
+                    </button>
+                    <button
+                      type="button"
+                      class="friend-action-icon"
+                      title="Recusar solicitação"
+                      aria-label="Recusar solicitação de {req.name}"
+                      onclick={() => void appState.removeFriend(req.id)}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              {/each}
+            </div>
+          {/if}
+
+          {#if appState.outgoingFriendRequests.length > 0}
+            <div class="list-section-header" style="margin-top: 16px;">
+              // SOLICITAÇÕES ENVIADAS — {appState.outgoingFriendRequests.length}
+            </div>
+            <div class="friends-rows">
+              {#each appState.outgoingFriendRequests as req (req.id)}
+                <div class="friend-card-row">
+                  <div class="friend-avatar-wrap">
+                    <img src={req.avatar || '/loqui-logo.svg'} alt={req.name} class="friend-avatar-img" />
+                  </div>
+                  <div class="friend-info-meta">
+                    <span class="friend-name-text">{req.name}</span>
+                    <span class="friend-sub-text">@{req.username} • Aguardando resposta</span>
+                  </div>
+                  <div class="friend-actions-group">
+                    <button
+                      type="button"
+                      class="friend-action-icon"
+                      title="Cancelar solicitação"
+                      aria-label="Cancelar solicitação para {req.name}"
+                      onclick={() => void appState.removeFriend(req.id)}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </div>
+              {/each}
+            </div>
+          {/if}
+        {/if}
       {:else if filteredFriends.length === 0}
         <div class="empty-friends-state">
           <span class="empty-icon">👥</span>

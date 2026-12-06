@@ -1524,31 +1524,79 @@ async def delete_message(
     return {"deleted": True}
 
 
-# --- Friends ---
+# --- Friends & Direct Messages ---
+def _serialize_friend_contact(u: UserModel, friendship_status: str = "accepted", direction: str | None = None) -> dict:
+    payload = {
+        "id": u.id,
+        "name": u.display_name,
+        "username": u.username,
+        "avatar": u.avatar_url,
+        "status": "online" if u.id in hub.user_sockets else "offline",
+        "activity": u.custom_status or "No Loqui",
+        "friendshipStatus": friendship_status,
+    }
+    if direction:
+        payload["direction"] = direction
+    return payload
+
+
 @app.get(f"{settings.API_V1_STR}/friends")
 def list_friends(current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
-    rows = (
+    outgoing_rows = (
         db.query(FriendshipModel)
         .options(joinedload(FriendshipModel.friend))
         .filter(FriendshipModel.user_id == current_user.id)
         .all()
     )
+    incoming_ids = {
+        r[0]
+        for r in db.query(FriendshipModel.user_id)
+        .filter(FriendshipModel.friend_id == current_user.id)
+        .all()
+    }
+    # Retorna amizades mútuas (aceitas)
     return [
-        {
-            "id": r.friend.id,
-            "name": r.friend.display_name,
-            "username": r.friend.username,
-            "avatar": r.friend.avatar_url,
-            "status": "online" if r.friend.id in hub.user_sockets else "offline",
-            "activity": r.friend.custom_status or "No Loqui",
-        }
-        for r in rows
-        if r.friend
+        _serialize_friend_contact(r.friend, "accepted")
+        for r in outgoing_rows
+        if r.friend and r.friend_id in incoming_ids
     ]
 
 
+@app.get(f"{settings.API_V1_STR}/friends/requests")
+def list_friend_requests(current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
+    outgoing_rows = (
+        db.query(FriendshipModel)
+        .options(joinedload(FriendshipModel.friend))
+        .filter(FriendshipModel.user_id == current_user.id)
+        .all()
+    )
+    outgoing_ids = {r.friend_id for r in outgoing_rows}
+
+    incoming_rows = (
+        db.query(FriendshipModel)
+        .filter(FriendshipModel.friend_id == current_user.id)
+        .all()
+    )
+    incoming_ids = {r.user_id for r in incoming_rows}
+
+    pending_incoming_ids = [uid for uid in incoming_ids if uid not in outgoing_ids]
+    incoming_users = (
+        db.query(UserModel).filter(UserModel.id.in_(pending_incoming_ids)).all()
+        if pending_incoming_ids
+        else []
+    )
+    return {
+        "incoming": [_serialize_friend_contact(u, "pending", "incoming") for u in incoming_users],
+        "outgoing": [
+            _serialize_friend_contact(r.friend, "pending", "outgoing")
+            for r in outgoing_rows
+            if r.friend and r.friend_id not in incoming_ids
+        ],
+    }
+
+
 @app.post(f"{settings.API_V1_STR}/friends", status_code=201)
-def add_friend(
+async def add_friend(
     req: FriendAddRequest,
     request: Request,
     current_user: UserModel = Depends(get_current_user),
@@ -1569,27 +1617,98 @@ def add_friend(
         db.add(FriendshipModel(user_id=current_user.id, friend_id=target.id))
         db.commit()
 
-    return {
-        "id": target.id,
-        "name": target.display_name,
-        "username": target.username,
-        "avatar": target.avatar_url,
-        "status": "online" if target.id in hub.user_sockets else "offline",
-        "activity": target.custom_status or "No Loqui",
-    }
+    reverse_exists = (
+        db.query(FriendshipModel)
+        .filter(FriendshipModel.user_id == target.id, FriendshipModel.friend_id == current_user.id)
+        .first()
+    )
+    if reverse_exists:
+        await hub.send_to_user(
+            target.id,
+            {"type": "friend:accepted", "friend": _serialize_friend_contact(current_user, "accepted")},
+        )
+        return _serialize_friend_contact(target, "accepted")
+
+    await hub.send_to_user(
+        target.id,
+        {"type": "friend:request", "friend": _serialize_friend_contact(current_user, "pending", "incoming")},
+    )
+    return _serialize_friend_contact(target, "pending", "outgoing")
+
+
+@app.post(f"{settings.API_V1_STR}/friends/{{friend_id}}/accept")
+async def accept_friend(
+    friend_id: SafeId,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    target = db.query(UserModel).filter(UserModel.id == friend_id).first()
+    if not target or target.id == current_user.id:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+
+    incoming = (
+        db.query(FriendshipModel)
+        .filter(FriendshipModel.user_id == target.id, FriendshipModel.friend_id == current_user.id)
+        .first()
+    )
+    if not incoming:
+        raise HTTPException(status_code=404, detail="Solicitação de amizade não encontrada.")
+
+    exists = (
+        db.query(FriendshipModel)
+        .filter(FriendshipModel.user_id == current_user.id, FriendshipModel.friend_id == target.id)
+        .first()
+    )
+    if not exists:
+        db.add(FriendshipModel(user_id=current_user.id, friend_id=target.id))
+        db.commit()
+
+    await hub.send_to_user(
+        target.id,
+        {"type": "friend:accepted", "friend": _serialize_friend_contact(current_user, "accepted")},
+    )
+    return _serialize_friend_contact(target, "accepted")
 
 
 @app.delete(f"{settings.API_V1_STR}/friends/{{friend_id}}")
-def remove_friend(
+async def remove_friend(
     friend_id: SafeId,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     db.query(FriendshipModel).filter(
-        FriendshipModel.user_id == current_user.id, FriendshipModel.friend_id == friend_id
-    ).delete()
+        (
+            (FriendshipModel.user_id == current_user.id) & (FriendshipModel.friend_id == friend_id)
+        )
+        | (
+            (FriendshipModel.user_id == friend_id) & (FriendshipModel.friend_id == current_user.id)
+        )
+    ).delete(synchronize_session=False)
     db.commit()
+    await hub.send_to_user(friend_id, {"type": "friend:removed", "friendId": current_user.id})
     return {"removed": True}
+
+
+@app.get(f"{settings.API_V1_STR}/dms")
+def list_dm_conversations(current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Lista todos os usuários com quem o usuário atual já trocou mensagens diretas."""
+    dm_channels = (
+        db.query(MessageModel.channel_id)
+        .filter(MessageModel.channel_id.like("dm_%"))
+        .distinct()
+        .all()
+    )
+    partner_ids: set[str] = set()
+    for (ch_id,) in dm_channels:
+        parts = ch_id.split("_")
+        if len(parts) == 3 and current_user.id in (parts[1], parts[2]):
+            partner_id = parts[2] if current_user.id == parts[1] else parts[1]
+            if partner_id and partner_id != current_user.id:
+                partner_ids.add(partner_id)
+    if not partner_ids:
+        return []
+    users = db.query(UserModel).filter(UserModel.id.in_(partner_ids)).all()
+    return [_serialize_friend_contact(u, "accepted") for u in users]
 
 
 # --- Community Topics ---
