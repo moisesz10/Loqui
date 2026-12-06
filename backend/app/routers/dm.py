@@ -149,6 +149,7 @@ class DmMessageCreateRequest(_SafeDmModel):
     content: str = Field(default="", max_length=4000)
     replyToId: str | None = Field(default=None, max_length=64)
     attachmentIds: list[str] = Field(default_factory=list, max_length=5)
+    clientMessageId: str | None = Field(default=None, min_length=4, max_length=64)
 
 
 class DmMessageEditRequest(_SafeDmModel):
@@ -571,6 +572,28 @@ def create_dm_router(
         if not clean_content and not req.attachmentIds:
             raise HTTPException(status_code=400, detail="A mensagem não pode estar vazia.")
 
+        # Idempotência: se o mesmo clientMessageId (ou header Idempotency-Key) já foi persistido, retorna sem duplicar
+        idempotency_key = (req.clientMessageId or request.headers.get("idempotency-key") or "").strip()[:64] or None
+        if idempotency_key:
+            existing_msg = (
+                db.query(DirectMessageModel)
+                .options(
+                    joinedload(DirectMessageModel.sender),
+                    joinedload(DirectMessageModel.reply_to).joinedload(DirectMessageModel.sender),
+                    selectinload(DirectMessageModel.attachments),
+                    selectinload(DirectMessageModel.reactions),
+                    selectinload(DirectMessageModel.receipts),
+                )
+                .filter(
+                    DirectMessageModel.conversation_id == conversation_id,
+                    DirectMessageModel.sender_id == current_user.id,
+                    DirectMessageModel.client_message_id == idempotency_key,
+                )
+                .first()
+            )
+            if existing_msg:
+                return _serialize_dm_message(db, existing_msg, partner_part.user_id)
+
         reply_to_id: str | None = None
         if req.replyToId:
             ref = (
@@ -603,6 +626,7 @@ def create_dm_router(
         msg = DirectMessageModel(
             conversation_id=conversation_id,
             sender_id=current_user.id,
+            client_message_id=idempotency_key,
             content=clean_content,
             reply_to_id=reply_to_id,
             created_at=now,

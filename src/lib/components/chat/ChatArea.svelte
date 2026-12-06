@@ -1,5 +1,6 @@
 <script lang="ts">
   import { appState } from '../../services/app-state.svelte';
+  import { apiClient } from '../../services/api-client';
 
   let inputContent = $state('');
   let pendingImageUrl = $state<string | undefined>(undefined);
@@ -25,17 +26,17 @@
     fileInputEl?.click();
   }
 
-  function handleImageSelected(e: Event) {
+  async function handleImageSelected(e: Event) {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        pendingImageUrl = reader.result;
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      pendingImageUrl = await apiClient.uploadImage(file);
+    } catch (err) {
+      appState.globalBroadcastAlert =
+        err instanceof Error ? err.message : 'Não foi possível enviar a imagem.';
+      clearPendingImage();
+    }
   }
 
   function clearPendingImage() {

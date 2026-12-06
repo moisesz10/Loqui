@@ -256,6 +256,12 @@ class DmService {
   async selectConversation(conversationId: string): Promise<void> {
     this.activeConversationId = conversationId;
     this.errorBanner = '';
+    if (
+      !this.conversations.some((c) => c.id === conversationId) &&
+      !this.archivedConversations.some((c) => c.id === conversationId)
+    ) {
+      await this.loadConversations('', false);
+    }
     await this.loadMessages(conversationId);
     void this.markAsRead(conversationId);
   }
@@ -308,45 +314,56 @@ class DmService {
   async sendMessage(
     conversationId: string,
     content: string,
-    options?: { replyToId?: string | null; attachments?: DmAttachment[] },
+    options?: { replyToId?: string | null; attachments?: DmAttachment[]; clientMessageId?: string },
   ): Promise<DmMessage | null> {
     const trimmed = content.trim();
     const attachments = options?.attachments || [];
     if (!trimmed && attachments.length === 0) return null;
 
-    const tempId = `temp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const optimistic: DmMessage = {
-      id: tempId,
-      conversationId,
-      senderId: this.currentUserId,
-      content: trimmed,
-      deleted: false,
-      edited: false,
-      replyToId: options?.replyToId || null,
-      attachments,
-      reactions: [],
-      receiptStatus: 'sending',
-      createdAt: new Date().toISOString(),
-    };
+    const clientMessageId =
+      options?.clientMessageId || `temp_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
     const prev = this.messagesByConversation[conversationId] || [];
-    this.messagesByConversation = {
-      ...this.messagesByConversation,
-      [conversationId]: [...prev, optimistic],
-    };
+    const existingOpt = prev.find((m) => m.id === clientMessageId);
+    if (existingOpt) {
+      this.messagesByConversation = {
+        ...this.messagesByConversation,
+        [conversationId]: prev.map((m) => (m.id === clientMessageId ? { ...m, receiptStatus: 'sending' } : m)),
+      };
+    } else {
+      const optimistic: DmMessage = {
+        id: clientMessageId,
+        conversationId,
+        senderId: this.currentUserId,
+        content: trimmed,
+        deleted: false,
+        edited: false,
+        replyToId: options?.replyToId || null,
+        attachments,
+        reactions: [],
+        receiptStatus: 'sending',
+        createdAt: new Date().toISOString(),
+      };
+      this.messagesByConversation = {
+        ...this.messagesByConversation,
+        [conversationId]: [...prev, optimistic],
+      };
+    }
 
     try {
       const saved = await this.apiRequest<DmMessage>(
         `/api/v1/dm/conversations/${encodeURIComponent(conversationId)}/messages`,
         {
           method: 'POST',
+          headers: { 'Idempotency-Key': clientMessageId },
           body: JSON.stringify({
             content: trimmed,
             replyToId: options?.replyToId || null,
             attachmentIds: attachments.map((a) => a.id),
+            clientMessageId,
           }),
         },
       );
-      this.reconcileSentMessage(conversationId, tempId, saved);
+      this.reconcileSentMessage(conversationId, clientMessageId, saved);
       this.bumpConversationPreview(conversationId, saved);
       soundService.playMessage();
       return saved;
@@ -354,11 +371,19 @@ class DmService {
       const list = this.messagesByConversation[conversationId] || [];
       this.messagesByConversation = {
         ...this.messagesByConversation,
-        [conversationId]: list.map((m) => (m.id === tempId ? { ...m, receiptStatus: 'failed' } : m)),
+        [conversationId]: list.map((m) => (m.id === clientMessageId ? { ...m, receiptStatus: 'failed' } : m)),
       };
       this.errorBanner = err instanceof Error ? err.message : 'Falha ao enviar mensagem.';
       return null;
     }
+  }
+
+  async retryFailedMessage(conversationId: string, failedMsg: DmMessage): Promise<void> {
+    await this.sendMessage(conversationId, failedMsg.content, {
+      replyToId: failedMsg.replyToId || null,
+      attachments: failedMsg.attachments,
+      clientMessageId: failedMsg.id,
+    });
   }
 
   uploadAttachment(file: File, onProgress?: (pct: number) => void): Promise<DmAttachment> {

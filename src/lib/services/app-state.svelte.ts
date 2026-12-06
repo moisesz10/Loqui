@@ -490,10 +490,7 @@ class AppStateManager {
       } catch {}
     }
 
-    const savedMessages = persistenceService.loadMessages();
-    if (savedMessages) {
-      this.messages = { ...this.messages, ...savedMessages };
-    }
+    // Histórico oficial de mensagens vem exclusivamente do PostgreSQL (não restaura mensagens antigas do localStorage)
 
     const savedTheme = persistenceService.loadTheme();
     if (savedTheme) {
@@ -639,7 +636,10 @@ class AppStateManager {
     dmService.setCurrentUser(this.currentUser.id, this.currentUser.displayName);
     void dmService
       .openConversationWithUser({ targetUserId: friend.id, username: friend.username })
-      .catch(() => {});
+      .catch((err) => {
+        dmService.errorBanner =
+          err instanceof Error ? err.message : 'Não foi possível iniciar a conversa direta.';
+      });
   }
 
   closeDirectMessage(friendId: string): void {
@@ -677,6 +677,7 @@ class AppStateManager {
     const firstChannel = this.activeServer?.channels.find((c) => c.type === 'text');
     if (firstChannel) {
       this.activeChannelId = firstChannel.id;
+      void this.loadChannelHistory(firstChannel.id);
     }
   }
 
@@ -1130,7 +1131,14 @@ class AppStateManager {
               : list.map((m) => (m.id === newMessage.id ? { ...m, id: remoteId } : m));
           }
         })
-        .catch(() => {});
+        .catch((err) => {
+          // Não finge que a mensagem foi entregue: remove o otimista falho e informa o erro
+          this.messages[targetChannelId] = (this.messages[targetChannelId] || []).filter(
+            (m) => m.id !== newMessage.id,
+          );
+          this.globalBroadcastAlert =
+            err instanceof Error ? err.message : 'Falha ao enviar mensagem ao servidor.';
+        });
     }
   }
 

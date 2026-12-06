@@ -341,3 +341,103 @@ def test_dm_realtime_websocket_delivery_typing_and_read_receipt():
         assert matching[0]["receiptStatus"] == "read"
     finally:
         hub.user_sockets.get(bob["user"]["id"], set()).discard(rec_bob)  # type: ignore[arg-type]
+
+
+def test_dm_two_independent_accounts_idempotency_persistence_and_relogin():
+    """Cenário obrigatório: duas contas independentes, envio/resposta, idempotência, re-login e verificação direta no banco."""
+    from app.core.database import SessionLocal
+    from app.models import ConversationParticipantModel, DirectMessageModel
+
+    client_a = TestClient(app)
+    client_b = TestClient(app)
+
+    alice = _register_user(client_a, "usera")
+    bob = _register_user(client_b, "userb")
+
+    # 1. Usuário A abre conversa com B e envia "Teste de comunicação Loqui 001" com chave de idempotência
+    conv_a = client_a.post(
+        "/api/v1/dm/conversations",
+        json={"targetUserId": bob["user"]["id"]},
+        headers=alice["headers"],
+    )
+    assert conv_a.status_code == 201
+    conv_id = conv_a.json()["id"]
+
+    idem_key = f"idem_{uuid4().hex[:12]}"
+    m1 = client_a.post(
+        f"/api/v1/dm/conversations/{conv_id}/messages",
+        json={"content": "Teste de comunicação Loqui 001", "clientMessageId": idem_key},
+        headers=alice["headers"],
+    )
+    assert m1.status_code == 201
+    m1_id = m1.json()["id"]
+
+    # Retry com a mesma chave de idempotência NÃO duplica no banco
+    m1_retry = client_a.post(
+        f"/api/v1/dm/conversations/{conv_id}/messages",
+        json={"content": "Teste de comunicação Loqui 001", "clientMessageId": idem_key},
+        headers=alice["headers"],
+    )
+    assert m1_retry.status_code == 201
+    assert m1_retry.json()["id"] == m1_id
+
+    # 2. Usuário B (cliente independente) vê a conversa e responde A
+    b_convs = client_b.get("/api/v1/dm/conversations", headers=bob["headers"]).json()
+    assert any(c["id"] == conv_id and c["unreadCount"] == 1 for c in b_convs)
+
+    m2 = client_b.post(
+        f"/api/v1/dm/conversations/{conv_id}/messages",
+        json={"content": "Recebido em tempo real, Usuário A!"},
+        headers=bob["headers"],
+    )
+    assert m2.status_code == 201
+    m2_id = m2.json()["id"]
+
+    # 3. A e B fecham sessão e entram novamente em clientes novos -> recuperam o MESMO histórico persistido
+    fresh_a = TestClient(app)
+    login_a = fresh_a.post(
+        "/api/v1/auth/login",
+        json={"identifier": alice["user"]["username"], "password": "Password123!"},
+    ).json()
+    hist_a = fresh_a.get(
+        f"/api/v1/dm/conversations/{conv_id}/messages",
+        headers={"Authorization": f"Bearer {login_a['accessToken']}"},
+    ).json()["messages"]
+
+    fresh_b = TestClient(app)
+    login_b = fresh_b.post(
+        "/api/v1/auth/login",
+        json={"identifier": bob["user"]["username"], "password": "Password123!"},
+    ).json()
+    hist_b = fresh_b.get(
+        f"/api/v1/dm/conversations/{conv_id}/messages",
+        headers={"Authorization": f"Bearer {login_b['accessToken']}"},
+    ).json()["messages"]
+
+    assert [m["id"] for m in hist_a] == [m1_id, m2_id]
+    assert [m["id"] for m in hist_b] == [m1_id, m2_id]
+    assert hist_a[0]["content"] == "Teste de comunicação Loqui 001"
+    assert hist_b[1]["content"] == "Recebido em tempo real, Usuário A!"
+
+    # 4. Verificação direta no banco de dados (integridade, participantes, sender_id e ausência de duplicata)
+    db = SessionLocal()
+    try:
+        participants = (
+            db.query(ConversationParticipantModel.user_id)
+            .filter(ConversationParticipantModel.conversation_id == conv_id)
+            .all()
+        )
+        assert {p[0] for p in participants} == {alice["user"]["id"], bob["user"]["id"]}
+
+        db_msgs = (
+            db.query(DirectMessageModel)
+            .filter(DirectMessageModel.conversation_id == conv_id)
+            .order_by(DirectMessageModel.created_at.asc())
+            .all()
+        )
+        assert len(db_msgs) == 2
+        assert db_msgs[0].sender_id == alice["user"]["id"]
+        assert db_msgs[0].client_message_id == idem_key
+        assert db_msgs[1].sender_id == bob["user"]["id"]
+    finally:
+        db.close()

@@ -8,6 +8,7 @@ import secrets
 import time
 import uuid
 from collections.abc import Callable
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal
@@ -97,6 +98,10 @@ if settings.DB_AUTO_CREATE:
         for _col_name, _ddl in _static_user_migrations:
             if _col_name not in _existing_user_cols:
                 _conn.execute(_ddl)
+        if inspect(engine).has_table("dm_messages"):
+            _existing_dm_cols = {col["name"] for col in inspect(engine).get_columns("dm_messages")}
+            if "client_message_id" not in _existing_dm_cols:
+                _conn.execute(text("ALTER TABLE dm_messages ADD COLUMN client_message_id VARCHAR(64)"))
 
 ACCESS_COOKIE_NAME = "loqui_access"
 REFRESH_COOKIE_NAME = "loqui_refresh"
@@ -148,11 +153,22 @@ _FORBIDDEN_EXECUTABLE_SIGNATURES = (
     b"<svg",  # Active SVG
 )
 
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    if settings.ENV != "test" and settings.REDIS_URL:
+        await hub.start_redis_bridge(settings.REDIS_URL)
+    try:
+        yield
+    finally:
+        await hub.stop_redis_bridge()
+
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version="0.1.0",
     docs_url=None if settings.is_prod else "/docs",
     redoc_url=None if settings.is_prod else "/redoc",
+    lifespan=_lifespan,
 )
 
 if settings.ALLOWED_HOSTS != ["*"]:

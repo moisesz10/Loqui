@@ -540,6 +540,16 @@
                   {#if msg.content}
                     <p class="dm-msg-text">{msg.content}</p>
                   {/if}
+                  {#if msg.receiptStatus === 'failed' && isMine}
+                    <button
+                      type="button"
+                      class="dm-hdr-btn"
+                      style="margin-top:4px;border-color:rgba(248,113,113,0.45);color:#fecaca;"
+                      onclick={() => void dmService.retryFailedMessage(activeConv.id, msg)}
+                    >
+                      ⚠️ Falha no envio — Tentar novamente
+                    </button>
+                  {/if}
 
                   {#if msg.attachments && msg.attachments.length > 0}
                     <div class="dm-attachments-grid">
