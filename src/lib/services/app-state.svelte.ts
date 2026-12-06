@@ -225,6 +225,11 @@ class AppStateManager {
         };
         if (!this.dmConversations.some((d) => d.id === sender.id)) {
           this.dmConversations = [sender, ...this.dmConversations];
+          if (typeof window !== 'undefined') {
+            try {
+              localStorage.setItem('loqui_dm_conversations', JSON.stringify(this.dmConversations));
+            } catch {}
+          }
         }
       }
     } else if (type === 'friend:request' && event.friend) {
@@ -457,11 +462,17 @@ class AppStateManager {
       try {
         const savedFriends = localStorage.getItem('loqui_friends_list');
         if (savedFriends) {
-          this.friends = JSON.parse(savedFriends);
+          const parsedFriends = JSON.parse(savedFriends) as FriendContact[];
+          if (Array.isArray(parsedFriends)) {
+            this.friends = parsedFriends.filter((f) => f && f.id && !String(f.id).startsWith('fr_'));
+          }
         }
         const savedDms = localStorage.getItem('loqui_dm_conversations');
         if (savedDms) {
-          this.dmConversations = JSON.parse(savedDms);
+          const parsedDms = JSON.parse(savedDms) as FriendContact[];
+          if (Array.isArray(parsedDms)) {
+            this.dmConversations = parsedDms.filter((d) => d && d.id && !String(d.id).startsWith('fr_'));
+          }
         }
       } catch {}
     }
@@ -656,8 +667,13 @@ class AppStateManager {
   selectHome(tab: 'friends' | 'speed' | 'shop' | 'quests' | 'dms' | 'community' = 'friends'): void {
     this.activeServerId = 'home';
     this.homeTab = tab;
-    if (tab === 'dms' && !this.activeDmUserId && this.dmConversations.length > 0) {
-      this.activeDmUserId = this.dmConversations[0].id;
+    if (tab === 'dms') {
+      if (!this.activeDmUserId && this.dmConversations.length > 0) {
+        this.activeDmUserId = this.dmConversations[0].id;
+      }
+      if (this.activeDmUserId) {
+        void this.loadChannelHistory(this.getDmChannelId(this.activeDmUserId));
+      }
     }
   }
 
