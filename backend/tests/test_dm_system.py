@@ -460,3 +460,49 @@ def test_dm_cors_preflight_allows_idempotency_key():
     assert res.status_code == 200
     allowed = (res.headers.get("access-control-allow-headers") or "").lower()
     assert "idempotency-key" in allowed
+
+
+def test_dm_admin_reports_moderation_queue_authorization():
+    """Garante que apenas founder/admin acessam e resolvem denúncias de usuários."""
+    from app.core.database import SessionLocal
+    from app.models import UserModel
+
+    test_client = TestClient(app)
+    reporter = _register_user(test_client, "modrep")
+    target = _register_user(test_client, "modtgt")
+    admin_user = _register_user(test_client, "modadm")
+
+    # Usuário comum registra denúncia
+    r_create = test_client.post(
+        "/api/v1/dm/reports",
+        json={"reportedUserId": target["user"]["id"], "reason": "Spam recorrente nas mensagens diretas."},
+        headers=reporter["headers"],
+    )
+    assert r_create.status_code == 201
+    report_id = r_create.json()["reportId"]
+
+    # Usuário comum NÃO pode listar nem resolver denúncias
+    assert test_client.get("/api/v1/dm/admin/reports", headers=reporter["headers"]).status_code == 403
+    assert test_client.delete(f"/api/v1/dm/admin/reports/{report_id}", headers=reporter["headers"]).status_code == 403
+
+    # Promove admin_user para admin no banco de teste
+    db = SessionLocal()
+    try:
+        db_admin = db.query(UserModel).filter(UserModel.id == admin_user["user"]["id"]).first()
+        assert db_admin is not None
+        db_admin.role = "admin"
+        db.commit()
+    finally:
+        db.close()
+
+    r_list = test_client.get("/api/v1/dm/admin/reports", headers=admin_user["headers"])
+    assert r_list.status_code == 200
+    items = r_list.json()
+    assert any(item["id"] == report_id and item["reportedUser"]["id"] == target["user"]["id"] for item in items)
+
+    r_resolve = test_client.delete(f"/api/v1/dm/admin/reports/{report_id}", headers=admin_user["headers"])
+    assert r_resolve.status_code == 200
+    assert r_resolve.json()["resolved"] is True
+
+    r_after = test_client.get("/api/v1/dm/admin/reports", headers=admin_user["headers"])
+    assert not any(item["id"] == report_id for item in r_after.json())

@@ -6,7 +6,11 @@
   import { dmService } from '../../services/dm-service.svelte';
   import type { InputMode } from '../../domain/models/audio-settings';
   import LoquiLogo from '../common/LoquiLogo.svelte';
+  import LegalModal, { type LegalDocType } from '../modals/LegalModal.svelte';
   import { APP_ICONS } from '../../domain/models/app-icons';
+
+  let activeLegalDoc = $state<LegalDocType | null>(null);
+  let isLoadingReports = $state(false);
 
   let isRecordingKey = $state(false);
   let isTestingMic = $state(false);
@@ -73,12 +77,22 @@
     },
   ] as const;
 
-  const allTabIds = navSections.flatMap((g) => g.items.map((i) => i.id));
+  let visibleNavSections = $derived(
+    appState.currentUser.isAdmin
+      ? [
+          ...navSections,
+          {
+            group: 'MODERAÇÃO',
+            items: [{ id: 'moderation' as const, label: 'Denúncias' }],
+          },
+        ]
+      : [...navSections],
+  );
+
+  let allTabIds = $derived(visibleNavSections.flatMap((g) => g.items.map((i) => i.id)));
 
   let currentTab = $derived(
-    allTabIds.includes(appState.activeSettingsTab as (typeof allTabIds)[number])
-      ? appState.activeSettingsTab
-      : 'account',
+    (allTabIds as readonly string[]).includes(appState.activeSettingsTab) ? appState.activeSettingsTab : 'account',
   );
 
   $effect(() => {
@@ -92,6 +106,12 @@
         if (appState.isAuthenticated) {
           void dmService.loadPrivacy();
           void dmService.loadBlocks();
+          if (appState.currentUser.isAdmin) {
+            isLoadingReports = true;
+            void dmService.loadAdminReports().finally(() => {
+              isLoadingReports = false;
+            });
+          }
           void apiClient
             .me()
             .then((meData) => {
@@ -298,7 +318,7 @@
     >
       <!-- COLUNA ESQUERDA: NAVEGAÇÃO PADRÃO LIMPA -->
       <aside class="settings-nav-pane">
-        {#each navSections as section (section.group)}
+        {#each visibleNavSections as section (section.group)}
           <div class="nav-group">
             <span class="nav-eyebrow">{section.group}</span>
             <nav class="nav-list">
@@ -355,6 +375,9 @@
             {:else if currentTab === 'keybinds'}
               <h2 class="pane-title">Atalhos de Teclado</h2>
               <p class="pane-subtitle">Configure teclas rápidas para comunicação durante o jogo.</p>
+            {:else if currentTab === 'moderation'}
+              <h2 class="pane-title">Moderação &amp; Denúncias</h2>
+              <p class="pane-subtitle">Analise e resolva denúncias enviadas por membros da comunidade.</p>
             {:else}
               <h2 class="pane-title">Idioma & Sistema</h2>
               <p class="pane-subtitle">Preferências de idioma, formato de hora e desempenho do sistema.</p>
@@ -717,6 +740,21 @@
                   <span class="switch-dot"></span>
                 </button>
               </div>
+
+              <div class="toggle-row">
+                <div>
+                  <span class="toggle-title">Documentos Legais &amp; LGPD</span>
+                  <span class="toggle-desc">Consulte nossos termos de uso e como seus dados são protegidos.</span>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="mode-choice-btn" onclick={() => (activeLegalDoc = 'terms')}>
+                    Termos de Uso
+                  </button>
+                  <button type="button" class="mode-choice-btn" onclick={() => (activeLegalDoc = 'privacy')}>
+                    Privacidade (LGPD)
+                  </button>
+                </div>
+              </div>
             </div>
 
           {:else if currentTab === 'voice'}
@@ -1063,7 +1101,7 @@
               </div>
             </div>
 
-          {:else}
+          {:else if currentTab === 'language'}
             <!-- ABA 8: IDIOMA & SISTEMA -->
             <div class="form-grid-row">
               <div class="field-group">
@@ -1125,12 +1163,67 @@
                 </button>
               </div>
             </div>
+          {:else if currentTab === 'moderation' && appState.currentUser.isAdmin}
+            <div class="clean-form-stack">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                <span class="field-label">FILA DE DENÚNCIAS ({dmService.adminReports.length})</span>
+                <button
+                  type="button"
+                  class="mode-choice-btn"
+                  disabled={isLoadingReports}
+                  onclick={() => {
+                    isLoadingReports = true;
+                    void dmService.loadAdminReports().finally(() => {
+                      isLoadingReports = false;
+                    });
+                  }}
+                >
+                  {isLoadingReports ? 'Atualizando...' : 'Atualizar'}
+                </button>
+              </div>
+
+              {#if isLoadingReports && dmService.adminReports.length === 0}
+                <p class="toggle-desc">Carregando denúncias...</p>
+              {:else if dmService.adminReports.length === 0}
+                <div class="toggle-row">
+                  <div>
+                    <span class="toggle-title">Nenhuma denúncia pendente</span>
+                    <span class="toggle-desc">Tudo tranquilo na comunidade por enquanto.</span>
+                  </div>
+                </div>
+              {:else}
+                {#each dmService.adminReports as rep (rep.id)}
+                  <div class="toggle-row" style="align-items:flex-start;gap:14px;">
+                    <div style="min-width:0;flex:1;">
+                      <span class="toggle-title">
+                        @{rep.reportedUser.username} ({rep.reportedUser.displayName})
+                      </span>
+                      <span class="toggle-desc" style="display:block;margin-top:4px;color:#f1f0f7;">
+                        {rep.reason}
+                      </span>
+                      <span class="toggle-desc tabular-nums" style="display:block;margin-top:4px;">
+                        Denunciado por @{rep.reporter.username} • {new Date(rep.createdAt).toLocaleString('pt-BR')}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      class="mode-choice-btn"
+                      onclick={() => void dmService.resolveAdminReport(rep.id)}
+                    >
+                      Marcar analisada
+                    </button>
+                  </div>
+                {/each}
+              {/if}
+            </div>
           {/if}
         </div>
       </main>
     </div>
   </div>
 {/if}
+
+<LegalModal doc={activeLegalDoc} onClose={() => (activeLegalDoc = null)} />
 
 <style>
   .settings-backdrop {

@@ -1084,4 +1084,62 @@ def create_dm_router(
             "readReceiptsEnabled": cfg.read_receipts_enabled,
         }
 
+    def _require_admin(user: UserModel) -> None:
+        if user.role not in ("founder", "admin"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Acesso restrito à equipe de moderação.",
+            )
+
+    @router.get("/admin/reports")
+    def list_admin_reports(
+        limit: int = Query(default=50, ge=1, le=200),
+        current_user: UserModel = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ):
+        _require_admin(current_user)
+        reports = db.query(UserReportModel).order_by(UserReportModel.created_at.desc()).limit(limit).all()
+        user_ids = {r.reporter_id for r in reports} | {r.reported_user_id for r in reports}
+        users_map = (
+            {u.id: u for u in db.query(UserModel).filter(UserModel.id.in_(user_ids)).all()} if user_ids else {}
+        )
+        items = []
+        for rep in reports:
+            reporter = users_map.get(rep.reporter_id)
+            reported = users_map.get(rep.reported_user_id)
+            items.append(
+                {
+                    "id": rep.id,
+                    "conversationId": rep.conversation_id,
+                    "reason": rep.reason,
+                    "createdAt": rep.created_at.isoformat(),
+                    "reporter": {
+                        "id": rep.reporter_id,
+                        "username": reporter.username if reporter else "desconhecido",
+                        "displayName": reporter.display_name if reporter else "Usuário removido",
+                    },
+                    "reportedUser": {
+                        "id": rep.reported_user_id,
+                        "username": reported.username if reported else "desconhecido",
+                        "displayName": reported.display_name if reported else "Usuário removido",
+                    },
+                }
+            )
+        return items
+
+    @router.delete("/admin/reports/{report_id}")
+    def resolve_admin_report(
+        report_id: SafeDmId,
+        current_user: UserModel = Depends(get_current_user),
+        db: Session = Depends(get_db),
+    ):
+        _require_admin(current_user)
+        rep = db.query(UserReportModel).filter(UserReportModel.id == report_id).first()
+        if not rep:
+            raise HTTPException(status_code=404, detail="Denúncia não encontrada.")
+        db.delete(rep)
+        db.commit()
+        logger.info("[DM MODERATION] Denúncia %s resolvida por admin=%s", report_id, current_user.id)
+        return {"resolved": True, "reportId": report_id}
+
     return router

@@ -93,6 +93,15 @@ export interface DmInAppNotification {
   preview: string;
 }
 
+export interface DmAdminReport {
+  id: string;
+  conversationId?: string | null;
+  reason: string;
+  createdAt: string;
+  reporter: { id: string; username: string; displayName: string };
+  reportedUser: { id: string; username: string; displayName: string };
+}
+
 class DmService {
   conversations = $state<DmConversation[]>([]);
   archivedConversations = $state<DmConversation[]>([]);
@@ -103,6 +112,7 @@ class DmService {
   typingByConversation = $state<Record<string, { userId: string; displayName: string } | null>>({});
   privacy = $state<DmPrivacySettings>({ allowDmsFrom: 'everyone', readReceiptsEnabled: true });
   blockedUsers = $state<DmUser[]>([]);
+  adminReports = $state<DmAdminReport[]>([]);
 
   isLoadingConversations = $state(false);
   isLoadingMessages = $state(false);
@@ -178,6 +188,7 @@ class DmService {
     this.nextCursorByConversation = {};
     this.typingByConversation = {};
     this.blockedUsers = [];
+    this.adminReports = [];
     this.errorBanner = '';
     this.inAppNotification = null;
     this.currentUserId = '';
@@ -566,6 +577,21 @@ class DmService {
       method: 'POST',
       body: JSON.stringify({ reportedUserId, conversationId: conversationId || null, reason }),
     });
+  }
+
+  async loadAdminReports(): Promise<void> {
+    try {
+      this.adminReports = await this.apiRequest<DmAdminReport[]>('/api/v1/dm/admin/reports');
+    } catch {
+      this.adminReports = [];
+    }
+  }
+
+  async resolveAdminReport(reportId: string): Promise<void> {
+    await this.apiRequest(`/api/v1/dm/admin/reports/${encodeURIComponent(reportId)}`, {
+      method: 'DELETE',
+    });
+    this.adminReports = this.adminReports.filter((r) => r.id !== reportId);
   }
 
   async loadPrivacy(): Promise<void> {
