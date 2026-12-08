@@ -4,6 +4,7 @@
  * CSRF Double-Submit, Servidores, Convites, Mensagens, Comunidade, Voz ICE/TURN e Uploads).
  */
 
+import { readCookie } from '../utils/cookies';
 import { sanitizeMediaUrl } from '../utils/sanitize';
 
 const DEFAULT_API_BASE =
@@ -32,12 +33,6 @@ export interface IceServerConfig {
   urls: string | string[];
   username?: string;
   credential?: string;
-}
-
-function readCookie(name: string): string | null {
-  if (typeof document === 'undefined' || !document.cookie) return null;
-  const match = document.cookie.split('; ').find((row) => row.startsWith(`${name}=`));
-  return match ? decodeURIComponent(match.slice(name.length + 1)) : null;
 }
 
 class LoquiApiClient {

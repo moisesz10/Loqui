@@ -9,6 +9,7 @@
  * - Notificações in-app + Push/Notification API respeitando silenciamento, bloqueio e deduplicação
  */
 
+import { readCookie } from '../utils/cookies';
 import { apiClient } from './api-client';
 import { realtimeService } from './realtime-service';
 import { soundService } from './sound-service';
@@ -90,18 +91,6 @@ export interface DmInAppNotification {
   senderName: string;
   senderAvatar: string;
   preview: string;
-}
-
-function readCookie(name: string): string | null {
-  if (typeof document === 'undefined') return null;
-  const prefix = `${name}=`;
-  for (const part of document.cookie.split(';')) {
-    const trimmed = part.trim();
-    if (trimmed.startsWith(prefix)) {
-      return decodeURIComponent(trimmed.slice(prefix.length));
-    }
-  }
-  return null;
 }
 
 class DmService {

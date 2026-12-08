@@ -31,8 +31,8 @@
 
   /* Text */
   --loqui-text-primary: #f1f0f7;
-  --loqui-text-secondary: #babcd8;
-  --loqui-text-muted: #9391ad;
+  --loqui-text-secondary: #c5c7e3;
+  --loqui-text-muted: #a5a3c2;
 
   /* Borders */
   --loqui-border-subtle: rgba(172, 145, 255, 0.14);
@@ -85,10 +85,79 @@
   --loqui-duration-base: 220ms;
 }
 
-/* Global Keyboard Accessibility Focus Ring */
+/* Global Keyboard Accessibility Focus Ring & Themed Browser Surfaces */
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--loqui-border-focus);
   outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(108, 70, 232, 0.42);
+  color: #ffffff;
+}
+
+input,
+textarea {
+  caret-color: var(--loqui-lavender);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(172, 145, 255, 0.28) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(172, 145, 255, 0.24);
+  border-radius: var(--loqui-radius-pill);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(172, 145, 255, 0.42);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-to-content {
+  position: fixed;
+  top: -48px;
+  left: 16px;
+  z-index: 3000;
+  padding: 10px 16px;
+  border-radius: var(--loqui-radius-sm);
+  background: var(--loqui-primary);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: var(--loqui-text-sm);
+  text-decoration: none;
+  box-shadow: var(--loqui-shadow-cta);
+  transition: top var(--loqui-duration-fast) var(--loqui-ease);
+}
+
+.skip-to-content:focus {
+  top: 12px;
 }
 
 /* Subtle Commercial Micro-interaction Keyframes */

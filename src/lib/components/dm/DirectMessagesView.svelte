@@ -8,6 +8,13 @@
     type DmConversation,
     type DmMessage,
   } from '../../services/dm-service.svelte';
+  import {
+    formatConversationDayLabel,
+    formatFileSize,
+    formatMessageTime,
+    isDifferentCalendarDay,
+    shouldGroupWithPreviousMessage,
+  } from '../../utils/dm-format';
 
   const QUICK_EMOJIS = ['👍', '❤️', '😂', '🔥', '😮', '🎉', '🙏', '👀', '🎮', '💜'];
 
@@ -213,62 +220,33 @@
     }
   }
 
-  function formatTime(iso: string): string {
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return '';
-    return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(d);
-  }
-
-  function formatDayLabel(iso: string): string {
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return '';
-    const now = new Date();
-    const sameDay = (a: Date, b: Date) =>
-      a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-    if (sameDay(d, now)) return 'Hoje';
-    const yesterday = new Date(now);
-    yesterday.setDate(now.getDate() - 1);
-    if (sameDay(d, yesterday)) return 'Ontem';
-    return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
-  }
-
-  function isNewDay(idx: number): boolean {
-    if (idx === 0) return true;
-    const prev = new Date(messages[idx - 1].createdAt);
-    const curr = new Date(messages[idx].createdAt);
-    return (
-      prev.getFullYear() !== curr.getFullYear() ||
-      prev.getMonth() !== curr.getMonth() ||
-      prev.getDate() !== curr.getDate()
-    );
-  }
-
-  function isGroupedWithPrev(idx: number): boolean {
-    if (idx === 0 || isNewDay(idx)) return false;
-    const prev = messages[idx - 1];
-    const curr = messages[idx];
-    if (prev.senderId !== curr.senderId || prev.deleted || curr.replyTo) return false;
-    const diffMs = new Date(curr.createdAt).getTime() - new Date(prev.createdAt).getTime();
-    return diffMs >= 0 && diffMs < 5 * 60 * 1000;
-  }
-
-  function formatBytes(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  function handleGlobalKeydown(event: KeyboardEvent) {
+    if (event.key !== 'Escape') return;
+    if (lightboxImageUrl) {
+      lightboxImageUrl = null;
+    } else if (showReportModal) {
+      showReportModal = false;
+    } else if (showContactProfile) {
+      showContactProfile = false;
+    } else if (showEmojiPicker) {
+      showEmojiPicker = false;
+    }
   }
 </script>
+
+<svelte:window onkeydown={handleGlobalKeydown} />
 
 <div class="dm-shell" class:has-active-chat={Boolean(activeConv)}>
   <!-- SIDEBAR DE CONVERSAS (DESKTOP FIXA / MOBILE TELA 1) -->
   <aside class="dm-sidebar" aria-label="Conversas Diretas">
     <div class="dm-sidebar-header">
       <h2 class="dm-sidebar-title">Mensagens Diretas</h2>
-      <div class="dm-tabs-row">
+      <div class="dm-tabs-row" role="group" aria-label="Filtrar conversas">
         <button
           type="button"
-          class="dm-filter-pill"
+          class="dm-filter-pill tabular-nums"
           class:active={!showArchived}
+          aria-pressed={!showArchived}
           onclick={() => toggleArchiveView(false)}
         >
           Recentes ({dmService.conversations.length})
@@ -277,6 +255,7 @@
           type="button"
           class="dm-filter-pill"
           class:active={showArchived}
+          aria-pressed={showArchived}
           onclick={() => toggleArchiveView(true)}
         >
           Arquivadas
@@ -297,9 +276,15 @@
           type="text"
           class="dm-new-input"
           placeholder="Iniciar DM com @usuario..."
+          aria-label="Nome de usuário para iniciar conversa direta"
           bind:value={newDmUsername}
         />
-        <button type="submit" class="dm-new-btn" disabled={!newDmUsername.trim() || isStartingDm}>
+        <button
+          type="submit"
+          class="dm-new-btn"
+          aria-label="Iniciar conversa direta"
+          disabled={!newDmUsername.trim() || isStartingDm}
+        >
           {isStartingDm ? '...' : '+'}
         </button>
       </form>
@@ -335,7 +320,7 @@
                       <span title="Silenciada">🔇</span>
                     {/if}
                   </span>
-                  <span class="dm-conv-time">{formatTime(conv.lastMessageAt)}</span>
+                  <span class="dm-conv-time tabular-nums">{formatMessageTime(conv.lastMessageAt)}</span>
                 </div>
                 <div class="dm-conv-bottom">
                   <span class="dm-conv-preview">
@@ -346,7 +331,9 @@
                     {/if}
                   </span>
                   {#if conv.unreadCount > 0}
-                    <span class="dm-unread-badge">{conv.unreadCount > 99 ? '99+' : conv.unreadCount}</span>
+                    <span class="dm-unread-badge tabular-nums" aria-label="{conv.unreadCount} não lidas">
+                      {conv.unreadCount > 99 ? '99+' : conv.unreadCount}
+                    </span>
                   {/if}
                 </div>
               </div>
@@ -357,6 +344,7 @@
                 type="button"
                 class="dm-mini-icon-btn"
                 title={conv.archived ? 'Desarquivar' : 'Arquivar'}
+                aria-label={conv.archived ? 'Desarquivar conversa' : 'Arquivar conversa'}
                 onclick={() => void dmService.updateConversationSettings(conv.id, { archived: !conv.archived })}
               >
                 {conv.archived ? '📤' : '📥'}
@@ -365,6 +353,7 @@
                 type="button"
                 class="dm-mini-icon-btn"
                 title="Remover da minha lista"
+                aria-label="Remover conversa da lista"
                 onclick={() => void dmService.hideConversation(conv.id)}
               >
                 ✕
@@ -427,6 +416,8 @@
             type="button"
             class="dm-hdr-btn"
             class:active={activeConv.muted}
+            aria-pressed={activeConv.muted}
+            aria-label={activeConv.muted ? 'Reativar notificações da conversa' : 'Silenciar conversa'}
             title={activeConv.muted ? 'Reativar notificações' : 'Silenciar conversa'}
             onclick={() => void dmService.updateConversationSettings(activeConv.id, { muted: !activeConv.muted })}
           >
@@ -453,7 +444,7 @@
       {#if dmService.errorBanner}
         <div class="dm-error-bar" role="alert">
           <span>{dmService.errorBanner}</span>
-          <button type="button" onclick={() => (dmService.errorBanner = '')}>✕</button>
+          <button type="button" aria-label="Fechar aviso de erro" onclick={() => (dmService.errorBanner = '')}>✕</button>
         </div>
       {/if}
 
@@ -482,11 +473,11 @@
           </div>
         {:else}
           {#each messages as msg, idx (msg.id)}
-            {#if isNewDay(idx)}
-              <div class="dm-day-divider"><span>{formatDayLabel(msg.createdAt)}</span></div>
+            {#if isDifferentCalendarDay(messages, idx)}
+              <div class="dm-day-divider"><span>{formatConversationDayLabel(msg.createdAt)}</span></div>
             {/if}
 
-            {@const grouped = isGroupedWithPrev(idx)}
+            {@const grouped = shouldGroupWithPreviousMessage(messages, idx)}
             {@const isMine = msg.senderId === appState.currentUser.id}
 
             <div class="dm-msg-row" class:grouped class:mine={isMine}>
@@ -497,7 +488,7 @@
                   class="dm-msg-avatar"
                 />
               {:else}
-                <span class="dm-msg-gutter-time">{formatTime(msg.createdAt)}</span>
+                <span class="dm-msg-gutter-time tabular-nums">{formatMessageTime(msg.createdAt)}</span>
               {/if}
 
               <div class="dm-msg-body">
@@ -506,7 +497,7 @@
                     <span class="dm-msg-author">
                       {msg.sender?.displayName || (isMine ? appState.currentUser.displayName : activeConv.partner.displayName)}
                     </span>
-                    <span class="dm-msg-time">{formatTime(msg.createdAt)}</span>
+                    <span class="dm-msg-time tabular-nums">{formatMessageTime(msg.createdAt)}</span>
                     {#if msg.edited && !msg.deleted}
                       <span class="dm-msg-edited">(editada)</span>
                     {/if}
@@ -559,8 +550,7 @@
                   {#if msg.receiptStatus === 'failed' && isMine}
                     <button
                       type="button"
-                      class="dm-hdr-btn"
-                      style="margin-top:4px;border-color:rgba(248,113,113,0.45);color:#fecaca;"
+                      class="dm-hdr-btn dm-retry-btn"
                       onclick={() => void dmService.retryFailedMessage(activeConv.id, msg)}
                     >
                       ⚠️ Falha no envio — Tentar novamente
@@ -588,7 +578,7 @@
                             <span class="dm-doc-icon">📄</span>
                             <div class="dm-doc-meta">
                               <span class="dm-doc-name">{att.originalName}</span>
-                              <span class="dm-doc-size">{formatBytes(att.fileSize)}</span>
+                              <span class="dm-doc-size tabular-nums">{formatFileSize(att.fileSize)}</span>
                             </div>
                           </a>
                         {/if}
@@ -616,12 +606,12 @@
 
               {#if !msg.deleted && !msg.id.startsWith('temp_')}
                 <div class="dm-msg-hover-toolbar">
-                  <button type="button" title="Reagir 👍" onclick={() => void dmService.toggleReaction(activeConv.id, msg.id, '👍')}>👍</button>
-                  <button type="button" title="Reagir ❤️" onclick={() => void dmService.toggleReaction(activeConv.id, msg.id, '❤️')}>❤️</button>
-                  <button type="button" title="Responder" onclick={() => (replyTarget = msg)}>↩</button>
+                  <button type="button" title="Reagir 👍" aria-label="Reagir com curtir" onclick={() => void dmService.toggleReaction(activeConv.id, msg.id, '👍')}>👍</button>
+                  <button type="button" title="Reagir ❤️" aria-label="Reagir com coração" onclick={() => void dmService.toggleReaction(activeConv.id, msg.id, '❤️')}>❤️</button>
+                  <button type="button" title="Responder" aria-label="Responder mensagem" onclick={() => (replyTarget = msg)}>↩</button>
                   {#if isMine}
-                    <button type="button" title="Editar" onclick={() => startEdit(msg)}>✏️</button>
-                    <button type="button" title="Excluir" onclick={() => void dmService.deleteMessage(activeConv.id, msg.id)}>🗑️</button>
+                    <button type="button" title="Editar" aria-label="Editar mensagem" onclick={() => startEdit(msg)}>✏️</button>
+                    <button type="button" title="Excluir" aria-label="Excluir mensagem" onclick={() => void dmService.deleteMessage(activeConv.id, msg.id)}>🗑️</button>
                   {/if}
                 </div>
               {/if}
@@ -631,7 +621,7 @@
       </div>
 
       <!-- Indicador de digitação -->
-      <div class="dm-typing-slot">
+      <div class="dm-typing-slot" aria-live="polite" aria-atomic="true">
         {#if activeTyping}
           <span class="dm-typing-text">{activeTyping.displayName} está digitando...</span>
         {/if}
@@ -749,13 +739,27 @@
 {#if showContactProfile && activeConv}
   <div class="dm-modal-backdrop" onclick={() => (showContactProfile = false)} role="presentation">
     <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <div class="dm-profile-modal" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1">
+    <div
+      class="dm-profile-modal"
+      onclick={(e) => e.stopPropagation()}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dm-contact-modal-title"
+      tabindex="-1"
+    >
       <div class="dm-modal-banner" style="background: {activeConv.partner.bannerColor || '#3b1d8f'};">
-        <button type="button" class="dm-modal-close" onclick={() => (showContactProfile = false)}>✕</button>
+        <button
+          type="button"
+          class="dm-modal-close"
+          aria-label="Fechar perfil do contato"
+          onclick={() => (showContactProfile = false)}
+        >
+          ✕
+        </button>
       </div>
       <div class="dm-modal-body">
         <img src={activeConv.partner.avatarUrl || '/loqui-logo.svg'} alt={activeConv.partner.displayName} class="dm-modal-avatar" />
-        <h3>{activeConv.partner.displayName}</h3>
+        <h3 id="dm-contact-modal-title">{activeConv.partner.displayName}</h3>
         <p class="dm-modal-handle">@{activeConv.partner.username}</p>
         <p class="dm-modal-bio">{activeConv.partner.bio || 'Membro da comunidade Loqui.'}</p>
 
@@ -797,9 +801,16 @@
 {#if showReportModal && activeConv}
   <div class="dm-modal-backdrop" onclick={() => (showReportModal = false)} role="presentation">
     <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <div class="dm-profile-modal" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" tabindex="-1">
-      <form class="dm-modal-body" style="padding-top: 22px;" onsubmit={handleSubmitReport}>
-        <h3>Denunciar @{activeConv.partner.username}</h3>
+    <div
+      class="dm-profile-modal"
+      onclick={(e) => e.stopPropagation()}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dm-report-modal-title"
+      tabindex="-1"
+    >
+      <form class="dm-modal-body dm-report-form" onsubmit={handleSubmitReport}>
+        <h3 id="dm-report-modal-title">Denunciar @{activeConv.partner.username}</h3>
         <p class="dm-modal-bio">Descreva o motivo da denúncia (spam, abuso, assédio):</p>
         <textarea
           bind:value={reportReason}
@@ -1175,6 +1186,7 @@
   .dm-header-actions {
     display: flex;
     gap: 6px;
+    flex-shrink: 0;
   }
 
   .dm-hdr-btn {
@@ -1185,6 +1197,17 @@
     padding: 6px 10px;
     font-size: 0.78rem;
     cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .dm-retry-btn {
+    margin-top: 4px;
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+  }
+
+  .dm-report-form {
+    padding-top: 22px;
   }
 
   .dm-hdr-btn.active {
@@ -1342,15 +1365,15 @@
   }
 
   .dm-reply-quote {
-    border-left: 2px solid #8e6fff;
-    padding: 3px 8px;
+    border: 1px solid rgba(172, 145, 255, 0.24);
+    padding: 4px 10px;
     margin-bottom: 4px;
-    background: rgba(172, 145, 255, 0.06);
-    border-radius: 0 6px 6px 0;
+    background: rgba(172, 145, 255, 0.07);
+    border-radius: 6px;
     font-size: 0.78rem;
     display: flex;
     gap: 6px;
-    color: #babcd8;
+    color: #c5c7e3;
   }
 
   .dm-reply-author {

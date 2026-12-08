@@ -100,9 +100,10 @@
         type="button"
         class="top-nav-link"
         class:active={appState.activeServerId === 'home' && appState.homeTab === 'friends'}
+        aria-current={appState.activeServerId === 'home' && appState.homeTab === 'friends' ? 'page' : undefined}
         onclick={() => appState.selectHome('friends')}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
           <circle cx="9" cy="7" r="4" />
           <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
@@ -116,15 +117,17 @@
         type="button"
         class="top-nav-link"
         class:active={appState.activeServerId === 'home' && appState.homeTab === 'dms'}
+        aria-current={appState.activeServerId === 'home' && appState.homeTab === 'dms' ? 'page' : undefined}
         onclick={() => appState.selectHome('dms')}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
         </svg>
         <span>Mensagens Diretas</span>
         {#if dmService.totalUnreadCount > 0}
           <span
-            style="background:#6833ff;color:#fff;font-size:0.7rem;font-weight:700;padding:1px 6px;border-radius:999px;margin-left:4px;"
+            class="top-unread-badge tabular-nums"
+            aria-label="{dmService.totalUnreadCount} mensagens não lidas"
           >
             {dmService.totalUnreadCount > 99 ? '99+' : dmService.totalUnreadCount}
           </span>
@@ -136,9 +139,10 @@
         type="button"
         class="top-nav-link"
         class:active={appState.activeServerId === 'home' && appState.homeTab === 'community'}
+        aria-current={appState.activeServerId === 'home' && appState.homeTab === 'community' ? 'page' : undefined}
         onclick={() => appState.selectHome('community')}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
         </svg>
         <span>Comunidade</span>
@@ -150,11 +154,13 @@
           type="button"
           class="top-nav-link server-dropdown-btn"
           class:active={appState.activeServerId !== 'home'}
+          aria-haspopup="menu"
+          aria-expanded={isServerDropdownOpen}
           onclick={() => (isServerDropdownOpen = !isServerDropdownOpen)}
         >
-          <span class="serv-icon">#</span>
+          <span class="serv-icon" aria-hidden="true">#</span>
           <span>{appState.activeServerId !== 'home' ? appState.activeServer?.name : 'Servidores'}</span>
-          <span class="dropdown-chevron">{isServerDropdownOpen ? '▲' : '▼'}</span>
+          <span class="dropdown-chevron" aria-hidden="true">{isServerDropdownOpen ? '▲' : '▼'}</span>
         </button>
 
         {#if isServerDropdownOpen}
@@ -387,9 +393,19 @@
   }
 
   .top-nav-link.active {
-    background: var(--bg-active, rgba(142, 111, 255, 0.12));
-    color: #6833ff;
-    border: 1px solid rgba(104, 51, 255, 0.3);
+    background: var(--bg-active, rgba(142, 111, 255, 0.16));
+    color: #d6c8ff;
+    border: 1px solid rgba(172, 145, 255, 0.38);
+  }
+
+  .top-unread-badge {
+    background: var(--loqui-primary, #6c46e8);
+    color: #ffffff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    margin-left: 4px;
   }
 
   /* Dropdown de Servidores */
