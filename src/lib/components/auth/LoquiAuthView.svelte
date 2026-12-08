@@ -3,8 +3,10 @@
   import { appState } from '../../services/app-state.svelte';
   import { apiClient } from '../../services/api-client';
   import LoquiLogo from '../common/LoquiLogo.svelte';
+  import LegalModal, { type LegalDocType } from '../modals/LegalModal.svelte';
 
   let mode = $state<'login' | 'register' | 'forgot' | 'reset'>('login');
+  let activeLegalDoc = $state<LegalDocType | null>(null);
   let loginIdentifier = $state('');
   let loginPassword = $state('');
   let loginTotpCode = $state('');
@@ -564,9 +566,20 @@
           </button>
         </form>
       {/if}
+
+      <p class="auth-legal-note">
+        Ao continuar, você concorda com os
+        <button type="button" class="auth-legal-link" onclick={() => (activeLegalDoc = 'terms')}>Termos de Uso</button>
+        e a
+        <button type="button" class="auth-legal-link" onclick={() => (activeLegalDoc = 'privacy')}>
+          Política de Privacidade (LGPD)
+        </button>.
+      </p>
     </main>
   </div>
 </div>
+
+<LegalModal doc={activeLegalDoc} onClose={() => (activeLegalDoc = null)} />
 
 <style>
   .loqui-auth-screen {
@@ -1076,5 +1089,29 @@
     .switcher-btn {
       min-height: 42px;
     }
+  }
+
+  .auth-legal-note {
+    margin: 6px 0 0;
+    text-align: center;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--loqui-text-muted, #a5a3c2);
+  }
+
+  .auth-legal-link {
+    border: none;
+    background: transparent;
+    padding: 0;
+    color: var(--loqui-lavender, #ac91ff);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .auth-legal-link:hover {
+    color: #d6c8ff;
   }
 </style>
