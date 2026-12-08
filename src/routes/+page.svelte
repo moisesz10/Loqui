@@ -41,9 +41,10 @@
   <LoquiAuthView />
 {:else}
   <div class="loqui-app-layout">
+    <a href="#main-content" class="skip-to-content">Pular para o conteúdo principal</a>
     <TopHeaderBar />
 
-    <div class="loqui-main-workspace">
+    <main id="main-content" class="loqui-main-workspace">
       {#if !(appState.activeServerId === 'home' && appState.homeTab === 'dms')}
         <ChannelSidebar />
       {/if}
@@ -63,17 +64,14 @@
           <MemberList />
         {/if}
       {/if}
-    </div>
+    </main>
 
     {#if dmService.inAppNotification}
       {@const notif = dmService.inAppNotification}
-      <div
-        role="status"
-        style="position:fixed;bottom:20px;right:20px;z-index:1800;background:#130d33;border:1px solid rgba(172,145,255,0.35);border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;max-width:340px;box-shadow:0 16px 40px rgba(0,0,0,0.65);"
-      >
+      <div class="dm-toast-notif" role="status" aria-live="polite" aria-atomic="true">
         <button
           type="button"
-          style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;border:none;background:transparent;color:inherit;text-align:left;cursor:pointer;padding:0;"
+          class="dm-toast-open-btn"
           onclick={() => {
             appState.selectHome('dms');
             void dmService.selectConversation(notif.conversationId);
@@ -83,19 +81,17 @@
           <img
             src={notif.senderAvatar || '/loqui-logo.svg'}
             alt={notif.senderName}
-            style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;"
+            class="dm-toast-avatar"
           />
-          <div style="min-width:0;flex:1;">
-            <div style="font-weight:700;font-size:0.86rem;color:#fff;">{notif.senderName}</div>
-            <div style="font-size:0.8rem;color:#babcd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-              {notif.preview}
-            </div>
+          <div class="dm-toast-copy">
+            <div class="dm-toast-sender">{notif.senderName}</div>
+            <div class="dm-toast-preview">{notif.preview}</div>
           </div>
         </button>
         <button
           type="button"
+          class="dm-toast-close-btn"
           aria-label="Fechar notificação"
-          style="border:none;background:transparent;color:#9999a7;cursor:pointer;"
           onclick={() => dmService.dismissInAppNotification()}
         >
           ✕
@@ -121,6 +117,77 @@
 <style>
   .loqui-main-workspace > :global(*) {
     animation: workspaceFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .dm-toast-notif {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1800;
+    background: var(--loqui-bg-elevated, #16103a);
+    border: 1px solid var(--loqui-border-medium, rgba(172, 145, 255, 0.28));
+    border-radius: 14px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 340px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+  }
+
+  .dm-toast-open-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .dm-toast-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .dm-toast-copy {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .dm-toast-sender {
+    font-weight: 700;
+    font-size: 0.86rem;
+    color: var(--loqui-text-primary, #f1f0f7);
+  }
+
+  .dm-toast-preview {
+    font-size: 0.8rem;
+    color: var(--loqui-text-secondary, #c5c7e3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dm-toast-close-btn {
+    border: none;
+    background: transparent;
+    color: var(--loqui-text-muted, #a5a3c2);
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+  }
+
+  .dm-toast-close-btn:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
   }
 
   @keyframes workspaceFadeIn {
