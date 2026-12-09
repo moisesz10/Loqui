@@ -8,8 +8,7 @@
   let isSendingRequest = $state(false);
 
   function openMemberCard(member: User) {
-    selectedMember = member;
-    actionFeedback = '';
+    appState.openPublicProfile(member.id);
   }
 
   function closeMemberCard() {

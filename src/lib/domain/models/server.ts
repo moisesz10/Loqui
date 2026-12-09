@@ -6,6 +6,7 @@ export interface Server {
   readonly name: string;
   readonly iconInitials: string;
   readonly iconUrl?: string;
+  readonly ownerId?: string;
   readonly channels: Channel[];
   readonly members: User[];
 }

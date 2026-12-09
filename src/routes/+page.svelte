@@ -22,6 +22,8 @@
   import DirectMessagesView from '../lib/components/dm/DirectMessagesView.svelte';
   import CommunityForumArea from '../lib/components/community/CommunityForumArea.svelte';
   import AudioCalibrationModal from '../lib/components/modals/AudioCalibrationModal.svelte';
+  import PublicProfileModal from '../lib/components/profile/PublicProfileModal.svelte';
+  import ServerSettingsModal from '../lib/components/modals/ServerSettingsModal.svelte';
   import LoquiAuthView from '../lib/components/auth/LoquiAuthView.svelte';
   import { audioManager } from '../lib/services/audio-manager';
   import { appState } from '../lib/services/app-state.svelte';
@@ -111,6 +113,8 @@
     <AchievementToast />
     <FloatingVoiceHUD />
     <AudioCalibrationModal />
+    <PublicProfileModal />
+    <ServerSettingsModal />
   </div>
 {/if}
 

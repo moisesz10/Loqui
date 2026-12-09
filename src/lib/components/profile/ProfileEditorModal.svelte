@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { appState } from '../../services/app-state.svelte';
+  import { apiClient } from '../../services/api-client';
   import type { UserStatus } from '../../domain/models/user';
 
   let editDisplayName = $state(appState.currentUser.displayName || '');
@@ -10,6 +11,8 @@
   let editAvatarUrl = $state(appState.currentUser.avatarUrl || '/loqui-logo.svg');
   let editStatus = $state<UserStatus>(appState.currentUser.status || 'online');
   let fileInputEl = $state<HTMLInputElement | null>(null);
+  let isUploadingAvatar = $state(false);
+  let uploadError = $state('');
   let wasModalOpen = false;
 
   const presetColors = [
@@ -47,18 +50,22 @@
     fileInputEl?.click();
   }
 
-  function handleAvatarFileChange(e: Event) {
+  async function handleAvatarFileChange(e: Event) {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        editAvatarUrl = reader.result;
-      }
-    };
-    reader.readAsDataURL(file);
+    isUploadingAvatar = true;
+    uploadError = '';
+    try {
+      const uploadedUrl = await apiClient.uploadImage(file);
+      editAvatarUrl = uploadedUrl;
+    } catch (err) {
+      uploadError = err instanceof Error ? err.message : 'Falha ao enviar imagem. Use PNG, JPG, WEBP ou GIF até 5MB.';
+    } finally {
+      isUploadingAvatar = false;
+      if (fileInputEl) fileInputEl.value = '';
+    }
   }
 
   function handleRemovePhoto() {
@@ -145,13 +152,18 @@
 
       <!-- COLUNA DIREITA: FORMULÁRIO LIMPO (PADRÃO TELA DE LOGIN) -->
       <main class="profile-form-pane">
-        <div class="form-pane-header">
-          <div>
-            <h2 class="pane-title">Editar Perfil</h2>
-            <p class="pane-subtitle">
-              Personalize sua foto, nome e disponibilidade nas conversas.
-            </p>
-          </div>
+          <div class="form-pane-header">
+            <div>
+              <h2 class="pane-title">Editar Perfil</h2>
+              <p class="pane-subtitle">
+                Personalize sua foto, nome e disponibilidade nas conversas.
+              </p>
+              {#if isUploadingAvatar}
+                <p style="margin:6px 0 0;font-size:0.8rem;color:#ac91ff;">Enviando foto para o servidor...</p>
+              {:else if uploadError}
+                <p role="alert" style="margin:6px 0 0;font-size:0.8rem;color:#fecaca;">{uploadError}</p>
+              {/if}
+            </div>
           <button
             type="button"
             class="close-btn"

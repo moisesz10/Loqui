@@ -177,7 +177,13 @@
       {/if}
 
       {#each appState.getVoicePeers(viewedVoiceChannel?.id) as peer (peer.userId)}
-        <div class="participant-card border_component">
+        <button
+          type="button"
+          class="participant-card border_component"
+          style="cursor:pointer;text-align:inherit;color:inherit;"
+          onclick={() => appState.openPublicProfile(peer.userId)}
+          aria-label="Ver perfil de {peer.displayName}"
+        >
           <div class="participant-avatar-container">
             <div class="big-avatar-ring">
               <img src={peer.avatarUrl || '/loqui-logo.svg'} alt={peer.displayName} class="stage-big-avatar" />
@@ -188,7 +194,7 @@
             <span class="user-display">{peer.displayName}</span>
             <span class="online-pill">Conectado</span>
           </div>
-        </div>
+        </button>
       {/each}
     </div>
   </section>

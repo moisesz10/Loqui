@@ -8,6 +8,8 @@
   let topicInput = $state('');
   let slowmode = $state('Off');
   let showDeleteConfirm = $state(false);
+  let errorMsg = $state('');
+  let isBusy = $state(false);
   let lastEditedChannelId: string | null = null;
 
   $effect(() => {
@@ -24,20 +26,37 @@
     lastEditedChannelId = currentId;
   });
 
-  function handleSave(e: Event) {
+  async function handleSave(e: Event) {
     e.preventDefault();
-    if (!channel) return;
-    appState.updateChannel(channel.id, {
-      name: nameInput.trim() || channel.name,
-      topic: topicInput.trim(),
-      slowmode,
-    });
-    appState.closeEditChannel();
+    if (!channel || isBusy) return;
+    isBusy = true;
+    errorMsg = '';
+    try {
+      await appState.updateChannel(channel.id, {
+        name: nameInput.trim() || channel.name,
+        topic: topicInput.trim(),
+        slowmode,
+      });
+      appState.closeEditChannel();
+    } catch (err) {
+      errorMsg = err instanceof Error ? err.message : 'Não foi possível salvar as alterações do canal.';
+    } finally {
+      isBusy = false;
+    }
   }
 
-  function handleDelete() {
-    if (!channel) return;
-    appState.deleteChannel(channel.id);
+  async function handleDelete() {
+    if (!channel || isBusy) return;
+    isBusy = true;
+    errorMsg = '';
+    try {
+      await appState.deleteChannel(channel.id);
+    } catch (err) {
+      errorMsg = err instanceof Error ? err.message : 'Não foi possível excluir o canal.';
+      showDeleteConfirm = false;
+    } finally {
+      isBusy = false;
+    }
   }
 </script>
 
@@ -74,6 +93,11 @@
       </header>
 
       <form class="clean-form" onsubmit={handleSave} autocomplete="off">
+        {#if errorMsg}
+          <p role="alert" style="margin:0;padding:8px 12px;border-radius:8px;background:rgba(255,107,114,0.14);border:1px solid rgba(255,107,114,0.36);color:#fecaca;font-size:0.82rem;">
+            {errorMsg}
+          </p>
+        {/if}
         <div class="field-group">
           <label class="field-label" for="edit-chan-name">NOME DO CANAL</label>
           <div class="input-box">

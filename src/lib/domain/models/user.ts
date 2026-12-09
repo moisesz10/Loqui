@@ -30,6 +30,8 @@ export interface User {
   readonly avatarUrl: string;
   readonly status: UserStatus;
   readonly role?: UserRole;
+  readonly serverRole?: 'owner' | 'moderator' | 'member';
+  readonly createdAt?: string | null;
   readonly isAdmin?: boolean;
   readonly isBot?: boolean;
   readonly botTag?: string;

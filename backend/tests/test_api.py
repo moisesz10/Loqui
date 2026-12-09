@@ -231,3 +231,99 @@ def test_full_auth_servers_invites_messages_community_and_uploads():
     assert logout_resp.status_code == 200
     revoked_me = unauth_client.get("/api/v1/auth/me", headers=headers_a)
     assert revoked_me.status_code == 401
+
+
+def test_public_profile_avatar_and_server_channel_settings():
+    suffix = uuid.uuid4().hex[:6]
+    a_client = TestClient(app)
+    b_client = TestClient(app)
+
+    ra = a_client.post(
+        "/api/v1/auth/register",
+        json={
+            "username": f"own_{suffix}",
+            "displayName": "Owner User",
+            "email": f"own_{suffix}@loqui.app",
+            "password": "Password123!",
+        },
+    )
+    rb = b_client.post(
+        "/api/v1/auth/register",
+        json={
+            "username": f"mem_{suffix}",
+            "displayName": "Member User",
+            "email": f"mem_{suffix}@loqui.app",
+            "password": "Password123!",
+        },
+    )
+    assert ra.status_code == 200 and rb.status_code == 200
+    ha = {"Authorization": f"Bearer {ra.json()['accessToken']}"}
+    hb = {"Authorization": f"Bearer {rb.json()['accessToken']}"}
+    uid_a = ra.json()["user"]["id"]
+    uid_b = rb.json()["user"]["id"]
+
+    # 1. Upload avatar PNG e salvar no perfil (aceita URL absoluta ou relativa do upload oficial)
+    png_bytes = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\nIDATx\x9cc\x00\x01"
+        b"\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    up = a_client.post("/api/v1/uploads", files={"file": ("avatar.png", png_bytes, "image/png")}, headers=ha)
+    assert up.status_code in (200, 201)
+    rel_url = up.json()["url"]
+
+    prof_upd = a_client.patch(
+        "/api/v1/auth/profile",
+        json={"bio": "Bio persistida!", "customStatus": "Jogando Loqui", "avatarUrl": f"https://api.loquichat.com.br{rel_url}"},
+        headers=ha,
+    )
+    assert prof_upd.status_code == 200
+    assert prof_upd.json()["avatarUrl"] == rel_url
+
+    # Outro usuário vê o perfil público completo e consegue baixar o avatar
+    pub = b_client.get(f"/api/v1/users/{uid_a}", headers=hb)
+    assert pub.status_code == 200
+    assert pub.json()["bio"] == "Bio persistida!"
+    assert pub.json()["customStatus"] == "Jogando Loqui"
+    assert pub.json()["avatarUrl"] == rel_url
+    assert b_client.get(rel_url, headers=hb).status_code == 200
+
+    # 2. Servidor: criar, editar, promover membro, editar/excluir canal, expulsar e excluir servidor
+    srv = a_client.post("/api/v1/servers", json={"name": f"Squad {suffix}"}, headers=ha)
+    assert srv.status_code == 201
+    srv_id = srv.json()["id"]
+    ch_id = srv.json()["channels"][0]["id"]
+    assert srv.json()["ownerId"] == uid_a
+
+    # Bob entra no servidor
+    assert b_client.post(f"/api/v1/servers/{srv_id}/join", headers=hb).status_code == 200
+
+    # Bob (member) NÃO pode editar servidor nem canal
+    assert b_client.patch(f"/api/v1/servers/{srv_id}", json={"name": "Hack"}, headers=hb).status_code == 403
+    assert b_client.patch(f"/api/v1/channels/{ch_id}", json={"name": "hack"}, headers=hb).status_code == 403
+
+    # Owner edita servidor e canal
+    upd_srv = a_client.patch(f"/api/v1/servers/{srv_id}", json={"name": "Squad Pro", "iconInitials": "SP"}, headers=ha)
+    assert upd_srv.status_code == 200
+    assert upd_srv.json()["name"] == "Squad Pro"
+    assert upd_srv.json()["iconInitials"] == "SP"
+
+    upd_ch = a_client.patch(f"/api/v1/channels/{ch_id}", json={"name": "anuncios", "topic": "Avisos oficiais"}, headers=ha)
+    assert upd_ch.status_code == 200
+    assert upd_ch.json()["name"] == "anuncios"
+    assert upd_ch.json()["topic"] == "Avisos oficiais"
+
+    # Owner promove Bob a moderador e depois expulsa
+    prom = a_client.patch(f"/api/v1/servers/{srv_id}/members/{uid_b}", json={"role": "moderator"}, headers=ha)
+    assert prom.status_code == 200
+    assert any(m["id"] == uid_b and m["serverRole"] == "moderator" for m in prom.json()["members"])
+
+    kick = a_client.delete(f"/api/v1/servers/{srv_id}/members/{uid_b}", headers=ha)
+    assert kick.status_code == 200
+    assert not any(m["id"] == uid_b for m in kick.json()["members"])
+
+    # Owner exclui um canal (mantendo pelo menos 1) e depois exclui o servidor
+    del_ch = a_client.delete(f"/api/v1/channels/{ch_id}", headers=ha)
+    assert del_ch.status_code == 200
+    del_srv = a_client.delete(f"/api/v1/servers/{srv_id}", headers=ha)
+    assert del_srv.status_code == 200

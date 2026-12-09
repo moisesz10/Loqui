@@ -136,7 +136,14 @@
             />
             <div class="message-content">
               <div class="message-meta">
-                <span class="author-name">{message.author.displayName}</span>
+                <button
+                  type="button"
+                  class="author-name"
+                  style="border:none;background:transparent;padding:0;cursor:pointer;font:inherit;color:inherit;"
+                  onclick={() => appState.openPublicProfile(message.author.id)}
+                >
+                  {message.author.displayName}
+                </button>
                 <span class="timestamp">{formatTime(message.createdAt)}</span>
                 {#if message.edited}
                   <span class="edited-tag">(editado)</span>

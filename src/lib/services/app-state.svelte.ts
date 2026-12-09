@@ -138,6 +138,8 @@ class AppStateManager {
   createChannelType = $state<'text' | 'voice'>('text');
   isCreateServerOpen = $state<boolean>(false);
   isDiscoverServersOpen = $state<boolean>(false);
+  isServerSettingsOpen = $state<boolean>(false);
+  viewingProfileUserId = $state<string | null>(null);
   pingMs = $state<number>(14);
   selectedAppIconId = $state<string>('default');
 
@@ -293,6 +295,39 @@ class AppStateManager {
         return { ...srv, channels: [...srv.channels, channel] };
       });
       persistenceService.saveServers(this.servers);
+    } else if (type === 'channel:updated' && typeof event.serverId === 'string' && event.channel) {
+      const serverId = event.serverId;
+      const channel = event.channel as Channel;
+      this.servers = this.servers.map((srv) =>
+        srv.id !== serverId
+          ? srv
+          : { ...srv, channels: srv.channels.map((c) => (c.id === channel.id ? { ...c, ...channel } : c)) },
+      );
+      persistenceService.saveServers(this.servers);
+    } else if (type === 'channel:deleted' && typeof event.serverId === 'string' && typeof event.channelId === 'string') {
+      const serverId = event.serverId;
+      const channelId = event.channelId;
+      this.servers = this.servers.map((srv) =>
+        srv.id !== serverId ? srv : { ...srv, channels: srv.channels.filter((c) => c.id !== channelId) },
+      );
+      if (this.activeChannelId === channelId) {
+        const activeSrv = this.activeServer;
+        this.activeChannelId = activeSrv?.channels[0]?.id || '';
+      }
+      persistenceService.saveServers(this.servers);
+    } else if (type === 'server:updated' && event.server) {
+      const updated = this.normalizeRemoteServer(event.server as Server);
+      this.servers = this.servers.map((srv) => (srv.id === updated.id ? updated : srv));
+      persistenceService.saveServers(this.servers);
+    } else if (type === 'server:deleted' && typeof event.serverId === 'string') {
+      const deletedId = event.serverId;
+      this.servers = this.servers.filter((srv) => srv.id !== deletedId);
+      if (this.activeServerId === deletedId) {
+        this.activeServerId = 'home';
+        this.activeChannelId = '';
+        this.isServerSettingsOpen = false;
+      }
+      persistenceService.saveServers(this.servers);
     } else if (
       (type === 'voice:room-peers' || type === 'voice:room-state') &&
       typeof event.channelId === 'string' &&
@@ -350,7 +385,7 @@ class AppStateManager {
         apiClient.listDmConversations().catch(() => []),
       ]);
       if (Array.isArray(remoteServers)) {
-        this.servers = remoteServers as unknown as Server[];
+        this.servers = (remoteServers as unknown as Server[]).map((s) => this.normalizeRemoteServer(s));
         persistenceService.saveServers(this.servers);
         const hydratedPeers: Record<string, Array<{ userId: string; displayName: string; avatarUrl: string }>> = {};
         for (const srv of this.servers) {
@@ -758,13 +793,23 @@ class AppStateManager {
     return '';
   }
 
+  private normalizeRemoteServer(srv: Server): Server {
+    return {
+      ...srv,
+      members: (srv.members || []).map((m) => ({
+        ...m,
+        avatarUrl: apiClient.resolveMediaUrl(m.avatarUrl) || '/loqui-logo.svg',
+      })),
+    };
+  }
+
   private createNeutralUser(remote: Partial<User>): User {
     return {
       id: remote.id || '',
       username: remote.username || '',
       displayName: remote.displayName || remote.username || 'Usuário',
       email: remote.email || '',
-      avatarUrl: remote.avatarUrl || '/loqui-logo.svg',
+      avatarUrl: apiClient.resolveMediaUrl(remote.avatarUrl) || '/loqui-logo.svg',
       status: remote.status || 'online',
       role: remote.role || 'user',
       isAdmin: remote.isAdmin === true || remote.role === 'founder' || remote.role === 'admin',
@@ -914,7 +959,76 @@ class AppStateManager {
     this.editingChannelTab = tab;
   }
 
-  updateChannel(channelId: string, updates: Partial<Channel>): void {
+  openPublicProfile(userId: string): void {
+    if (!userId) return;
+    this.viewingProfileUserId = userId;
+  }
+
+  closePublicProfile(): void {
+    this.viewingProfileUserId = null;
+  }
+
+  openServerSettings(): void {
+    if (this.activeServerId !== 'home' && this.activeServer) {
+      this.isServerSettingsOpen = true;
+    }
+  }
+
+  closeServerSettings(): void {
+    this.isServerSettingsOpen = false;
+  }
+
+  async updateServerDetails(serverId: string, payload: { name?: string; iconInitials?: string }): Promise<void> {
+    const updated = this.normalizeRemoteServer((await apiClient.updateServer(serverId, payload)) as unknown as Server);
+    this.servers = this.servers.map((srv) => (srv.id === serverId ? updated : srv));
+    persistenceService.saveServers(this.servers);
+  }
+
+  async deleteActiveServer(serverId: string): Promise<void> {
+    await apiClient.deleteServer(serverId);
+    this.servers = this.servers.filter((srv) => srv.id !== serverId);
+    if (this.activeServerId === serverId) {
+      this.activeServerId = 'home';
+      this.activeChannelId = '';
+    }
+    this.isServerSettingsOpen = false;
+    persistenceService.saveServers(this.servers);
+  }
+
+  async leaveActiveServer(serverId: string): Promise<void> {
+    await apiClient.leaveServer(serverId);
+    this.servers = this.servers.filter((srv) => srv.id !== serverId);
+    if (this.activeServerId === serverId) {
+      this.activeServerId = 'home';
+      this.activeChannelId = '';
+    }
+    this.isServerSettingsOpen = false;
+    persistenceService.saveServers(this.servers);
+  }
+
+  async setServerMemberRole(serverId: string, memberId: string, role: 'moderator' | 'member'): Promise<void> {
+    const updated = this.normalizeRemoteServer(
+      (await apiClient.updateServerMemberRole(serverId, memberId, role)) as unknown as Server,
+    );
+    this.servers = this.servers.map((srv) => (srv.id === serverId ? updated : srv));
+    persistenceService.saveServers(this.servers);
+  }
+
+  async kickMemberFromServer(serverId: string, memberId: string): Promise<void> {
+    const updated = this.normalizeRemoteServer(
+      (await apiClient.kickServerMember(serverId, memberId)) as unknown as Server,
+    );
+    this.servers = this.servers.map((srv) => (srv.id === serverId ? updated : srv));
+    persistenceService.saveServers(this.servers);
+  }
+
+  async updateChannel(channelId: string, updates: Partial<Channel>): Promise<void> {
+    if (apiClient.getToken()) {
+      await apiClient.updateChannel(channelId, {
+        name: updates.name,
+        topic: updates.topic,
+      });
+    }
     this.servers = this.servers.map((srv) => ({
       ...srv,
       channels: srv.channels.map((ch) => (ch.id === channelId ? { ...ch, ...updates } : ch)),
@@ -922,7 +1036,10 @@ class AppStateManager {
     persistenceService.saveServers(this.servers);
   }
 
-  deleteChannel(channelId: string): void {
+  async deleteChannel(channelId: string): Promise<void> {
+    if (apiClient.getToken()) {
+      await apiClient.deleteChannel(channelId);
+    }
     this.servers = this.servers.map((srv) => ({
       ...srv,
       channels: srv.channels.filter((ch) => ch.id !== channelId),

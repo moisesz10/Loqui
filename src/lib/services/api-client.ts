@@ -285,6 +285,72 @@ class LoquiApiClient {
     });
   }
 
+  getPublicUserProfile(userId: string) {
+    return this.request<{
+      id: string;
+      username: string;
+      displayName: string;
+      avatarUrl: string;
+      status: 'online' | 'idle' | 'dnd' | 'offline';
+      customStatus: string;
+      bio: string;
+      bannerColor: string;
+      role: string;
+      isAdmin: boolean;
+      createdAt?: string | null;
+      mutualServersCount: number;
+      friendshipStatus: 'none' | 'accepted' | 'outgoing' | 'incoming';
+    }>(`/api/v1/users/${encodeURIComponent(userId)}`);
+  }
+
+  updateServer(serverId: string, payload: { name?: string; iconInitials?: string }) {
+    return this.request<Record<string, unknown>>(`/api/v1/servers/${encodeURIComponent(serverId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  deleteServer(serverId: string) {
+    return this.request<{ deleted: boolean; serverId: string }>(`/api/v1/servers/${encodeURIComponent(serverId)}`, {
+      method: 'DELETE',
+    });
+  }
+
+  leaveServer(serverId: string) {
+    return this.request<{ left: boolean; serverId: string }>(
+      `/api/v1/servers/${encodeURIComponent(serverId)}/leave`,
+      { method: 'POST' },
+    );
+  }
+
+  updateServerMemberRole(serverId: string, memberId: string, role: 'moderator' | 'member') {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/servers/${encodeURIComponent(serverId)}/members/${encodeURIComponent(memberId)}`,
+      { method: 'PATCH', body: JSON.stringify({ role }) },
+    );
+  }
+
+  kickServerMember(serverId: string, memberId: string) {
+    return this.request<Record<string, unknown>>(
+      `/api/v1/servers/${encodeURIComponent(serverId)}/members/${encodeURIComponent(memberId)}`,
+      { method: 'DELETE' },
+    );
+  }
+
+  updateChannel(channelId: string, payload: { name?: string; topic?: string }) {
+    return this.request<Record<string, unknown>>(`/api/v1/channels/${encodeURIComponent(channelId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  deleteChannel(channelId: string) {
+    return this.request<{ deleted: boolean; serverId: string; channelId: string }>(
+      `/api/v1/channels/${encodeURIComponent(channelId)}`,
+      { method: 'DELETE' },
+    );
+  }
+
   createInvite(serverId: string) {
     return this.request<{ code: string; serverId: string }>(`/api/v1/servers/${serverId}/invites`, {
       method: 'POST',

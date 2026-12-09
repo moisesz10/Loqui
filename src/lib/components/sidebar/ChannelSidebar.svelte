@@ -123,6 +123,16 @@
             class="server-menu-item"
             onclick={() => {
               isServerMenuOpen = false;
+              appState.openServerSettings();
+            }}
+          >
+            <span>⚙️ Configurações &amp; Membros</span>
+          </button>
+          <button
+            type="button"
+            class="server-menu-item"
+            onclick={() => {
+              isServerMenuOpen = false;
               appState.openCreateChannel('text');
             }}
           >

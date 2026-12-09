@@ -453,6 +453,7 @@ def _serialize_user(u: UserModel, *, include_private: bool = False) -> dict:
         "bannerColor": u.banner_color,
         "role": u.role,
         "isAdmin": u.role in ("founder", "admin"),
+        "createdAt": u.created_at.isoformat() if u.created_at else None,
         "isMuted": False,
         "isDeafened": False,
         "isSpeaking": False,
@@ -502,6 +503,7 @@ def _serialize_server(s: ServerModel) -> dict:
         "id": s.id,
         "name": s.name,
         "iconInitials": s.icon_initials,
+        "ownerId": s.owner_id,
         "channels": [
             {
                 "id": c.id,
@@ -512,7 +514,7 @@ def _serialize_server(s: ServerModel) -> dict:
             }
             for c in s.channels
         ],
-        "members": [_serialize_user(m.user) for m in s.members if m.user],
+        "members": [{**_serialize_user(m.user), "serverRole": m.role} for m in s.members if m.user],
     }
 
 
@@ -541,6 +543,16 @@ _SAFE_UPLOAD_URL_RE = re.compile(r"^/api/v1/uploads/[a-f0-9]{32}\.(png|jpg|jpeg|
 _SAFE_AVATAR_URL_RE = re.compile(
     r"^(/loqui-logo\.svg|/api/v1/uploads/[a-f0-9]{32}\.(png|jpg|jpeg|webp|gif))$"
 )
+
+
+def _normalize_internal_upload_url(value: str) -> str:
+    """Normaliza URLs do próprio host da API para o caminho relativo /api/v1/uploads/..."""
+    clean = value.strip()
+    if clean.startswith(("http://", "https://")):
+        parsed = urlparse(clean)
+        if _SAFE_UPLOAD_URL_RE.match(parsed.path):
+            return parsed.path
+    return clean
 
 
 _SAFE_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -632,6 +644,20 @@ class MfaDisableSchema(SafeBaseModel):
     code: str = Field(min_length=6, max_length=10)
 
 
+class ServerUpdateRequest(SafeBaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    iconInitials: str | None = Field(default=None, min_length=1, max_length=4)
+
+
+class ServerMemberRoleUpdateRequest(SafeBaseModel):
+    role: Literal["moderator", "member"]
+
+
+class ChannelUpdateRequest(SafeBaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    topic: str | None = Field(default=None, max_length=255)
+
+
 _SAFE_HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
@@ -657,9 +683,10 @@ class ProfileUpdateRequest(SafeBaseModel):
     def validate_avatar_url(cls, v: str | None) -> str | None:
         if v is None or v == "":
             return None
-        if not _SAFE_AVATAR_URL_RE.match(v):
+        normalized = _normalize_internal_upload_url(v)
+        if not _SAFE_AVATAR_URL_RE.match(normalized):
             raise ValueError("URL de avatar inválida. Use o upload oficial de imagem.")
-        return v
+        return normalized
 
 
 class ServerCreateRequest(SafeBaseModel):
@@ -1129,6 +1156,51 @@ def update_profile(
     return _serialize_user(current_user, include_private=True)
 
 
+@app.get(f"{settings.API_V1_STR}/users/{{user_id}}")
+def get_public_user_profile(
+    user_id: SafeId,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    target = db.query(UserModel).filter(UserModel.id == user_id).first()
+    if not target:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+
+    my_servers = {
+        row[0]
+        for row in db.query(ServerMemberModel.server_id).filter(ServerMemberModel.user_id == current_user.id).all()
+    }
+    target_servers = {
+        row[0]
+        for row in db.query(ServerMemberModel.server_id).filter(ServerMemberModel.user_id == target.id).all()
+    }
+    mutual_servers = len(my_servers & target_servers)
+
+    f_out = (
+        db.query(FriendshipModel.id)
+        .filter(FriendshipModel.user_id == current_user.id, FriendshipModel.friend_id == target.id)
+        .first()
+    )
+    f_in = (
+        db.query(FriendshipModel.id)
+        .filter(FriendshipModel.user_id == target.id, FriendshipModel.friend_id == current_user.id)
+        .first()
+    )
+    friendship_status = "none"
+    if f_out and f_in:
+        friendship_status = "accepted"
+    elif f_out:
+        friendship_status = "outgoing"
+    elif f_in:
+        friendship_status = "incoming"
+
+    return {
+        **_serialize_user(target, include_private=(target.id == current_user.id)),
+        "mutualServersCount": mutual_servers,
+        "friendshipStatus": friendship_status,
+    }
+
+
 # --- Servers, Channels & Real Invites ---
 @app.get(f"{settings.API_V1_STR}/servers")
 def list_servers(current_user: UserModel = Depends(get_current_user), db: Session = Depends(get_db)):
@@ -1281,6 +1353,262 @@ async def create_channel(
     return payload
 
 
+@app.patch(f"{settings.API_V1_STR}/servers/{{server_id}}")
+async def update_server(
+    server_id: SafeId,
+    req: ServerUpdateRequest,
+    request: Request,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _check_write_rate_limit(request, "server", current_user.id)
+    member = (
+        db.query(ServerMemberModel)
+        .filter(ServerMemberModel.server_id == server_id, ServerMemberModel.user_id == current_user.id)
+        .first()
+    )
+    if not member or member.role not in ("owner", "moderator"):
+        raise HTTPException(status_code=403, detail="Apenas donos ou moderadores podem editar este servidor.")
+
+    srv = (
+        db.query(ServerModel)
+        .options(
+            selectinload(ServerModel.channels),
+            selectinload(ServerModel.members).joinedload(ServerMemberModel.user),
+        )
+        .filter(ServerModel.id == server_id)
+        .first()
+    )
+    if not srv:
+        raise HTTPException(status_code=404, detail="Servidor não encontrado.")
+
+    if req.name is not None and req.name.strip():
+        srv.name = req.name.strip()
+        if req.iconInitials is None:
+            srv.icon_initials = "".join(w[0] for w in srv.name.split()[:2]).upper() or srv.name[:2].upper()
+    if req.iconInitials is not None and req.iconInitials.strip():
+        srv.icon_initials = req.iconInitials.strip().upper()[:4]
+
+    db.commit()
+    db.refresh(srv)
+    serialized = _serialize_server(srv)
+    member_ids = {m.user_id for m in srv.members}
+    await hub.send_to_users(member_ids, {"type": "server:updated", "server": serialized})
+    return serialized
+
+
+@app.delete(f"{settings.API_V1_STR}/servers/{{server_id}}")
+async def delete_server(
+    server_id: SafeId,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    srv = (
+        db.query(ServerModel)
+        .options(selectinload(ServerModel.members))
+        .filter(ServerModel.id == server_id)
+        .first()
+    )
+    if not srv:
+        raise HTTPException(status_code=404, detail="Servidor não encontrado.")
+    if srv.owner_id != current_user.id and current_user.role not in ("founder", "admin"):
+        raise HTTPException(status_code=403, detail="Apenas o dono pode excluir o servidor.")
+
+    member_ids = {m.user_id for m in srv.members}
+    db.delete(srv)
+    db.commit()
+    await hub.send_to_users(member_ids, {"type": "server:deleted", "serverId": server_id})
+    return {"deleted": True, "serverId": server_id}
+
+
+@app.post(f"{settings.API_V1_STR}/servers/{{server_id}}/leave")
+async def leave_server(
+    server_id: SafeId,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    srv = db.query(ServerModel).filter(ServerModel.id == server_id).first()
+    if not srv:
+        raise HTTPException(status_code=404, detail="Servidor não encontrado.")
+    if srv.owner_id == current_user.id:
+        raise HTTPException(
+            status_code=400,
+            detail="O dono não pode sair do próprio servidor. Exclua o servidor nas configurações.",
+        )
+
+    membership = (
+        db.query(ServerMemberModel)
+        .filter(ServerMemberModel.server_id == server_id, ServerMemberModel.user_id == current_user.id)
+        .first()
+    )
+    if not membership:
+        raise HTTPException(status_code=404, detail="Você não faz parte deste servidor.")
+    db.delete(membership)
+    db.commit()
+    return {"left": True, "serverId": server_id}
+
+
+@app.patch(f"{settings.API_V1_STR}/servers/{{server_id}}/members/{{member_id}}")
+async def update_server_member_role(
+    server_id: SafeId,
+    member_id: SafeId,
+    req: ServerMemberRoleUpdateRequest,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    srv = (
+        db.query(ServerModel)
+        .options(
+            selectinload(ServerModel.channels),
+            selectinload(ServerModel.members).joinedload(ServerMemberModel.user),
+        )
+        .filter(ServerModel.id == server_id)
+        .first()
+    )
+    if not srv:
+        raise HTTPException(status_code=404, detail="Servidor não encontrado.")
+    if srv.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Apenas o dono do servidor pode alterar cargos.")
+    if member_id == srv.owner_id:
+        raise HTTPException(status_code=400, detail="Não é possível alterar o cargo do dono.")
+
+    target_member = next((m for m in srv.members if m.user_id == member_id), None)
+    if not target_member:
+        raise HTTPException(status_code=404, detail="Membro não encontrado neste servidor.")
+
+    target_member.role = req.role
+    db.commit()
+    db.refresh(srv)
+    serialized = _serialize_server(srv)
+    await hub.send_to_users({m.user_id for m in srv.members}, {"type": "server:updated", "server": serialized})
+    return serialized
+
+
+@app.delete(f"{settings.API_V1_STR}/servers/{{server_id}}/members/{{member_id}}")
+async def kick_server_member(
+    server_id: SafeId,
+    member_id: SafeId,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    srv = (
+        db.query(ServerModel)
+        .options(
+            selectinload(ServerModel.channels),
+            selectinload(ServerModel.members).joinedload(ServerMemberModel.user),
+        )
+        .filter(ServerModel.id == server_id)
+        .first()
+    )
+    if not srv:
+        raise HTTPException(status_code=404, detail="Servidor não encontrado.")
+    actor = next((m for m in srv.members if m.user_id == current_user.id), None)
+    if not actor or actor.role not in ("owner", "moderator"):
+        raise HTTPException(status_code=403, detail="Sem permissão para remover membros.")
+    if member_id == srv.owner_id:
+        raise HTTPException(status_code=400, detail="Não é possível remover o dono do servidor.")
+
+    target_member = next((m for m in srv.members if m.user_id == member_id), None)
+    if not target_member:
+        raise HTTPException(status_code=404, detail="Membro não encontrado neste servidor.")
+    if actor.role == "moderator" and target_member.role != "member":
+        raise HTTPException(status_code=403, detail="Moderadores só podem remover membros comuns.")
+
+    db.delete(target_member)
+    db.commit()
+    db.refresh(srv)
+    serialized = _serialize_server(srv)
+    await hub.send_to_user(member_id, {"type": "server:deleted", "serverId": server_id})
+    await hub.send_to_users({m.user_id for m in srv.members}, {"type": "server:updated", "server": serialized})
+    return serialized
+
+
+@app.patch(f"{settings.API_V1_STR}/channels/{{channel_id}}")
+async def update_channel(
+    channel_id: SafeId,
+    req: ChannelUpdateRequest,
+    request: Request,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _check_write_rate_limit(request, "channel", current_user.id)
+    ch = db.query(ChannelModel).filter(ChannelModel.id == channel_id).first()
+    if not ch:
+        raise HTTPException(status_code=404, detail="Canal não encontrado.")
+
+    member = (
+        db.query(ServerMemberModel)
+        .filter(ServerMemberModel.server_id == ch.server_id, ServerMemberModel.user_id == current_user.id)
+        .first()
+    )
+    if not member or member.role not in ("owner", "moderator"):
+        raise HTTPException(status_code=403, detail="Apenas donos ou moderadores podem editar canais.")
+
+    if req.name is not None and req.name.strip():
+        ch.name = req.name.strip()
+    if req.topic is not None:
+        ch.topic = req.topic.strip()
+    db.commit()
+    db.refresh(ch)
+
+    payload = {
+        "id": ch.id,
+        "name": ch.name,
+        "type": ch.type,
+        "topic": ch.topic,
+        "connectedUsers": list(hub.voice_rooms.get(ch.id, {}).values()) if ch.type == "voice" else [],
+    }
+    member_ids = {
+        m[0]
+        for m in db.query(ServerMemberModel.user_id)
+        .filter(ServerMemberModel.server_id == ch.server_id)
+        .all()
+    }
+    await hub.send_to_users(
+        member_ids,
+        {"type": "channel:updated", "serverId": ch.server_id, "channel": payload},
+    )
+    return payload
+
+
+@app.delete(f"{settings.API_V1_STR}/channels/{{channel_id}}")
+async def delete_channel(
+    channel_id: SafeId,
+    current_user: UserModel = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    ch = db.query(ChannelModel).filter(ChannelModel.id == channel_id).first()
+    if not ch:
+        raise HTTPException(status_code=404, detail="Canal não encontrado.")
+
+    member = (
+        db.query(ServerMemberModel)
+        .filter(ServerMemberModel.server_id == ch.server_id, ServerMemberModel.user_id == current_user.id)
+        .first()
+    )
+    if not member or member.role not in ("owner", "moderator"):
+        raise HTTPException(status_code=403, detail="Apenas donos ou moderadores podem excluir canais.")
+
+    total_channels = db.query(ChannelModel).filter(ChannelModel.server_id == ch.server_id).count()
+    if total_channels <= 1:
+        raise HTTPException(status_code=400, detail="O servidor precisa manter pelo menos 1 canal.")
+
+    server_id = ch.server_id
+    db.delete(ch)
+    db.commit()
+    member_ids = {
+        m[0]
+        for m in db.query(ServerMemberModel.user_id)
+        .filter(ServerMemberModel.server_id == server_id)
+        .all()
+    }
+    await hub.send_to_users(
+        member_ids,
+        {"type": "channel:deleted", "serverId": server_id, "channelId": channel_id},
+    )
+    return {"deleted": True, "serverId": server_id, "channelId": channel_id}
+
+
 @app.post(f"{settings.API_V1_STR}/servers/{{server_id}}/invites", status_code=201)
 def create_invite(
     server_id: SafeId,
@@ -1401,12 +1729,12 @@ def _can_access_upload(db: Session, filename: str, user: UserModel) -> bool:
         return True
 
     media_url = f"{settings.API_V1_STR}/uploads/{filename}"
-    # Avatares são visíveis para usuários autenticados
-    if db.query(UserModel.id).filter(UserModel.avatar_url == media_url).first():
+    # Avatares são visíveis para usuários autenticados (suporta URL relativa ou absoluta)
+    if db.query(UserModel.id).filter(UserModel.avatar_url.endswith(media_url)).first():
         return True
 
     # Mídia anexada a mensagem só é acessível a quem tem permissão no respectivo canal/DM
-    msgs = db.query(MessageModel.channel_id).filter(MessageModel.image_url == media_url).all()
+    msgs = db.query(MessageModel.channel_id).filter(MessageModel.image_url.endswith(media_url)).all()
     for (ch_id,) in msgs:
         try:
             _ensure_channel_access(db, ch_id, user.id)
