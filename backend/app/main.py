@@ -129,11 +129,12 @@ if settings.SENTRY_DSN:
 
 UPLOAD_DIR = Path("uploads")
 storage_backend = build_storage_backend(UPLOAD_DIR)
-ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".jfif", ".webp", ".gif"}
 ALLOWED_IMAGE_MIMES = {
     ".png": {"image/png"},
-    ".jpg": {"image/jpeg", "image/jpg"},
-    ".jpeg": {"image/jpeg", "image/jpg"},
+    ".jpg": {"image/jpeg", "image/jpg", "image/pjpeg"},
+    ".jpeg": {"image/jpeg", "image/jpg", "image/pjpeg"},
+    ".jfif": {"image/jpeg", "image/jpg", "image/pjpeg"},
     ".webp": {"image/webp"},
     ".gif": {"image/gif"},
 }
@@ -141,8 +142,30 @@ _EXT_TO_CONTENT_TYPE = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
+    ".jfif": "image/jpeg",
     ".webp": "image/webp",
     ".gif": "image/gif",
+}
+_DANGEROUS_INNER_EXTS = {
+    ".php",
+    ".phtml",
+    ".exe",
+    ".dll",
+    ".sh",
+    ".bat",
+    ".cmd",
+    ".ps1",
+    ".js",
+    ".mjs",
+    ".html",
+    ".htm",
+    ".svg",
+    ".py",
+    ".rb",
+    ".pl",
+    ".jsp",
+    ".asp",
+    ".aspx",
 }
 _FORBIDDEN_EXECUTABLE_SIGNATURES = (
     b"\x7fELF",  # Linux ELF binary
@@ -1690,7 +1713,7 @@ def join_by_invite(
 def _validate_image_magic_bytes(header: bytes, ext: str) -> bool:
     if ext == ".png":
         return header.startswith(b"\x89PNG\r\n\x1a\n")
-    if ext in {".jpg", ".jpeg"}:
+    if ext in {".jpg", ".jpeg", ".jfif"}:
         return header.startswith(b"\xff\xd8\xff")
     if ext == ".gif":
         return header.startswith((b"GIF87a", b"GIF89a"))
@@ -1713,12 +1736,14 @@ async def upload_image(
     )
     raw_name = Path(file.filename or "").name
     ext = Path(raw_name).suffix.lower()
-    # Bloqueia dupla extensão suspeita (ex.: shell.php.png) e extensões fora da lista de imagens
-    if not ext or ext not in ALLOWED_IMAGE_EXTS or len(Path(raw_name).suffixes) > 1:
+    inner_suffixes = [s.lower() for s in Path(raw_name).suffixes[:-1]]
+    # Permite nomes legítimos com pontos (ex.: "WhatsApp Image 2026-12-11 at 20.48.10.jpeg"),
+    # mas bloqueia dupla extensão executável/script (ex.: shell.php.png)
+    if not ext or ext not in ALLOWED_IMAGE_EXTS or any(s in _DANGEROUS_INNER_EXTS for s in inner_suffixes):
         raise HTTPException(status_code=400, detail="Envie apenas imagens PNG, JPG, WEBP ou GIF.")
 
     content_type = (file.content_type or "").split(";")[0].strip().lower()
-    if content_type and content_type not in ALLOWED_IMAGE_MIMES[ext]:
+    if content_type and content_type != "application/octet-stream" and content_type not in ALLOWED_IMAGE_MIMES[ext]:
         raise HTTPException(status_code=400, detail="Tipo MIME inválido para a extensão informada.")
 
     data = await file.read(settings.MAX_UPLOAD_BYTES + 1)
@@ -1731,8 +1756,9 @@ async def upload_image(
     if not _validate_image_magic_bytes(data[:16], ext):
         raise HTTPException(status_code=400, detail="Conteúdo da imagem não corresponde à extensão.")
 
-    filename = f"{uuid.uuid4().hex}{ext}"
-    mime_out = _EXT_TO_CONTENT_TYPE.get(ext, "application/octet-stream")
+    stored_ext = ".jpg" if ext == ".jfif" else ext
+    filename = f"{uuid.uuid4().hex}{stored_ext}"
+    mime_out = _EXT_TO_CONTENT_TYPE.get(stored_ext, "application/octet-stream")
     storage_backend.save(filename, data, mime_out)
     db.add(UploadModel(filename=filename, owner_id=current_user.id))
     db.commit()

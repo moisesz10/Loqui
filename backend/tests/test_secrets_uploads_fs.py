@@ -82,6 +82,22 @@ def test_upload_directory_and_file_permissions_are_restrictive():
     assert file_mode == 0o600
     assert (file_mode & 0o111) == 0
 
+    # Nomes legítimos do WhatsApp com pontos no horário e .jfif devem ser aceitos (com magic bytes JPEG válidos)
+    jpeg_bytes = b"\xff\xd8\xff\xe0\x00\x10JFIF" + b"\x00" * 24
+    wa_ok = client.post(
+        "/api/v1/uploads",
+        files={"file": ("WhatsApp Image 2026-12-11 at 20.48.10.jpeg", io.BytesIO(jpeg_bytes), "image/jpeg")},
+        headers=headers,
+    )
+    assert wa_ok.status_code == 200
+    jfif_ok = client.post(
+        "/api/v1/uploads",
+        files={"file": ("foto_whats.jfif", io.BytesIO(jpeg_bytes), "image/jpeg")},
+        headers=headers,
+    )
+    assert jfif_ok.status_code == 200
+    assert jfif_ok.json()["url"].endswith(".jpg")
+
 
 def test_no_hardcoded_secret_and_gitignore_protects_env_and_backups():
     """Verifica ausência de SECRET_KEY hardcoded, mascaramento de PII em logs e proteção no .gitignore."""
