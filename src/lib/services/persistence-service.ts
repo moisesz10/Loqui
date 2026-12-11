@@ -20,7 +20,9 @@ export class PersistenceService {
   saveUserProfile(user: User): void {
     if (!this.isAvailable()) return;
     try {
-      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
+      // Nunca persiste e-mail pessoal no localStorage (minimização de PII / LGPD)
+      const { email: _omitEmail, ...safeProfile } = user;
+      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(safeProfile));
     } catch (e) {
       console.warn('[Persistence] Falha ao salvar perfil do usuário:', e);
     }

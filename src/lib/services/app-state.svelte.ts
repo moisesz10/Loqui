@@ -748,7 +748,8 @@ class AppStateManager {
     dmService.setCurrentUser(user.id, user.displayName);
     persistenceService.saveUserProfile(user);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('loqui_auth_session', JSON.stringify(user));
+      const { email: _omitEmail, ...safeSessionUser } = user;
+      localStorage.setItem('loqui_auth_session', JSON.stringify(safeSessionUser));
     }
     void dmService.ensureLoaded();
   }
@@ -772,7 +773,7 @@ class AppStateManager {
     this.messages = {};
     this.activeServerId = 'home';
     this.activeChannelId = '';
-    persistenceService.saveServers([]);
+    persistenceService.clearAllData();
     realtimeService.disconnect();
     dmService.reset();
     apiClient.setToken(null);
@@ -780,6 +781,7 @@ class AppStateManager {
       localStorage.removeItem('loqui_auth_session');
       localStorage.removeItem('loqui_friends_list');
       localStorage.removeItem('loqui_dm_conversations');
+      localStorage.removeItem('loqui_community_topics');
     }
   }
 
@@ -1394,7 +1396,8 @@ class AppStateManager {
     persistenceService.saveServers(this.servers);
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem('loqui_auth_session', JSON.stringify(this.currentUser));
+        const { email: _omitEmail, ...safeSessionUser } = this.currentUser;
+        localStorage.setItem('loqui_auth_session', JSON.stringify(safeSessionUser));
       } catch {}
     }
     if (apiClient.getToken()) {

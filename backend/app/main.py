@@ -550,7 +550,10 @@ def _normalize_internal_upload_url(value: str) -> str:
     clean = value.strip()
     if clean.startswith(("http://", "https://")):
         parsed = urlparse(clean)
-        if _SAFE_UPLOAD_URL_RE.match(parsed.path):
+        host = (parsed.hostname or "").lower()
+        allowed_hosts = {h.lower() for h in settings.ALLOWED_HOSTS if h != "*"}
+        host_ok = not allowed_hosts or host in allowed_hosts or host in {"localhost", "127.0.0.1", "api.loquichat.com.br"}
+        if host_ok and _SAFE_UPLOAD_URL_RE.match(parsed.path):
             return parsed.path
     return clean
 
@@ -1159,9 +1162,15 @@ def update_profile(
 @app.get(f"{settings.API_V1_STR}/users/{{user_id}}")
 def get_public_user_profile(
     user_id: SafeId,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    rate_limiter.check(
+        f"user_profile:{current_user.id}:{get_client_ip(request)}",
+        settings.API_WRITE_RATE_LIMIT_MAX * 2,
+        settings.AUTH_RATE_LIMIT_WINDOW_SECONDS,
+    )
     target = db.query(UserModel).filter(UserModel.id == user_id).first()
     if not target:
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
@@ -1400,9 +1409,11 @@ async def update_server(
 @app.delete(f"{settings.API_V1_STR}/servers/{{server_id}}")
 async def delete_server(
     server_id: SafeId,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_write_rate_limit(request, "server_delete", current_user.id)
     srv = (
         db.query(ServerModel)
         .options(selectinload(ServerModel.members))
@@ -1424,9 +1435,11 @@ async def delete_server(
 @app.post(f"{settings.API_V1_STR}/servers/{{server_id}}/leave")
 async def leave_server(
     server_id: SafeId,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_write_rate_limit(request, "server_leave", current_user.id)
     srv = db.query(ServerModel).filter(ServerModel.id == server_id).first()
     if not srv:
         raise HTTPException(status_code=404, detail="Servidor não encontrado.")
@@ -1453,9 +1466,11 @@ async def update_server_member_role(
     server_id: SafeId,
     member_id: SafeId,
     req: ServerMemberRoleUpdateRequest,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_write_rate_limit(request, "server_member_role", current_user.id)
     srv = (
         db.query(ServerModel)
         .options(
@@ -1488,9 +1503,11 @@ async def update_server_member_role(
 async def kick_server_member(
     server_id: SafeId,
     member_id: SafeId,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_write_rate_limit(request, "server_member_kick", current_user.id)
     srv = (
         db.query(ServerModel)
         .options(
@@ -1574,9 +1591,11 @@ async def update_channel(
 @app.delete(f"{settings.API_V1_STR}/channels/{{channel_id}}")
 async def delete_channel(
     channel_id: SafeId,
+    request: Request,
     current_user: UserModel = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    _check_write_rate_limit(request, "channel_delete", current_user.id)
     ch = db.query(ChannelModel).filter(ChannelModel.id == channel_id).first()
     if not ch:
         raise HTTPException(status_code=404, detail="Canal não encontrado.")
