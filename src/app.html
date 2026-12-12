@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: http://localhost:8000 http://localhost:8090 https:; connect-src 'self' http://localhost:8000 ws://localhost:8000 http://localhost:8090 ws://localhost:8090 https: wss:; object-src 'none'; base-uri 'self'; form-action 'self'"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: http://localhost:8000 http://localhost:8090 https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https:; connect-src 'self' http://localhost:8000 ws://localhost:8000 http://localhost:8090 ws://localhost:8090 https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https: wss:; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <link rel="icon" type="image/svg+xml" href="%sveltekit.assets%/loqui-logo.svg" />
     <link rel="canonical" href="https://loquichat.com.br/" />
@@ -64,6 +64,16 @@
       href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
+    <!-- Google Analytics 4 (GA4) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FTP30X5QGP"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', 'G-FTP30X5QGP', { anonymize_ip: true });
+    </script>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover" style="background-color: #080023; color: #ededed; margin: 0; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;">

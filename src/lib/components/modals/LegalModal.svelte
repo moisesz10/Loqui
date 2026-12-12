@@ -89,11 +89,12 @@
           </section>
 
           <section>
-            <h3>2. Cookies e Sessão Segura</h3>
+            <h3>2. Cookies, Sessão Segura e Métricas</h3>
             <p>
               Utilizamos cookies estritamente essenciais (<code>HttpOnly</code>, <code>Secure</code> e proteção
-              <code>CSRF</code>) para manter sua sessão autenticada com segurança. Não utilizamos cookies de rastreamento
-              publicitário de terceiros.
+              <code>CSRF</code>) para manter sua sessão autenticada com segurança, além de métricas agregadas de acesso
+              via <strong>Google Analytics 4</strong> (com anonimização de IP) para compreender o desempenho e a
+              estabilidade da plataforma. Não vendemos dados pessoais a terceiros.
             </p>
           </section>
 
