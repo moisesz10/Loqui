@@ -7,6 +7,7 @@
 import logging
 import os
 import re
+import tempfile
 from pathlib import Path
 from typing import Protocol
 
@@ -38,7 +39,7 @@ class LocalStorageBackend:
 
     @staticmethod
     def _ensure_writable_dir(preferred: Path) -> Path:
-        candidates = [preferred, Path("/tmp/loqui_uploads")]
+        candidates = [preferred, Path(tempfile.gettempdir()) / "loqui_uploads"]
         for candidate in candidates:
             try:
                 candidate.mkdir(parents=True, exist_ok=True)
