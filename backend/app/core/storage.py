@@ -34,13 +34,33 @@ class StorageBackend(Protocol):
 
 class LocalStorageBackend:
     def __init__(self, base_dir: Path) -> None:
-        self.base_dir = base_dir
-        self.base_dir.mkdir(parents=True, exist_ok=True)
-        try:
-            # Diretório exige bit de busca (+x) apenas para o dono (0o700); arquivos salvos usam 0o600
-            os.chmod(self.base_dir, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
-        except OSError:
-            pass
+        self.base_dir = self._ensure_writable_dir(base_dir)
+
+    @staticmethod
+    def _ensure_writable_dir(preferred: Path) -> Path:
+        candidates = [preferred, Path("/tmp/loqui_uploads")]
+        for candidate in candidates:
+            try:
+                candidate.mkdir(parents=True, exist_ok=True)
+                try:
+                    # Diretório exige bit de busca (+x) apenas para o dono (0o700); arquivos salvos usam 0o600
+                    os.chmod(candidate, 0o700)  # nosemgrep: python.lang.security.audit.insecure-file-permissions.insecure-file-permissions
+                except OSError:
+                    pass
+                probe = candidate / ".write_probe"
+                probe.write_bytes(b"ok")
+                probe.unlink(missing_ok=True)
+                if candidate != preferred:
+                    logging.warning(
+                        "[LOQUI STORAGE] Diretório %s sem permissão de escrita (volume montado como root?); "
+                        "usando fallback %s. Defina RAILWAY_RUN_UID=0 ou configure S3/R2 para persistência.",
+                        preferred,
+                        candidate,
+                    )
+                return candidate
+            except OSError:
+                continue
+        return preferred
 
     def _resolve_safe(self, filename: str) -> Path:
         safe = validate_stored_filename(filename)

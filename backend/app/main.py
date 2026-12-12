@@ -1811,8 +1811,9 @@ def get_uploaded_image(
     cache_header = "public, max-age=86400" if is_public_avatar else "private, max-age=300"
 
     # Suporta tanto LocalStorage quanto S3/Cloudflare R2 com controle de acesso no servidor
-    target = (UPLOAD_DIR / safe_name).resolve()
-    if settings.STORAGE_PROVIDER == "local" and target.is_file() and target.is_relative_to(UPLOAD_DIR.resolve()):
+    active_dir = getattr(storage_backend, "base_dir", UPLOAD_DIR)
+    target = (active_dir / safe_name).resolve()
+    if settings.STORAGE_PROVIDER == "local" and target.is_file() and target.is_relative_to(active_dir.resolve()):
         return FileResponse(
             path=str(target),
             headers={
