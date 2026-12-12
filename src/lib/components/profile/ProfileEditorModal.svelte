@@ -9,6 +9,7 @@
   let editBio = $state(appState.currentUser.bio || '');
   let editBannerColor = $state(appState.currentUser.bannerColor || '#150d38');
   let editAvatarUrl = $state(appState.currentUser.avatarUrl || '/loqui-logo.svg');
+  let localPreviewUrl = $state<string | null>(null);
   let editStatus = $state<UserStatus>(appState.currentUser.status || 'online');
   let fileInputEl = $state<HTMLInputElement | null>(null);
   let isUploadingAvatar = $state(false);
@@ -40,6 +41,11 @@
         editBio = appState.currentUser.bio || '';
         editBannerColor = appState.currentUser.bannerColor || '#150d38';
         editAvatarUrl = appState.currentUser.avatarUrl || '/loqui-logo.svg';
+        if (localPreviewUrl) {
+          URL.revokeObjectURL(localPreviewUrl);
+          localPreviewUrl = null;
+        }
+        uploadError = '';
         editStatus = appState.currentUser.status || 'online';
       });
     }
@@ -50,6 +56,37 @@
     fileInputEl?.click();
   }
 
+  /** Converte qualquer imagem suportada pelo navegador (WhatsApp, JPEG, PNG, WEBP, AVIF, etc.) para avatar.jpg <= 512x512 sem EXIF. */
+  async function normalizeAvatarImage(file: File): Promise<File> {
+    if (typeof document === 'undefined') return file;
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('Formato de imagem não suportado pelo navegador.'));
+        el.src = objectUrl;
+      });
+      const maxDim = 512;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const width = Math.max(1, Math.round((img.naturalWidth || maxDim) * scale));
+      const height = Math.max(1, Math.round((img.naturalHeight || maxDim) * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return file;
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+      if (!blob) return file;
+      return new File([blob], 'avatar.jpg', { type: 'image/jpeg' });
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
   async function handleAvatarFileChange(e: Event) {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -58,7 +95,10 @@
     isUploadingAvatar = true;
     uploadError = '';
     try {
-      const uploadedUrl = await apiClient.uploadImage(file);
+      const normalized = await normalizeAvatarImage(file);
+      if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+      localPreviewUrl = URL.createObjectURL(normalized);
+      const uploadedUrl = await apiClient.uploadImage(normalized);
       editAvatarUrl = uploadedUrl;
     } catch (err) {
       uploadError = err instanceof Error ? err.message : 'Falha ao enviar imagem. Use PNG, JPG, WEBP ou GIF até 5MB.';
@@ -70,22 +110,36 @@
 
   function handleRemovePhoto() {
     editAvatarUrl = '/loqui-logo.svg';
+    if (localPreviewUrl) {
+      URL.revokeObjectURL(localPreviewUrl);
+      localPreviewUrl = null;
+    }
     if (fileInputEl) {
       fileInputEl.value = '';
     }
   }
 
-  function handleSave(e: Event) {
+  async function handleSave(e: Event) {
     e.preventDefault();
-    appState.updateProfile({
+    if (isUploadingAvatar) return;
+    uploadError = '';
+    const updates = {
       displayName: editDisplayName.trim() || appState.currentUser.displayName,
       customStatus: editCustomStatus.trim(),
       bio: editBio.trim(),
       bannerColor: editBannerColor,
       avatarUrl: editAvatarUrl,
-    });
-    appState.setUserStatus(editStatus);
-    appState.closeProfileEditor();
+    };
+    try {
+      if (apiClient.getToken()) {
+        await apiClient.updateProfile({ ...updates, status: editStatus });
+      }
+      appState.updateProfile(updates);
+      appState.setUserStatus(editStatus);
+      appState.closeProfileEditor();
+    } catch (err) {
+      uploadError = err instanceof Error ? err.message : 'Não foi possível salvar seu perfil no servidor.';
+    }
   }
 </script>
 
@@ -117,7 +171,7 @@
               title="Clique para trocar a foto de perfil"
             >
               <img
-                src={editAvatarUrl}
+                src={localPreviewUrl || editAvatarUrl}
                 alt={editDisplayName || appState.currentUser.username}
                 class="preview-avatar-img"
               />
@@ -179,7 +233,7 @@
           <div class="field-group">
             <span class="field-label">FOTO DE PERFIL</span>
             <div class="photo-upload-bar">
-              <img src={editAvatarUrl} alt="Foto atual" class="photo-mini-thumb" />
+              <img src={localPreviewUrl || editAvatarUrl} alt="Foto atual" class="photo-mini-thumb" />
               <input
                 bind:this={fileInputEl}
                 type="file"

@@ -1792,22 +1792,34 @@ def _can_access_upload(db: Session, filename: str, user: UserModel) -> bool:
 @app.get(f"{settings.API_V1_STR}/uploads/{{filename}}")
 def get_uploaded_image(
     filename: str,
-    current_user: UserModel = Depends(get_current_user),
+    request: Request,
+    creds: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
 ):
     try:
         safe_name = validate_stored_filename(filename)
     except ValueError:
         raise HTTPException(status_code=400, detail="Nome de arquivo inválido.")
-    if not _can_access_upload(db, safe_name, current_user):
-        raise HTTPException(status_code=403, detail="Sem permissão para acessar este arquivo.")
+
+    media_url = f"{settings.API_V1_STR}/uploads/{safe_name}"
+    is_public_avatar = bool(db.query(UserModel.id).filter(UserModel.avatar_url.endswith(media_url)).first())
+    if not is_public_avatar:
+        current_user = get_current_user(request, creds, db)
+        if not _can_access_upload(db, safe_name, current_user):
+            raise HTTPException(status_code=403, detail="Sem permissão para acessar este arquivo.")
+
+    cache_header = "public, max-age=86400" if is_public_avatar else "private, max-age=300"
 
     # Suporta tanto LocalStorage quanto S3/Cloudflare R2 com controle de acesso no servidor
     target = (UPLOAD_DIR / safe_name).resolve()
     if settings.STORAGE_PROVIDER == "local" and target.is_file() and target.is_relative_to(UPLOAD_DIR.resolve()):
         return FileResponse(
             path=str(target),
-            headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'"},
+            headers={
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": "default-src 'none'",
+                "Cache-Control": cache_header,
+            },
         )
 
     payload = storage_backend.read(safe_name)
@@ -1820,7 +1832,7 @@ def get_uploaded_image(
         headers={
             "X-Content-Type-Options": "nosniff",
             "Content-Security-Policy": "default-src 'none'",
-            "Cache-Control": "private, max-age=300",
+            "Cache-Control": cache_header,
         },
     )
 
