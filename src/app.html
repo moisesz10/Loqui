@@ -7,20 +7,56 @@
       content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: http://localhost:8000 http://localhost:8090 https:; connect-src 'self' http://localhost:8000 ws://localhost:8000 http://localhost:8090 ws://localhost:8090 https: wss:; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <link rel="icon" type="image/svg+xml" href="%sveltekit.assets%/loqui-logo.svg" />
+    <link rel="canonical" href="https://loquichat.com.br/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Loqui — Comunicação instantânea, leve e sem distrações</title>
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <title>Loqui — Chat de Voz e Texto Leve para Jogar com Amigos e Comunidades</title>
     <meta
       name="description"
-      content="Loqui é a plataforma leve de comunicação por texto, voz em alta definição, mensagens diretas e comunidade aberta."
+      content="Loqui é o aplicativo gratuito de chat, comunicação por voz em alta definição, salas de áudio, mensagens diretas e servidores para jogar com amigos sem pesar no PC ou celular."
+    />
+    <meta
+      name="keywords"
+      content="chat, comunicação, jogos, jogar com amigos, chat de voz para jogos, call com amigos, salas de voz, mensagens diretas, servidor de jogos, alternativa leve ao discord, loqui, loquichat"
     />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Loqui — Comunicação instantânea, leve e sem distrações" />
+    <meta property="og:site_name" content="Loqui" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:url" content="https://loquichat.com.br/" />
+    <meta property="og:title" content="Loqui — Chat de Voz e Texto para Jogar com Amigos" />
     <meta
       property="og:description"
-      content="Converse por texto, salas de voz e comunidade sem pesar no seu dispositivo."
+      content="Converse por texto, salas de voz em alta definição e mensagens diretas enquanto joga com amigos. Leve, rápido e gratuito no navegador."
     />
-    <meta property="og:image" content="%sveltekit.assets%/loqui-logo.svg" />
+    <meta property="og:image" content="https://loquichat.com.br/loqui-logo-render.jpg" />
+    <meta property="og:image:alt" content="Logo do Loqui — Chat e comunicação para jogar com amigos" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Loqui — Chat de Voz e Texto para Jogar com Amigos" />
+    <meta
+      name="twitter:description"
+      content="Comunicação instantânea por voz e texto para jogos, amigos e comunidades sem pesar no seu dispositivo."
+    />
+    <meta name="twitter:image" content="https://loquichat.com.br/loqui-logo-render.jpg" />
     <meta name="theme-color" content="#080023" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Loqui",
+        "alternateName": "Loqui Chat",
+        "url": "https://loquichat.com.br/",
+        "image": "https://loquichat.com.br/loqui-logo-render.jpg",
+        "applicationCategory": "CommunicationApplication",
+        "operatingSystem": "Web, Windows, Linux, Android, iOS",
+        "inLanguage": "pt-BR",
+        "description": "Plataforma leve e gratuita de chat, comunicação por voz em alta definição, servidores, comunidade e mensagens diretas para jogar com amigos.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "BRL"
+        }
+      }
+    </script>
     <!-- Google Fonts: Plus Jakarta Sans, Inconsolata, JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,5 +68,15 @@
   </head>
   <body data-sveltekit-preload-data="hover" style="background-color: #080023; color: #ededed; margin: 0; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;">
     <div style="display: contents">%sveltekit.body%</div>
+    <noscript>
+      <main style="max-width:720px;margin:48px auto;padding:24px;line-height:1.6;">
+        <h1>Loqui — Chat de Voz e Texto Leve para Jogar com Amigos</h1>
+        <p>
+          O Loqui é uma plataforma gratuita de comunicação em tempo real criada para jogar com amigos, criar servidores,
+          conversar em salas de voz de alta definição e trocar mensagens diretas sem pesar no PC ou celular.
+        </p>
+        <p>Ative o JavaScript no seu navegador para acessar o Loqui em loquichat.com.br.</p>
+      </main>
+    </noscript>
   </body>
 </html>
