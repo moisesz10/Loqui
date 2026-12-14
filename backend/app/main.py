@@ -191,6 +191,7 @@ app = FastAPI(
     version="0.1.0",
     docs_url=None if settings.is_prod else "/docs",
     redoc_url=None if settings.is_prod else "/redoc",
+    openapi_url=None if settings.is_prod else "/openapi.json",
     lifespan=_lifespan,
 )
 
@@ -2287,6 +2288,17 @@ def _is_ws_session_valid(user_id: str, token_version: int, token_exp: float | in
 # --- WebSocket Realtime + WebRTC Signaling (Autenticação no primeiro frame JSON, sem token na URL) ---
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):
+    ws_origin = ws.headers.get("origin")
+    if ws_origin:
+        clean_origin = ws_origin.strip().lower().rstrip("/")
+        allowed_origins = {o.strip().lower().rstrip("/") for o in settings.CORS_ORIGINS}
+        host_header = (ws.headers.get("host") or "").strip().lower()
+        if host_header:
+            allowed_origins.add(f"https://{host_header}")
+            allowed_origins.add(f"http://{host_header}")
+        if clean_origin not in allowed_origins:
+            await ws.close(code=4403, reason="Origin not allowed")
+            return
     await ws.accept()
     try:
         raw_auth = await asyncio.wait_for(ws.receive_text(), timeout=5.0)
