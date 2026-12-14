@@ -28,13 +28,26 @@
   import { audioManager } from '../lib/services/audio-manager';
   import { appState } from '../lib/services/app-state.svelte';
   import { dmService } from '../lib/services/dm-service.svelte';
+  import { initDesktopBridge } from '../lib/services/desktop-bridge';
+
+  let cleanupDesktopBridge: (() => void) | null = null;
 
   onMount(() => {
     appState.applyTheme();
     audioManager.initializeAudio();
+    cleanupDesktopBridge = initDesktopBridge({
+      onToggleMute: () => {
+        if (appState.isAuthenticated) appState.toggleMute();
+      },
+      onToggleDeafen: () => {
+        if (appState.isAuthenticated) appState.toggleDeafen();
+      },
+    });
   });
 
   onDestroy(() => {
+    cleanupDesktopBridge?.();
+    cleanupDesktopBridge = null;
     audioManager.cleanup();
   });
 </script>

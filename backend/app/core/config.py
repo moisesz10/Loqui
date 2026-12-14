@@ -9,9 +9,12 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 _EPHEMERAL_DEV_SECRET = secrets.token_urlsafe(48)
 
 _PROD_DEFAULT_CORS = [
+    "https://loquichat.com.br",
+    "https://www.loquichat.com.br",
     "https://loqui.app",
     "https://www.loqui.app",
     "tauri://localhost",
+    "http://tauri.localhost",
     "https://tauri.localhost",
 ]
 _DEV_DEFAULT_CORS = [
@@ -19,9 +22,17 @@ _DEV_DEFAULT_CORS = [
     "http://127.0.0.1:5173",
     "http://localhost:1420",
     "tauri://localhost",
+    "http://tauri.localhost",
     "https://tauri.localhost",
 ]
-_PROD_DEFAULT_HOSTS = ["api.loqui.app", "loqui.app", "www.loqui.app"]
+_PROD_DEFAULT_HOSTS = [
+    "api.loquichat.com.br",
+    "loquichat.com.br",
+    "www.loquichat.com.br",
+    "api.loqui.app",
+    "loqui.app",
+    "www.loqui.app",
+]
 
 
 class Settings(BaseSettings):
