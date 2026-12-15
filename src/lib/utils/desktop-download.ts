@@ -1,7 +1,7 @@
 export type ClientOS = 'windows' | 'linux' | 'macos' | 'mobile' | 'unknown';
 
 export const DESKTOP_RELEASE_VERSION = '0.1.0';
-export const DESKTOP_RELEASES_BASE = 'https://github.com/moisesz10/Loqui/releases';
+export const DESKTOP_RELEASES_BASE = 'https://github.com/moisesz10/loqui-releases/releases';
 export const DESKTOP_RELEASES_LATEST_URL = `${DESKTOP_RELEASES_BASE}/latest`;
 
 export interface DesktopDownloadInfo {
