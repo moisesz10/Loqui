@@ -124,11 +124,17 @@ class S3StorageBackend:
 
             self._client = boto3.client(
                 "s3",
-                endpoint_url=endpoint_url or None,
+                endpoint_url=endpoint_url.rstrip("/") or None,
                 aws_access_key_id=access_key_id,
                 aws_secret_access_key=secret_access_key,
-                region_name=region,
-                config=Config(signature_version="s3v4", retries={"max_attempts": 2}),
+                region_name=region or "auto",
+                config=Config(
+                    signature_version="s3v4",
+                    retries={"max_attempts": 2},
+                    # Cloudflare R2 rejeita checksums CRC32/trailer habilitados por padrão no boto3 >= 1.36
+                    request_checksum_calculation="when_required",
+                    response_checksum_validation="when_required",
+                ),
             )
 
     def _key(self, filename: str) -> str:
@@ -136,13 +142,23 @@ class S3StorageBackend:
         return f"uploads/{safe}"
 
     def save(self, filename: str, data: bytes, content_type: str) -> None:
-        self._client.put_object(
-            Bucket=self.bucket,
-            Key=self._key(filename),
-            Body=data,
-            ContentType=content_type or "application/octet-stream",
-            CacheControl="private, max-age=3600",
-        )
+        try:
+            self._client.put_object(
+                Bucket=self.bucket,
+                Key=self._key(filename),
+                Body=data,
+                ContentType=content_type or "application/octet-stream",
+                CacheControl="private, max-age=3600",
+            )
+        except Exception as exc:
+            logging.error(
+                "[LOQUI STORAGE:S3] Falha ao salvar %s no bucket %s (%s: %s)",
+                filename,
+                self.bucket,
+                type(exc).__name__,
+                exc,
+            )
+            raise
 
     def read(self, filename: str) -> bytes | None:
         try:
