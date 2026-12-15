@@ -246,8 +246,9 @@
             <div class="download-actions-row">
               <a
                 href={downloadInfo.downloadUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                download={downloadInfo.isDirectDownload ? '' : undefined}
+                target={downloadInfo.isDirectDownload ? undefined : '_blank'}
+                rel={downloadInfo.isDirectDownload ? undefined : 'noopener noreferrer'}
                 class="download-primary-btn"
               >
                 <svg

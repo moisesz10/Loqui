@@ -22,11 +22,11 @@ describe('desktop-download', () => {
     expect(info.downloadUrl).toContain(`Loqui_${DESKTOP_RELEASE_VERSION}_x64-setup.exe`);
   });
 
-  it('returns direct Linux .AppImage installer URL for Linux users', () => {
+  it('returns direct Linux .deb installer URL for Linux users', () => {
     const info = getDesktopDownloadInfo('linux');
     expect(info.label).toBe('Baixar para Linux');
     expect(info.isDirectDownload).toBe(true);
-    expect(info.downloadUrl).toContain(`Loqui_${DESKTOP_RELEASE_VERSION}_amd64.AppImage`);
+    expect(info.downloadUrl).toContain(`Loqui_${DESKTOP_RELEASE_VERSION}_amd64.deb`);
   });
 
   it('falls back to latest GitHub release page for other platforms', () => {

@@ -27,3 +27,7 @@ backend/.env.*
 !backend/.env.example
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+static/downloads/*.exe
+static/downloads/*.msi
+static/downloads/*.deb
+static/downloads/*.AppImage

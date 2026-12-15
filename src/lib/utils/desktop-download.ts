@@ -38,15 +38,13 @@ export function detectClientOS(userAgent = '', platform = ''): ClientOS {
 }
 
 export function getDesktopDownloadInfo(os: ClientOS): DesktopDownloadInfo {
-  const tagBase = `${DESKTOP_RELEASES_BASE}/download/v${DESKTOP_RELEASE_VERSION}`;
-
   switch (os) {
     case 'windows':
       return {
         os,
         label: 'Baixar para Windows',
         subtitle: `Instalador .exe · v${DESKTOP_RELEASE_VERSION}`,
-        downloadUrl: `${tagBase}/Loqui_${DESKTOP_RELEASE_VERSION}_x64-setup.exe`,
+        downloadUrl: `/downloads/Loqui_${DESKTOP_RELEASE_VERSION}_x64-setup.exe`,
         altLabel: 'Outras versões (.msi / Linux)',
         altUrl: DESKTOP_RELEASES_LATEST_URL,
         isDirectDownload: true,
@@ -55,9 +53,9 @@ export function getDesktopDownloadInfo(os: ClientOS): DesktopDownloadInfo {
       return {
         os,
         label: 'Baixar para Linux',
-        subtitle: `AppImage · v${DESKTOP_RELEASE_VERSION}`,
-        downloadUrl: `${tagBase}/Loqui_${DESKTOP_RELEASE_VERSION}_amd64.AppImage`,
-        altLabel: 'Pacote .deb ou Windows',
+        subtitle: `Pacote .deb · v${DESKTOP_RELEASE_VERSION}`,
+        downloadUrl: `/downloads/Loqui_${DESKTOP_RELEASE_VERSION}_amd64.deb`,
+        altLabel: 'AppImage ou Windows',
         altUrl: DESKTOP_RELEASES_LATEST_URL,
         isDirectDownload: true,
       };
