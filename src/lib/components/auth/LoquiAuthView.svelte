@@ -4,9 +4,17 @@
   import { apiClient } from '../../services/api-client';
   import LoquiLogo from '../common/LoquiLogo.svelte';
   import LegalModal, { type LegalDocType } from '../modals/LegalModal.svelte';
+  import { isTauriDesktop } from '../../services/desktop-bridge';
+  import {
+    detectClientOS,
+    getDesktopDownloadInfo,
+    type DesktopDownloadInfo,
+  } from '../../utils/desktop-download';
 
   let mode = $state<'login' | 'register' | 'forgot' | 'reset'>('login');
   let activeLegalDoc = $state<LegalDocType | null>(null);
+  let isDesktopApp = $state(false);
+  let downloadInfo = $state<DesktopDownloadInfo>(getDesktopDownloadInfo('unknown'));
   let loginIdentifier = $state('');
   let loginPassword = $state('');
   let loginTotpCode = $state('');
@@ -32,6 +40,11 @@
 
   onMount(() => {
     if (typeof window !== 'undefined') {
+      isDesktopApp = isTauriDesktop();
+      if (!isDesktopApp) {
+        const os = detectClientOS(window.navigator.userAgent, window.navigator.platform);
+        downloadInfo = getDesktopDownloadInfo(os);
+      }
       const params = new URLSearchParams(window.location.search);
       const tok = params.get('reset_token');
       if (tok) {
@@ -226,6 +239,50 @@
           <li><span class="highlight-dot" aria-hidden="true"></span>Proteção de conta com 2FA (TOTP)</li>
           <li><span class="highlight-dot" aria-hidden="true"></span>Ultra-leve para sessões de jogo</li>
         </ul>
+
+        {#if !isDesktopApp && downloadInfo.os !== 'mobile'}
+          <div class="showcase-download-cta" aria-label="Baixar aplicativo Loqui para computador">
+            <p class="download-eyebrow">Baixe o Loqui como app</p>
+            <div class="download-actions-row">
+              <a
+                href={downloadInfo.downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="download-primary-btn"
+              >
+                <svg
+                  class="download-icon"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>{downloadInfo.label}</span>
+              </a>
+            </div>
+            <div class="download-meta-row">
+              <span class="download-version-tag">{downloadInfo.subtitle}</span>
+              <span class="download-meta-sep" aria-hidden="true">·</span>
+              <a
+                href={downloadInfo.altUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="download-alt-link"
+              >
+                {downloadInfo.altLabel}
+              </a>
+            </div>
+          </div>
+        {/if}
       </div>
     </aside>
 
@@ -756,6 +813,95 @@
     font-size: 0.82rem;
     font-weight: 600;
     color: #d6d3eb;
+  }
+
+  .showcase-download-cta {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid rgba(172, 145, 255, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .download-eyebrow {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--loqui-text-secondary, #babcd8);
+  }
+
+  .download-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .download-primary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 20px;
+    border-radius: 14px;
+    background: #f1f0f7;
+    color: #0b0529;
+    font-size: 0.88rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    box-shadow: 0 8px 22px rgba(8, 0, 35, 0.42);
+    transition:
+      transform 150ms ease,
+      background-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .download-primary-btn:hover {
+    background: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px rgba(172, 145, 255, 0.24);
+  }
+
+  .download-primary-btn:focus-visible {
+    outline: 2px solid var(--loqui-lime, #d9ff63);
+    outline-offset: 2px;
+  }
+
+  .download-icon {
+    flex-shrink: 0;
+  }
+
+  .download-meta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--loqui-text-secondary, #babcd8);
+  }
+
+  .download-version-tag {
+    font-weight: 600;
+    color: #d6d3eb;
+  }
+
+  .download-meta-sep {
+    opacity: 0.5;
+  }
+
+  .download-alt-link {
+    color: #c4b5fd;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font-weight: 600;
+    transition: color 150ms ease;
+  }
+
+  .download-alt-link:hover {
+    color: var(--loqui-lime, #d9ff63);
   }
 
   .highlight-dot {
