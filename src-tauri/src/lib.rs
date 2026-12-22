@@ -1,8 +1,11 @@
+use serde::Serialize;
 use tauri::{
     Emitter, Manager, WindowEvent,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
+use tauri_plugin_notification::NotificationExt;
+use tauri_plugin_updater::UpdaterExt;
 
 #[cfg(desktop)]
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
@@ -16,6 +19,13 @@ const MENU_SHOW: &str = "tray_show";
 const MENU_TOGGLE_MUTE: &str = "tray_toggle_mute";
 const MENU_TOGGLE_DEAFEN: &str = "tray_toggle_deafen";
 const MENU_QUIT: &str = "tray_quit";
+
+/// Informações retornadas ao frontend quando há uma atualização assinada disponível.
+#[derive(Debug, Clone, Serialize)]
+pub struct DesktopUpdateInfo {
+    pub version: String,
+    pub notes: String,
+}
 
 /// Ações suportadas pelo menu da bandeja do sistema.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,6 +54,16 @@ pub fn is_safe_external_url(url: &str) -> bool {
         return false;
     }
     trimmed.starts_with("https://")
+}
+
+/// Sanitiza texto de notificação nativa (limita tamanho e remove caracteres de controle).
+pub fn sanitize_notification_text(raw: &str, max_chars: usize) -> String {
+    raw.chars()
+        .filter(|c| !c.is_control() || *c == ' ')
+        .take(max_chars)
+        .collect::<String>()
+        .trim()
+        .to_string()
 }
 
 fn restore_main_window<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
@@ -138,11 +158,67 @@ fn toggle_always_on_top(app: tauri::AppHandle, enabled: bool) -> Result<bool, St
     Ok(enabled)
 }
 
+#[tauri::command]
+fn focus_main_window(app: tauri::AppHandle) {
+    restore_main_window(&app);
+}
+
+#[tauri::command]
+fn send_desktop_notification(
+    app: tauri::AppHandle,
+    title: String,
+    body: String,
+) -> Result<(), String> {
+    let clean_title = sanitize_notification_text(&title, 80);
+    let clean_body = sanitize_notification_text(&body, 180);
+    if clean_title.is_empty() && clean_body.is_empty() {
+        return Ok(());
+    }
+    app.notification()
+        .builder()
+        .title(if clean_title.is_empty() {
+            "Loqui".to_string()
+        } else {
+            clean_title
+        })
+        .body(clean_body)
+        .show()
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn check_for_desktop_update(
+    app: tauri::AppHandle,
+) -> Result<Option<DesktopUpdateInfo>, String> {
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    match updater.check().await.map_err(|e| e.to_string())? {
+        Some(update) => Ok(Some(DesktopUpdateInfo {
+            version: update.version,
+            notes: update.body.unwrap_or_default(),
+        })),
+        None => Ok(None),
+    }
+}
+
+#[tauri::command]
+async fn install_desktop_update(app: tauri::AppHandle) -> Result<bool, String> {
+    let updater = app.updater().map_err(|e| e.to_string())?;
+    if let Some(update) = updater.check().await.map_err(|e| e.to_string())? {
+        update
+            .download_and_install(|_, _| {}, || {})
+            .await
+            .map_err(|e| e.to_string())?;
+        app.restart();
+    }
+    Ok(false)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_updater::Builder::new().build());
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_notification::init());
 
     #[cfg(desktop)]
     {
@@ -182,7 +258,13 @@ pub fn run() {
                 let _ = window.hide();
             }
         })
-        .invoke_handler(tauri::generate_handler![toggle_always_on_top])
+        .invoke_handler(tauri::generate_handler![
+            toggle_always_on_top,
+            focus_main_window,
+            send_desktop_notification,
+            check_for_desktop_update,
+            install_desktop_update
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
@@ -192,6 +274,7 @@ mod tests {
     use super::{
         EVENT_TOGGLE_DEAFEN, EVENT_TOGGLE_MUTE, MENU_QUIT, MENU_SHOW, MENU_TOGGLE_DEAFEN,
         MENU_TOGGLE_MUTE, TrayAction, is_safe_external_url, resolve_tray_action,
+        sanitize_notification_text,
     };
 
     #[test]
@@ -230,5 +313,14 @@ mod tests {
         assert!(EVENT_TOGGLE_MUTE.starts_with("loqui:"));
         assert!(EVENT_TOGGLE_DEAFEN.starts_with("loqui:"));
         assert_ne!(EVENT_TOGGLE_MUTE, EVENT_TOGGLE_DEAFEN);
+    }
+
+    #[test]
+    fn sanitizes_notification_text_safely() {
+        assert_eq!(
+            sanitize_notification_text("  Olá\nMundo\x00!  ", 20),
+            "OláMundo!"
+        );
+        assert_eq!(sanitize_notification_text("abcdefghij", 5), "abcde");
     }
 }

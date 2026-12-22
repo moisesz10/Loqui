@@ -11,6 +11,7 @@
 
 import { readCookie } from '../utils/cookies';
 import { apiClient } from './api-client';
+import { isTauriDesktop, sendDesktopNotification } from './desktop-bridge';
 import { realtimeService } from './realtime-service';
 import { soundService } from './sound-service';
 
@@ -729,19 +730,21 @@ class DmService {
       }
     }, 5000);
 
-    if (
-      typeof window !== 'undefined' &&
-      'Notification' in window &&
-      Notification.permission === 'granted' &&
-      document.hidden
-    ) {
-      try {
-        new Notification(senderName, {
-          body: preview.slice(0, 120),
-          icon: senderAvatar,
-          tag: `loqui-dm-${msg.id}`,
-        });
-      } catch {}
+    if (typeof window !== 'undefined' && (document.hidden || !document.hasFocus())) {
+      if (isTauriDesktop()) {
+        void sendDesktopNotification(senderName, preview.slice(0, 140));
+      } else if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          const notif = new Notification(senderName, {
+            body: preview.slice(0, 120),
+            icon: senderAvatar,
+            tag: `loqui-dm-${msg.id}`,
+          });
+          notif.onclick = () => {
+            window.focus();
+          };
+        } catch {}
+      }
     }
   }
 

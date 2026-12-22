@@ -1,11 +1,20 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import LoquiLogo from '../common/LoquiLogo.svelte';
-  import { isTauriDesktop } from '../../services/desktop-bridge';
+  import {
+    checkForDesktopUpdate,
+    installDesktopUpdate,
+    isTauriDesktop,
+    type DesktopUpdateInfo,
+  } from '../../services/desktop-bridge';
 
   let isDesktop = $state(false);
   let isMaximized = $state(false);
+  let availableUpdate = $state<DesktopUpdateInfo | null>(null);
+  let isInstallingUpdate = $state(false);
+  let updateError = $state('');
   let unlistenResize: (() => void) | null = null;
+  let updateTimer: ReturnType<typeof setTimeout> | null = null;
 
   async function syncMaximizedState() {
     try {
@@ -46,6 +55,18 @@
     }
   }
 
+  async function handleInstallUpdate() {
+    if (isInstallingUpdate) return;
+    isInstallingUpdate = true;
+    updateError = '';
+    try {
+      await installDesktopUpdate();
+    } catch {
+      updateError = 'Falha ao atualizar';
+      isInstallingUpdate = false;
+    }
+  }
+
   onMount(() => {
     isDesktop = isTauriDesktop();
     if (!isDesktop) return;
@@ -62,9 +83,20 @@
         // Ignora erro
       }
     })();
+
+    // Verifica atualizações assinadas em segundo plano sem atrasar a abertura do app
+    updateTimer = setTimeout(() => {
+      void checkForDesktopUpdate().then((info) => {
+        if (info) availableUpdate = info;
+      });
+    }, 4000);
   });
 
   onDestroy(() => {
+    if (updateTimer) {
+      clearTimeout(updateTimer);
+      updateTimer = null;
+    }
     unlistenResize?.();
     unlistenResize = null;
   });
@@ -84,7 +116,26 @@
       </span>
     </div>
 
-    <div class="titlebar-controls" role="group" aria-label="Controles da janela">
+    <div class="titlebar-right">
+      {#if availableUpdate}
+        <button
+          type="button"
+          class="titlebar-update-pill"
+          disabled={isInstallingUpdate}
+          title={updateError || `Instalar Loqui v${availableUpdate.version} automaticamente`}
+          onclick={handleInstallUpdate}
+        >
+          {#if isInstallingUpdate}
+            Atualizando...
+          {:else if updateError}
+            {updateError}
+          {:else}
+            Atualizar v{availableUpdate.version}
+          {/if}
+        </button>
+      {/if}
+
+      <div class="titlebar-controls" role="group" aria-label="Controles da janela">
       <button
         type="button"
         class="titlebar-btn"
@@ -128,6 +179,7 @@
           <line x1="9.5" y1="2.5" x2="2.5" y2="9.5" />
         </svg>
       </button>
+      </div>
     </div>
   </header>
 {/if}
@@ -170,6 +222,40 @@
     font-weight: 800;
     letter-spacing: 0.16em;
     color: rgba(241, 240, 247, 0.72);
+  }
+
+  .titlebar-right {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .titlebar-update-pill {
+    height: 22px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(217, 255, 99, 0.45);
+    background: rgba(217, 255, 99, 0.14);
+    color: #d9ff63;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition:
+      background-color 140ms ease,
+      color 140ms ease;
+  }
+
+  .titlebar-update-pill:hover:not(:disabled) {
+    background: #d9ff63;
+    color: #080023;
+  }
+
+  .titlebar-update-pill:disabled {
+    opacity: 0.7;
+    cursor: wait;
   }
 
   .titlebar-controls {
