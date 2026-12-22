@@ -244,6 +244,9 @@ pub fn run() {
 
     builder
         .setup(|app| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_decorations(false);
+            }
             setup_system_tray(app)?;
             #[cfg(desktop)]
             register_global_shortcuts(app);
