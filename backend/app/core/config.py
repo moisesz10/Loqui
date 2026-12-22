@@ -167,6 +167,12 @@ class Settings(BaseSettings):
         if self.CORS_ORIGINS is None:
             self.CORS_ORIGINS = list(_PROD_DEFAULT_CORS) if is_prod else list(_DEV_DEFAULT_CORS)
 
+        # Garante que as origens do App Desktop oficial (Tauri 2 — Linux/macOS/Windows)
+        # permaneçam permitidas mesmo quando CORS_ORIGINS for customizada no ambiente.
+        for desktop_origin in ("tauri://localhost", "http://tauri.localhost", "https://tauri.localhost"):
+            if desktop_origin not in self.CORS_ORIGINS:
+                self.CORS_ORIGINS.append(desktop_origin)
+
         # Em Railway, permite o host interno de healthcheck sem abrir wildcard
         if is_prod and os.getenv("RAILWAY_ENVIRONMENT") and "healthcheck.railway.app" not in self.ALLOWED_HOSTS:
             self.ALLOWED_HOSTS.append("healthcheck.railway.app")
