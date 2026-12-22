@@ -18,6 +18,7 @@
   import AchievementToast from '../lib/components/achievements/AchievementToast.svelte';
   import AchievementsPanel from '../lib/components/achievements/AchievementsPanel.svelte';
   import TopHeaderBar from '../lib/components/navigation/TopHeaderBar.svelte';
+  import DesktopTitleBar from '../lib/components/navigation/DesktopTitleBar.svelte';
   import FriendsView from '../lib/components/friends/FriendsView.svelte';
   import DirectMessagesView from '../lib/components/dm/DirectMessagesView.svelte';
   import CommunityForumArea from '../lib/components/community/CommunityForumArea.svelte';
@@ -52,6 +53,9 @@
   });
 </script>
 
+<div class="loqui-shell-frame">
+  <DesktopTitleBar />
+  <div class="loqui-shell-content">
 {#if !appState.isAuthenticated}
   <LoquiAuthView />
 {:else}
@@ -130,8 +134,37 @@
     <ServerSettingsModal />
   </div>
 {/if}
+  </div>
+</div>
 
 <style>
+  .loqui-shell-frame {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .loqui-shell-content {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .loqui-shell-content > :global(.loqui-app-layout) {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .loqui-shell-content > :global(.loqui-auth-screen) {
+    min-height: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
   .loqui-main-workspace > :global(*) {
     animation: workspaceFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   }
