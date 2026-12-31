@@ -1,6 +1,6 @@
 [package]
 name = "loqui"
-version = "0.1.2"
+version = "0.1.3"
 description = "Ultra-lightweight gaming voice and chat client"
 authors = ["Loqui Team"]
 edition = "2024"

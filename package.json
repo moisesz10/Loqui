@@ -1,6 +1,6 @@
 {
   "name": "loqui",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Comunicação instantânea, leve e sem distrações",
   "type": "module",
   "scripts": {
