@@ -42,3 +42,6 @@ Acesse `http://localhost:5173/` (documentação interativa da API em `http://loc
 - [Deploy e Operação](docs/DEPLOYMENT.md)
 - [Guia de Contribuição](docs/CONTRIBUTING.md)
 - [Changelog](docs/CHANGELOG.md)
+
+## Licença
+Distribuído sob a licença **MIT**. Veja [LICENSE](LICENSE) para mais detalhes.
