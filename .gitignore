@@ -31,3 +31,5 @@ static/downloads/*.exe
 static/downloads/*.msi
 static/downloads/*.deb
 static/downloads/*.AppImage
+.agents/
+skills-lock.json
