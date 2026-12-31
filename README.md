@@ -1,5 +1,12 @@
 # Loqui
 
+[![CI](https://github.com/moisesz10/Loqui/actions/workflows/ci.yml/badge.svg)](https://github.com/moisesz10/Loqui/actions/workflows/ci.yml)
+[![Security Gate](https://github.com/moisesz10/Loqui/actions/workflows/security-gate.yml/badge.svg)](https://github.com/moisesz10/Loqui/actions/workflows/security-gate.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Svelte 5](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)](https://svelte.dev/)
+[![Tauri 2](https://img.shields.io/badge/Tauri-2-FFC131?logo=tauri&logoColor=black)](https://v2.tauri.app/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+
 **Loqui** é uma plataforma desktop e web de comunicação em tempo real voltada para gamers, construída com **Svelte 5 + SvelteKit 3 + Tauri 2 (Rust)** no cliente e **Python + FastAPI + SQLAlchemy + Alembic + PostgreSQL/SQLite + Redis** no backend.
 
 ## Principais Recursos
@@ -42,6 +49,9 @@ Acesse `http://localhost:5173/` (documentação interativa da API em `http://loc
 - [Deploy e Operação](docs/DEPLOYMENT.md)
 - [Guia de Contribuição](docs/CONTRIBUTING.md)
 - [Changelog](docs/CHANGELOG.md)
+
+## Contribuições
+Contribuições são muito bem-vindas! Veja as [`good first issue`s abertas](https://github.com/moisesz10/Loqui/labels/good%20first%20issue) e leia o [Guia de Contribuição](docs/CONTRIBUTING.md) antes de abrir um Pull Request.
 
 ## Licença
 Distribuído sob a licença **MIT**. Veja [LICENSE](LICENSE) para mais detalhes.
