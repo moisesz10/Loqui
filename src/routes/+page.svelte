@@ -29,26 +29,57 @@
   import { audioManager } from '../lib/services/audio-manager';
   import { appState } from '../lib/services/app-state.svelte';
   import { dmService } from '../lib/services/dm-service.svelte';
-  import { initDesktopBridge } from '../lib/services/desktop-bridge';
+  import { initDesktopBridge, isTauriDesktop } from '../lib/services/desktop-bridge';
+  import { webrtcVoiceService } from '../lib/services/webrtc-voice-service';
 
   let cleanupDesktopBridge: (() => void) | null = null;
+  let cleanupVoiceShortcuts: (() => void) | null = null;
+
+  function isTypingTarget(target: EventTarget | null): boolean {
+    return (
+      target instanceof HTMLElement &&
+      (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+    );
+  }
+
+  function voiceShortcut(action: 'mute' | 'deafen'): void {
+    if (!appState.isAuthenticated) return;
+    if (!appState.activeVoiceChannelId || !webrtcVoiceService.isConnected) return;
+    if (isTypingTarget(document.activeElement)) return;
+    if (action === 'mute') {
+      appState.toggleMute();
+    } else {
+      appState.toggleDeafen();
+    }
+  }
 
   onMount(() => {
     appState.applyTheme();
     audioManager.initializeAudio();
     cleanupDesktopBridge = initDesktopBridge({
-      onToggleMute: () => {
-        if (appState.isAuthenticated) appState.toggleMute();
-      },
-      onToggleDeafen: () => {
-        if (appState.isAuthenticated) appState.toggleDeafen();
-      },
+      onToggleMute: () => voiceShortcut('mute'),
+      onToggleDeafen: () => voiceShortcut('deafen'),
     });
+    if (!isTauriDesktop()) {
+      const onKeydown = (e: KeyboardEvent) => {
+        if (!e.ctrlKey || !e.shiftKey || e.altKey || e.metaKey) return;
+        const key = e.key.toLowerCase();
+        if (key !== 'm' && key !== 'd') return;
+        if (!appState.activeVoiceChannelId || !webrtcVoiceService.isConnected) return;
+        if (isTypingTarget(e.target)) return;
+        e.preventDefault();
+        voiceShortcut(key === 'm' ? 'mute' : 'deafen');
+      };
+      window.addEventListener('keydown', onKeydown);
+      cleanupVoiceShortcuts = () => window.removeEventListener('keydown', onKeydown);
+    }
   });
 
   onDestroy(() => {
     cleanupDesktopBridge?.();
     cleanupDesktopBridge = null;
+    cleanupVoiceShortcuts?.();
+    cleanupVoiceShortcuts = null;
     audioManager.cleanup();
   });
 </script>
