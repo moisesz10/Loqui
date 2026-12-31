@@ -2,37 +2,22 @@
 
 ## [0.1.3] — 2026-12-31
 
-### Desktop & Distribuição
+### Desktop & Distribution
 
-- Unificadas as releases oficiais, links de download e endpoint do Auto-Updater (`latest.json`) diretamente no repositório público `moisesz10/Loqui`.
-- Mantido o repositório legado `moisesz10/loqui-releases` intacto com ponte de atualização da `v0.1.3` para migração transparente dos usuários da `v0.1.2`.
-- Endurecida a política CSP do cliente Desktop (`src-tauri/tauri.conf.json`) para restringir conexões e mídia apenas aos domínios oficiais do Loqui.
-- Atualizadas dependências npm e Python (`uv.lock`) com 0 vulnerabilidades conhecidas.
+- Unified official releases, download links, and the Auto-Updater endpoint (`latest.json`) directly in the public `moisesz10/Loqui` repository.
+- Kept the legacy `moisesz10/loqui-releases` repository intact with a `v0.1.3` bridge release so existing `v0.1.2` users migrate transparently via Auto-Update.
+- Hardened the Desktop CSP (`src-tauri/tauri.conf.json`) to restrict connections and media strictly to official Loqui domains.
+- Updated npm, Python (`uv.lock`), and Rust (Tauri `2.13.1`) dependencies with 0 known vulnerabilities.
 
-## [0.2.0-rc.1] — Em preparação (`improvement/loqui-production-readiness`)
+## [0.1.2] — 2026-12-22
 
-### Segurança e Autenticação
+### Desktop
 
-- Removido fallback offline simulado de cadastro e login no frontend; toda autenticação exige confirmação real do backend.
-- Corrigido vazamento de atributos de `FOUNDER_USER` em contas novas via fábrica neutra `createNeutralUser()`.
-- Adicionada validação de `iss` e `aud` no JWT e encerramento imediato de WebSockets ativos (`hub.disconnect_user(..., code=4401)`) ao fazer logout, reset/troca de senha, desativação de MFA ou detecção de replay de refresh token.
-- Adicionado limite de tamanho (16 KB), rate limiting por usuário, keepalive `ping/pong`, `eventId` único e revalidação periódica de sessão no endpoint `/ws`.
-- Restringida capability do Tauri (`opener:allow-open-url` apenas `https://**`) e adicionados testes unitários Rust.
+- Replaced default Tauri icons with the official Loqui logo across System Tray, taskbar, and Windows/Linux installers.
+- Added a custom dark frameless title bar (`DesktopTitleBar.svelte`) removing the native white OS bar.
+- Added in-app signed Auto-Updater UI and native OS DM notifications (`tauri-plugin-notification`).
 
-### Banco de Dados, Infraestrutura e Desempenho
+## [0.1.0] — Initial Public Release
 
-- Corrigida ordem de avaliação de `.env` em `Settings` via `@model_validator(mode="after")` com bloqueio fail-closed de configurações inseguras em `ENV=prod`.
-- Adicionado **Alembic** com migração inicial versionada (`20261205_0001`), índice composto `ix_messages_channel_created` e validação em banco vazio e cópia de banco existente.
-- Implementado rate limiter distribuído em **Redis** (`backend/app/core/rate_limit.py`) com política segura de fallback/fail-closed.
-- Eliminadas consultas N+1 com `selectinload`/`joinedload` em servidores, mensagens, amizades e comunidade.
-- Adicionado endpoint `GET /ready` (readiness probe) e `GET /api/v1/voice/ice-servers` (credenciais TURN efêmeras HMAC-SHA1).
-- Refatorado `backend/Dockerfile` para multi-stage com `HEALTHCHECK` e adicionado `docker-compose.prod.yml`.
-
-### WebRTC, Testes e Documentação
-
-- Corrigido estado falso de conexão no `WebRTCVoiceService` quando o microfone falha/é negado; adicionados `connectionState`, `lastError` e `setDeafen()`.
-- Adicionado **Vitest** no frontend (6 testes), teste de integração de 12 etapas no backend (27 testes totais), testes Rust (2 testes), pipeline CI completo e suíte documental em `docs/`.
-
-## [0.1.0] — Base Inicial
-
-- MVP funcional com Svelte 5, SvelteKit 3.4.1, Tauri 2, FastAPI, SQLAlchemy, Argon2id, TOTP MFA, CSRF/CSP e 23 testes AppSec.
+- Core real-time platform built with Svelte 5, SvelteKit 3, Tauri 2 (Rust), FastAPI, SQLAlchemy, Alembic, PostgreSQL, Redis, and WebRTC Opus 48 kHz voice.
+- Hardened authentication (Argon2id, JWT `iss`/`aud`/`jti`/`token_version`, Refresh Token Rotation, TOTP MFA, lockout), anti-IDOR authorization, CSRF/CSP protection, and full CI + Security Gate pipelines.

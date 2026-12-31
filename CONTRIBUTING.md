@@ -1,62 +1,70 @@
-# Contribuindo com o Loqui
+# Contributing to Loqui
 
-Obrigado pelo interesse em contribuir com o **Loqui**! Este guia resume como configurar o ambiente, rodar os testes e abrir um Pull Request limpo.
+Thank you for your interest in contributing to **Loqui**! This guide covers setting up your local environment, running quality checks, and opening a clean Pull Request.
 
-## Pré-requisitos
+## Prerequisites
 
-- **Node.js** `>= 22.17` (recomendado v24) e `npm`
-- **Python** `>= 3.12` e [`uv`](https://docs.astral.sh/uv/)
-- **Rust** (`stable`) — necessário apenas se você for alterar `src-tauri/`
+- **Node.js** `>= 22.17` (Node 24 recommended) and `npm`
+- **Python** `>= 3.12` and [`uv`](https://docs.astral.sh/uv/)
+- **Rust** (`stable`) — only required if you modify `src-tauri/`
 
-## Rodando localmente
+## Workflow
+
+1. Create a branch from `main` (e.g., `feat/push-to-talk`, `fix/audio-mute`, `security/...`).
+2. Never commit secrets, real `.env` files, `.db`/`.sqlite` databases, logs, or files under `backend/uploads/`.
+3. Database schema changes **must** include a versioned Alembic migration (`backend/alembic/versions/`) with both `upgrade()` and `downgrade()`.
+
+## Running Locally
 
 ```bash
-# 1. Instalar dependências do frontend
+# 1. Install frontend dependencies
 npm install
 
-# 2. Subir o backend FastAPI (em outro terminal)
+# 2. Start the FastAPI backend (in a separate terminal)
 cd backend
+cp .env.example .env
 uv sync
+uv run alembic upgrade head
 uv run uvicorn app.main:app --reload --port 8000
 
-# 3. Subir o frontend Web (Vite)
+# 3. Start the Web frontend (Vite)
 npm run dev
 ```
 
-Para testar o aplicativo Desktop nativo (Tauri 2):
+To run the native Desktop app (Tauri 2):
 
 ```bash
 npm run tauri dev
 ```
 
-## Validações antes de abrir um PR
+## Required Checks Before Opening a PR
 
-Antes de enviar seu Pull Request, garanta que todas as checagens passem localmente:
+Make sure all checks pass locally before submitting your Pull Request:
 
 ```bash
 # Frontend
 npm run check
 npm test
 npm run format:check
+npm audit --audit-level=high
 
-# Backend (dentro de backend/)
-ENV=test uv run pytest -q
-uvx ruff check app
+# Backend (inside backend/)
+ENV=test uv run pytest -v
+uvx ruff check app tests alembic scripts
 uvx bandit -r app -ll
 
-# Desktop Rust (dentro de src-tauri/)
+# Desktop Rust (inside src-tauri/)
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 cargo test --lib
 ```
 
-## Padrão de Commits e Pull Requests
+## Commit & Pull Request Guidelines
 
-- Use commits descritivos no estilo **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`).
-- Crie sempre uma branch a partir da `main` (ex.: `feat/push-to-talk` ou `fix/audio-mute`).
-- Mantenha cada PR focado em uma mudança clara e preencha o template de Pull Request.
-- Nunca inclua segredos, tokens, arquivos `.env` ou dados pessoais de usuários.
+- Follow **Conventional Commits** (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`).
+- Keep each PR focused on a single clear change and fill out the Pull Request template.
+- Update relevant documentation whenever you add new routes, environment variables, or permissions.
 
-## Dúvidas ou sugestões
+## Questions or Ideas
 
-Abra uma [Issue](https://github.com/moisesz10/Loqui/issues) ou fale conosco em **contato.loquichat@gmail.com**.
+Open an [Issue](https://github.com/moisesz10/Loqui/issues) or reach out at **contato.loquichat@gmail.com**.

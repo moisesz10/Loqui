@@ -1,29 +1,29 @@
-# Política de Segurança — Loqui
+# Security Policy — Loqui
 
-A segurança dos usuários do **Loqui** é prioridade. Se você encontrar uma vulnerabilidade, por favor siga o processo de divulgação responsável abaixo.
+The security of **Loqui** users is a top priority. If you discover a security vulnerability, please follow the responsible disclosure process below.
 
-## Versões suportadas
+## Supported Versions
 
-| Versão                             | Suporte de segurança |
-| ---------------------------------- | -------------------- |
-| `0.1.x` (última release em `main`) | Suportada            |
-| Versões anteriores                 | Não suportadas       |
+| Version                            | Supported |
+| ---------------------------------- | --------- |
+| `0.1.x` (latest release on `main`) | Yes       |
+| Older versions                     | No        |
 
-## Como reportar uma vulnerabilidade
+## Reporting a Vulnerability
 
-**Não abra uma Issue pública** para falhas de segurança. Em vez disso, envie um relato privado por um dos canais abaixo:
+**Do not open a public Issue** for security vulnerabilities. Instead, report it privately through one of the following channels:
 
-1. **GitHub Security Advisories** (preferencial): acesse **Security → Advisories → Report a vulnerability** neste repositório.
-2. **E-mail:** **contato.loquichat@gmail.com** com o assunto `[SECURITY] Breve descrição`.
+1. **GitHub Security Advisories** (preferred): go to **Security → Advisories → Report a vulnerability** in this repository.
+2. **Email:** **contato.loquichat@gmail.com** with the subject `[SECURITY] Short description`.
 
-Inclua no relato, sempre que possível:
+Whenever possible, please include:
 
-- Descrição clara do problema e do impacto potencial.
-- Passos para reproduzir (PoC) ou endpoint/componente afetado.
-- Sugestão de mitigação, caso tenha.
+- A clear description of the vulnerability and its potential impact.
+- Reproduction steps (PoC) or the affected endpoint/component.
+- A suggested mitigation or fix, if you have one.
 
-## O que esperar
+## What to Expect
 
-- Confirmaremos o recebimento do relato em até **72 horas**.
-- Avaliaremos a severidade, desenvolveremos a correção de forma privada e publicaremos uma atualização assim que validada.
-- Após a correção publicada, creditaremos o pesquisador (se desejar).
+- We will acknowledge receipt of your report within **72 hours**.
+- We will assess severity, develop a fix privately, and publish an update once verified.
+- Once the fix is released, we will gladly credit you (if you wish).
