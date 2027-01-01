@@ -13,6 +13,16 @@
 - **Web App:** [loquichat.com.br](https://loquichat.com.br)
 - **Desktop Downloads (Windows & Linux):** [GitHub Releases](https://github.com/moisesz10/Loqui/releases/latest)
 
+## Preview
+
+<p align="center">
+  <img src="docs/images/loqui-voice-chat.png" alt="Loqui Voice Room Stage and integrated side chat" width="100%" />
+</p>
+
+|                   Quick Switcher (`Ctrl+K`)                   |                        Profile Studio & Floating Voice HUD                        |
+| :-----------------------------------------------------------: | :-------------------------------------------------------------------------------: |
+| ![Loqui Quick Switcher](docs/images/loqui-quick-switcher.png) | ![Loqui Profile Studio and Floating Voice HUD](docs/images/loqui-profile-hud.jpg) |
+
 ## Key Features
 
 - **Hardened Authentication:** Argon2id password hashing, JWT with `iss`/`aud`/`jti`/`token_version`, Refresh Token Rotation with replay detection, TOTP MFA (RFC 6238), anti-enumeration password recovery, and progressive account lockout.
@@ -21,43 +31,47 @@
 - **Servers, Channels, Direct Messages & Community:** RBAC (`owner`/`moderator`/`member`), real invite links, anti-IDOR protection across channels/DMs/uploads, and a paginated community forum.
 - **Native Desktop App (Tauri 2):** Custom dark frameless title bar, System Tray background mode, global in-game shortcuts (`Ctrl+Shift+M` / `Ctrl+Shift+D`), native OS notifications, signed Auto-Updater, least-privilege capabilities, and strict CSP.
 
-## Prerequisites
+## Quick Start (Local Development)
 
-- **Frontend:** Node.js `>= 22.17` (Node 24 recommended)
-- **Backend:** Python `>= 3.12` + [`uv`](https://docs.astral.sh/uv/)
-- **Desktop (optional):** Rust (`stable`) + WebKitGTK dependencies (Linux) or WebView2 (Windows)
-- **Production:** PostgreSQL 16 + Redis 7 + Docker
+### Prerequisites
 
-## Local Development
+- **Node.js** `>= 22.17` (Node 24 recommended)
+- **Python** `>= 3.12` + [`uv`](https://docs.astral.sh/uv/)
+- **Rust** (`stable`) — optional, only needed to run or build the Tauri 2 Desktop app
 
-### 1. Backend
+### 1. Clone and start the Backend (SQLite works out of the box)
 
 ```bash
-cd backend
+git clone https://github.com/moisesz10/Loqui.git
+cd Loqui/backend
 cp .env.example .env
 uv sync
 uv run alembic upgrade head
 uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### 2. Frontend (Web)
+### 2. Start the Frontend (in a second terminal)
 
 ```bash
 npm ci
 VITE_API_URL=http://localhost:8000 npm run dev
 ```
 
-Open `http://127.0.0.1:1420/` (interactive API docs available at `http://localhost:8000/docs`).
+Open `http://127.0.0.1:1420/` in your browser (interactive API docs are available at `http://localhost:8000/docs`).
 
-### 3. Desktop App (Tauri 2)
+### 3. Optional: Run the Native Desktop App or Validation Suite
 
 ```bash
+# Run the Tauri 2 Desktop app locally
 npm run tauri dev
+
+# Run all linters, type checks, and tests (frontend + backend)
+make check
 ```
 
 ## Documentation
 
-- [Contributing Guide](CONTRIBUTING.md)
+- [Contributing Guide](CONTRIBUTING.md) ([Quick Checklist](docs/CONTRIBUTING.md))
 - [Security Policy](SECURITY.md)
 - [Changelog](docs/CHANGELOG.md)
 - [System Architecture](docs/ARCHITECTURE.md)
@@ -69,7 +83,7 @@ npm run tauri dev
 
 ## Contributing
 
-Contributions are welcome! Check out the open [`good first issue`s](https://github.com/moisesz10/Loqui/labels/good%20first%20issue) and read our [Contributing Guide](CONTRIBUTING.md) before opening a Pull Request.
+Contributions are welcome! Check out the open [`good first issue`s](https://github.com/moisesz10/Loqui/labels/good%20first%20issue) and read our [Contributing Guide](CONTRIBUTING.md) ([docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)) before opening a Pull Request.
 
 ## License
 
